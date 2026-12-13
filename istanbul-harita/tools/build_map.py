@@ -95,6 +95,24 @@ def enc_lines(g, tol_deg):
     return out
 
 
+def above_ground(g, row, field):
+    """Split a line at its tunnel ranges (Overture linear refs) and keep the rest."""
+    from shapely.ops import substring
+    rng = [f.get("between") for f in row.get(field) or [] if "is_tunnel" in (f.get("values") or [])]
+    if not rng:
+        return [g]
+    if any(r is None for r in rng):
+        return []
+    parts, pos = [], 0.0
+    for a, b in sorted(rng):
+        if a > pos:
+            parts.append((pos, a))
+        pos = max(pos, b)
+    if pos < 1:
+        parts.append((pos, 1.0))
+    return [substring(g, a, b, normalized=True) for a, b in parts if b - a > 1e-6]
+
+
 def _flag(row, field, name):
     for f in row.get(field) or []:
         if name in (f.get("values") or []) and not f.get("between"):
@@ -178,25 +196,25 @@ def build(raw):
         g = geom(r)
         if g is None:
             continue
-        g = g.intersection(clip)
         st, c = r["subtype"], r["class"]
         if st == "water":
-            L["ferry"] += enc_lines(g, 2 * deg)
+            L["ferry"] += enc_lines(g.intersection(clip), 2 * deg)
             continue
-        if _flag(r, "road_flags", "is_tunnel") or _flag(r, "rail_flags", "is_tunnel"):
-            continue
-        if st == "rail":
-            if c == "tram":
-                L["tram"] += enc_lines(g, 1 * deg)
-            elif c in ("standard_gauge", "unknown"):
-                L["train"] += enc_lines(g, 1 * deg)
-            continue
-        rc = ROAD_CLASS.get(c)
-        if not rc:
-            continue
-        bridge = _flag(r, "road_flags", "is_bridge")
-        for p in enc_lines(g, 0.6 * deg):
-            L["road"].append({"c": rc, "n": nid(_name(r)), "p": p, **({"b": 1} if bridge else {})})
+        field = "rail_flags" if st == "rail" else "road_flags"
+        for part in above_ground(g, r, field):
+            part = part.intersection(clip)
+            if part.is_empty:
+                continue
+            if st == "rail":
+                if c == "tram":
+                    L["tram"] += enc_lines(part, 1 * deg)
+                elif c in ("standard_gauge", "unknown"):
+                    L["train"] += enc_lines(part, 1 * deg)
+                continue
+            rc = ROAD_CLASS.get(c)
+            if rc:
+                for p in enc_lines(part, 0.6 * deg):
+                    L["road"].append({"c": rc, "n": nid(_name(r)), "p": p})
     for r in rows("building"):
         g = geom(r)
         if g is None:

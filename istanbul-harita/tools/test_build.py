@@ -45,3 +45,14 @@ def test_real_route_sultanahmet_to_ayasofya():
     g = walk_graph(_segments(RAW))
     _, m = route(g, [project(28.97673, 41.00535), project(28.97997, 41.00854)])
     assert 250 < m < 700
+
+
+def test_above_ground_drops_tunnel_ranges():
+    import shapely
+    from build_map import above_ground
+    g = shapely.LineString([(0, 0), (10, 0)])
+    row = {"rail_flags": [{"values": ["is_tunnel"], "between": [0.2, 0.6]}]}
+    parts = above_ground(g, row, "rail_flags")
+    assert [round(p.length, 6) for p in parts] == [2.0, 4.0]
+    assert above_ground(g, {"rail_flags": [{"values": ["is_tunnel"], "between": None}]}, "rail_flags") == []
+    assert above_ground(g, {}, "rail_flags") == [g]

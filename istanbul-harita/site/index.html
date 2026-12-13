@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tarihi Yarımada gezi haritası</title>
+<meta name="claude:search" content="İstanbul Tarihi Yarımada için kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası. Gerçek sokaklar, binalar, surlar ve kategori renkleriyle işaretli 58 önemli yer var; bir yere dokununca kısa tarih kartı açılır. Arama, hazır yürüyüş rotaları, tramvay durakları, metro istasyonları ve vapur iskeleleri içerir. Telefonda çalışan, Google Maps benzeri bir şehir haritası.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<script>
+{const r=document.documentElement,m=matchMedia('(prefers-color-scheme: dark)');
+const set=()=>{const t=r.dataset.theme;r.classList.toggle('dk',t==='dark'||(t!=='light'&&m.matches))};
+set();m.addEventListener?.('change',set);new MutationObserver(set).observe(r,{attributes:true,attributeFilter:['data-theme']});}
+</script>
+<style>
+:root{color-scheme:light;
+--bg:#ffffff;--ink:#1b2026;--mute:#5b646e;--line:#e2e5e9;--soft:#f2f4f6;--accent:#1f4fa3;--accent-ink:#fff;--shadow:0 6px 24px rgba(20,30,45,.16);
+--sea:#a3d2e2;--land:#f6f5f1;--build:#e3ded5;--edge:#cfc8bb;--sacred:#ead7b4;--green:#cde5c1;--cem:#d7e2cf;--plaza:#ece8e1;
+--road:#ffffff;--case:#d5d0c7;--major:#fde3a7;--majcase:#dcae58;--mid:#fff4dc;--foot:#a79f92;
+--tram:#d3263a;--train:#7d848c;--wall:#9a6534;--ferry:#2f78b5;--label:#262b31;--halo:rgba(255,255,255,.92);--water:#2c6987;--area:#58626c;--out:#e4e2dd}
+:root.dk{color-scheme:dark;
+--bg:#16191d;--ink:#e9ecef;--mute:#a1aab3;--line:#2b3138;--soft:#20252b;--accent:#8aaaff;--accent-ink:#0d1420;--shadow:0 6px 24px rgba(0,0,0,.5);
+--sea:#0f2b39;--land:#1d2025;--build:#2c3037;--edge:#3a3f47;--sacred:#4a3e2c;--green:#1f3225;--cem:#253027;--plaza:#262a30;
+--road:#3b4048;--case:#121417;--major:#6b5426;--majcase:#2a2111;--mid:#4a4538;--foot:#59606a;
+--tram:#ff5d6c;--train:#8f969e;--wall:#c08a55;--ferry:#58a2dc;--label:#e8eaed;--halo:rgba(14,16,19,.85);--water:#7db6d1;--area:#a7b0b9;--out:#111316}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#app{position:fixed;inset:0}
+#mapbox{position:absolute;inset:0 0 0 380px;background:var(--sea)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+#cv.drag{cursor:grabbing}
+#panel{position:absolute;left:0;top:0;bottom:0;width:380px;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:3}
+#grab{padding:16px 18px 10px;flex:none}
+#handle{display:none}
+h1{font-size:28px;line-height:1.05;margin:0 0 2px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:15px;margin:0 0 12px}
+.search{position:relative}
+.search svg{position:absolute;left:12px;top:50%;translate:0 -50%;width:20px;height:20px;color:var(--mute);pointer-events:none}
+#q{width:100%;height:46px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:0 42px 0 40px;font:inherit;font-size:16px;color:var(--ink)}
+#q:focus{outline:2px solid var(--accent);border-color:transparent;background:var(--bg)}
+#qx{position:absolute;right:4px;top:3px;width:40px;height:40px;border-radius:10px;display:none;color:var(--mute)}
+#qx.on{display:grid;place-items:center}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tabs button{flex:1;height:40px;border-radius:10px;font-weight:600;color:var(--mute);background:var(--soft)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+#body{flex:1;overflow:auto;padding:4px 18px 24px;overscroll-behavior:contain}
+.meta{color:var(--mute);font-size:14px}
+.grp{margin:16px 0 4px;font-size:14px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:8px}
+.row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:48px;padding:6px 8px;margin:0 -8px;border-radius:10px;width:calc(100% + 16px)}
+.row:hover{background:var(--soft)}
+.row .t{flex:1;line-height:1.25}
+.row .t small{display:block;color:var(--mute);font-size:13px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--bg),0 0 0 3px currentColor}
+.ok{color:#1d8a4e;font-weight:700;font-size:14px}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--soft);color:var(--mute);flex:none}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:600;min-height:44px}
+.card h2{font-size:28px;line-height:1.1;margin:6px 0 4px}
+.kat{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin-top:4px}
+.donem{color:var(--mute);margin:0 0 10px;font-size:15px}
+.card p{margin:0 0 12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.btn{height:44px;padding:0 16px;border-radius:12px;background:var(--soft);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn.on{background:#1d8a4e;color:#fff}
+.btn.pri{background:var(--accent);color:var(--accent-ink)}
+h3{font-size:15px;margin:18px 0 4px}
+.stops{list-style:none;padding:0;margin:8px 0}
+.num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.rbar{height:6px;border-radius:3px;background:var(--accent);opacity:.85}
+.foot{margin-top:28px;font-size:13px;color:var(--mute)}
+.foot a{color:inherit}
+#chips{position:absolute;left:0;right:0;top:0;padding:12px 12px 0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;z-index:2;pointer-events:none}
+#chips::-webkit-scrollbar{display:none}
+.chip{pointer-events:auto;flex:none;height:38px;padding:0 14px;border-radius:19px;background:var(--bg);box-shadow:var(--shadow);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.chip .dot{width:10px;height:10px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chip[aria-pressed=true] .dot{box-shadow:0 0 0 2px var(--ink),0 0 0 3px currentColor}
+#zoom{position:absolute;right:12px;bottom:28px;display:flex;flex-direction:column;gap:8px;z-index:2}
+#zoom button{width:46px;height:46px;border-radius:12px;background:var(--bg);box-shadow:var(--shadow);display:grid;place-items:center}
+#zoom svg{width:22px;height:22px}
+#scale{position:absolute;left:14px;bottom:22px;font-size:13px;font-weight:600;color:var(--label);z-index:2;pointer-events:none}
+#scale i{display:block;height:6px;border:2px solid var(--label);border-top:0;margin-top:2px}
+#attr{position:absolute;right:68px;bottom:6px;font-size:11px;color:var(--mute);z-index:2}
+#attr a{color:inherit}
+#load{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:var(--land);font-weight:600;color:var(--mute);text-align:center;padding:20px}
+#load.hide{display:none}
+@media (max-width:859px){
+  #mapbox{inset:0}
+  #panel{top:auto;width:auto;right:0;height:var(--sheet,150px);border:0;border-radius:18px 18px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.18);transition:height .25s ease;padding-bottom:env(safe-area-inset-bottom)}
+  #panel.drag{transition:none}
+  #panel.detail h1,#panel.detail .tabs{display:none}
+  #grab{padding:6px 16px 8px;touch-action:none}
+  #handle{display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+  h1{font-size:22px}
+  .sub{display:none}
+  #body{padding:4px 16px 24px}
+  #chips{padding-top:calc(10px + env(safe-area-inset-top))}
+  #zoom{bottom:calc(var(--sheet,150px) + 14px)}
+  #scale{bottom:calc(var(--sheet,150px) + 14px)}
+  #attr{display:none}
+}
+@media (prefers-reduced-motion:reduce){#panel{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel" aria-label="Yerler ve rotalar">
+    <div id="grab">
+      <div id="handle"></div>
+      <h1>Tarihi Yarımada</h1>
+      <p class="sub">Sarayburnu'ndan kara surlarına gezi haritası</p>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="q" type="search" placeholder="Yer, sokak ya da durak ara" autocomplete="off" aria-label="Ara">
+        <button id="qx" aria-label="Aramayı temizle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button id="t-yerler" role="tab" aria-selected="true">Yerler</button>
+        <button id="t-rotalar" role="tab" aria-selected="false">Yürüyüş rotaları</button>
+      </div>
+    </div>
+    <div id="body"></div>
+  </aside>
+  <main id="mapbox">
+    <canvas id="cv" tabindex="0" aria-label="Tarihi Yarımada haritası: sürükleyerek gezin, tekerlek ya da iki parmakla yakınlaştırın"></canvas>
+    <div id="chips"></div>
+    <div id="zoom">
+      <button id="zin" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="zout" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+      <button id="zfit" aria-label="Tüm yarımadayı göster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div id="scale"><span></span><i></i></div>
+    <div id="attr">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps</div>
+    <div id="load">Harita yükleniyor…</div>
+  </main>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d'), box = $('#mapbox'), panel = $('#panel'), body = $('#body');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fold = s => String(s).toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9]/g, '');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobile = () => innerWidth < 860;
+const CELL = 400, UNIT = 0.5, FIT = [-5600, -5200, 6400, 5800];
+const ROAD = {a:[36,2.2,'major'], p:[28,2,'major'], s:[22,1.7,'mid'], t:[18,1.4,'mid'], r:[14,.9,'road'], z:[12,1.1,'road'], v:[8,.7,'road'], f:[4,.8,'foot'], x:[4,.8,'foot']};
+const ROAD_MIN = {a:0, p:0, s:.03, t:.045, r:.07, z:.1, v:.3, f:.35, x:.35};
+
+let M, P, W = 0, H = 0, dpr = 1, pal = {};
+const V = {cx: 400, cy: 300, s: .05};
+const S = {cats: new Set(), transit: true, sel: null, route: null, street: null, stop: null, tab: 'yerler', q: ''};
+const L = {}, roadL = {}, labelCells = new Map(), streets = new Map();
+let hits = [], dirty = true;
+let visited = new Set();
+try { visited = new Set(JSON.parse(localStorage.getItem('tarihi-yarimada:gittim') || '[]')); } catch (e) {}
+const saveVisited = () => { try { localStorage.setItem('tarihi-yarimada:gittim', JSON.stringify([...visited])); } catch (e) {} };
+
+/* ---------- data ---------- */
+async function getJSON(url, label) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + ' ' + r.status);
+  const rd = r.body && r.body.getReader ? r.body.getReader() : null;
+  if (!rd) return r.json();
+  const parts = []; let n = 0;
+  for (;;) {
+    const {done, value} = await rd.read();
+    if (done) break;
+    parts.push(value); n += value.length;
+    if (label) $('#load').textContent = label + ' ' + (n / 1048576).toLocaleString('tr', {maximumFractionDigits: 1}) + ' MB';
+  }
+  const b = new Uint8Array(n); let o = 0;
+  for (const p of parts) { b.set(p, o); o += p.length; }
+  return JSON.parse(new TextDecoder().decode(b));
+}
+const undelta = a => { const o = new Float32Array(a.length); let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i] = x; o[i + 1] = y; } return o; };
+const bbox = a => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < a.length; i += 2) { const x = a[i], y = a[i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; };
+const ck = (ix, iy) => (ix + 500) * 1000 + iy + 500;
+
+class Layer {
+  constructor() { this.cells = new Map(); this.big = []; }
+  path(bb) {
+    if (bb[2] - bb[0] > CELL || bb[3] - bb[1] > CELL) { const p = new Path2D(); this.big.push({p, bb}); return p; }
+    const k = ck(Math.floor((bb[0] + bb[2]) / 2 / CELL), Math.floor((bb[1] + bb[3]) / 2 / CELL));
+    let p = this.cells.get(k); if (!p) { p = new Path2D(); this.cells.set(k, p); } return p;
+  }
+  poly(rings) { const rs = rings.map(undelta), p = this.path(bbox(rs[0])); for (const r of rs) { p.moveTo(r[0], r[1]); for (let i = 2; i < r.length; i += 2) p.lineTo(r[i], r[i + 1]); p.closePath(); } }
+  line(a) { const p = this.path(bbox(a)); p.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) p.lineTo(a[i], a[i + 1]); }
+  each(vb, fn) {
+    const i0 = Math.floor(vb[0] / CELL) - 1, i1 = Math.floor(vb[2] / CELL) + 1, j0 = Math.floor(vb[1] / CELL) - 1, j1 = Math.floor(vb[3] / CELL) + 1;
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const p = this.cells.get(ck(i, j)); if (p) fn(p); }
+    for (const b of this.big) if (b.bb[0] < vb[2] && b.bb[2] > vb[0] && b.bb[1] < vb[3] && b.bb[3] > vb[1]) fn(b.p);
+  }
+}
+
+function index() {
+  for (const k of ['land', 'water', 'green', 'cem', 'plaza', 'build', 'sacred']) { L[k] = new Layer(); for (const g of M[k]) L[k].poly(g); }
+  for (const k of ['wall', 'tram', 'train', 'ferry']) { L[k] = new Layer(); for (const g of M[k]) L[k].line(undelta(g)); }
+  for (const c in ROAD) roadL[c] = new Layer();
+  for (const r of M.road) {
+    const a = undelta(r.p); roadL[r.c].line(a);
+    if (r.n < 0) continue;
+    const name = M.names[r.n];
+    if (!streets.has(name)) streets.set(name, []);
+    streets.get(name).push(a);
+    let best = 0, bi = 0;
+    for (let i = 0; i + 3 < a.length; i += 2) { const d = Math.hypot(a[i + 2] - a[i], a[i + 3] - a[i + 1]); if (d > best) { best = d; bi = i; } }
+    if (best < 30) continue;
+    let ang = Math.atan2(a[bi + 3] - a[bi + 1], a[bi + 2] - a[bi]);
+    if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
+    const mx = (a[bi] + a[bi + 2]) / 2, my = (a[bi + 1] + a[bi + 3]) / 2;
+    const k = ck(Math.floor(mx / CELL), Math.floor(my / CELL));
+    if (!labelCells.has(k)) labelCells.set(k, []);
+    labelCells.get(k).push({n: name, c: r.c, mx, my, ang, len: best});
+  }
+  P.routes.forEach(r => { r.pts = undelta(r.p); r.bb = bbox(r.pts); });
+  P.poiById = Object.fromEntries(P.poi.map(p => [p.id, p]));
+  for (const p of P.poi) p.key = fold(p.ad + ' ' + p.alt);
+  P.stops = [
+    ...P.tram.map(t => ({...t, kind: 'tram', sub: t.hat + ' tramvay durağı'})),
+    ...P.rail.map(t => ({...t, kind: 'rail', sub: t.hat + ' istasyonu'})),
+    ...P.pier.map(t => ({...t, kind: 'pier', sub: 'Vapur iskelesi · ' + t.not})),
+  ];
+  for (const s of P.stops) s.key = fold(s.ad);
+}
+
+/* ---------- view ---------- */
+function insets() {
+  if (!mobile()) return {t: 60, b: 0, l: 0, r: 64};
+  return {t: 64, b: sheetH(sheet), l: 0, r: 64};
+}
+function clampView() {
+  const b = M ? M.bounds : [-7600, -6100, 7600, 6100];
+  V.s = Math.min(4, Math.max(.018, V.s));
+  V.cx = Math.min(b[2], Math.max(b[0], V.cx)); V.cy = Math.min(b[3], Math.max(b[1], V.cy));
+}
+const toScreen = (x, y) => [(x - V.cx) * V.s + W / 2, (y - V.cy) * V.s + H / 2];
+const toMap = (px, py) => [(px - W / 2) / V.s + V.cx, (py - H / 2) / V.s + V.cy];
+function viewFor(x, y, s) {
+  const i = insets(), vx = (i.l + W - i.r) / 2, vy = (i.t + H - i.b) / 2;
+  return {cx: x + (W / 2 - vx) / s, cy: y + (H / 2 - vy) / s, s};
+}
+function fitView(bb, pad = 40, side = true) {
+  const i = insets(); if (!side) i.r = 0;
+  const w = Math.max(80, W - i.l - i.r - 2 * pad), h = Math.max(80, H - i.t - i.b - 2 * pad);
+  const s = Math.min(w / Math.max(1, bb[2] - bb[0]), h / Math.max(1, bb[3] - bb[1]));
+  return viewFor((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, Math.min(1.2, s));
+}
+let anim = null;
+function fly(to, dur = 600) {
+  cancelAnimationFrame(anim?.raf);
+  if (reduce) { Object.assign(V, to); clampView(); draw(); return; }
+  const from = {...V}, t0 = performance.now(), ls0 = Math.log(from.s), ls1 = Math.log(to.s);
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+    const s = Math.exp(ls0 + (ls1 - ls0) * e);
+    V.cx = from.cx + (to.cx - from.cx) * e; V.cy = from.cy + (to.cy - from.cy) * e; V.s = s;
+    clampView(); draw();
+    if (k < 1) anim.raf = requestAnimationFrame(step); else anim = null;
+  };
+  anim = {raf: requestAnimationFrame(step)};
+}
+function zoomAt(px, py, f) {
+  const [mx, my] = toMap(px, py);
+  V.s *= f; clampView();
+  V.cx = mx - (px - W / 2) / V.s; V.cy = my - (py - H / 2) / V.s; clampView(); req();
+}
+function resize() {
+  const r = box.getBoundingClientRect(); dpr = Math.min(3, devicePixelRatio || 1);
+  W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); req();
+}
+function readPalette() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['sea','land','build','edge','sacred','green','cem','plaza','road','case','major','majcase','mid','foot','tram','train','wall','ferry','label','halo','water','area','accent','bg','out']) pal[k] = cs.getPropertyValue('--' + k).trim();
+}
+const req = () => { if (!dirty) { dirty = true; requestAnimationFrame(() => draw()); } };
+
+/* ---------- drawing ---------- */
+const FONT = '"Barlow Semi Condensed", Barlow, sans-serif';
+function draw() {
+  dirty = false;
+  if (!M) return;
+  const s = V.s, k = s * dpr;
+  const [x0, y0] = toMap(0, 0), [x1, y1] = toMap(W, H), vb = [x0, y0, x1, y1];
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = pal.out; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(k, 0, 0, k, dpr * (W / 2 - V.cx * s), dpr * (H / 2 - V.cy * s));
+  const B = M.bounds; ctx.save(); ctx.beginPath(); ctx.rect(B[0], B[1], B[2] - B[0], B[3] - B[1]); ctx.clip();
+  ctx.fillStyle = pal.sea; ctx.fillRect(B[0], B[1], B[2] - B[0], B[3] - B[1]);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const fill = (lay, c) => { ctx.fillStyle = c; lay.each(vb, p => ctx.fill(p, 'evenodd')); };
+  const stroke = (lay, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w / s; lay.each(vb, p => ctx.stroke(p)); };
+  fill(L.land, pal.land);
+  fill(L.green, pal.green); fill(L.cem, pal.cem); fill(L.plaza, pal.plaza);
+  fill(L.water, pal.sea);
+  if (s > .07) { fill(L.build, pal.build); fill(L.sacred, pal.sacred); }
+  if (s > .6) { stroke(L.build, pal.edge, .6); stroke(L.sacred, pal.edge, .6); }
+  // ferries
+  ctx.setLineDash([5 / s, 5 / s]); stroke(L.ferry, pal.ferry, 1.2); ctx.setLineDash([]);
+  // roads: casing, then fill
+  const order = ['f', 'x', 'v', 'r', 'z', 't', 's', 'p', 'a'];
+  const width = c => Math.max(ROAD[c][1], ROAD[c][0] * s);
+  for (const c of order) {
+    if (s < ROAD_MIN[c] || c === 'f' || c === 'x') continue;
+    if (s > (c === 'a' || c === 'p' ? 0 : c === 's' || c === 't' ? .1 : .35)) stroke(roadL[c], c === 'a' || c === 'p' ? pal.majcase : pal.case, width(c) + 1.6);
+  }
+  for (const c of order) {
+    if (s < ROAD_MIN[c]) continue;
+    if (c === 'f' || c === 'x') { ctx.setLineDash([3 / s, 2.5 / s]); stroke(roadL[c], pal.foot, width(c)); ctx.setLineDash([]); continue; }
+    stroke(roadL[c], pal[ROAD[c][2]], width(c));
+  }
+  // street highlight
+  if (S.street) { ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(5, 16 * s) / s; ctx.globalAlpha = .55; for (const a of streets.get(S.street) || []) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) ctx.lineTo(a[i], a[i + 1]); ctx.stroke(); } ctx.globalAlpha = 1; }
+  // rail
+  ctx.setLineDash([6 / s, 4 / s]); stroke(L.train, pal.train, Math.max(1.6, 4 * s)); ctx.setLineDash([]);
+  stroke(L.tram, pal.bg, Math.min(6, Math.max(3.4, 3 * s))); stroke(L.tram, pal.tram, Math.min(3.5, Math.max(2, 2 * s)));
+  // walls and towers
+  stroke(L.wall, pal.wall, Math.max(2.6, 12 * s));
+  if (s > .25) { ctx.fillStyle = pal.wall; const t = 9; for (const [x, y] of M.tower) if (x > x0 - 20 && x < x1 + 20 && y > y0 - 20 && y < y1 + 20) ctx.fillRect(x - t, y - t, 2 * t, 2 * t); }
+  // active route
+  const R = S.route;
+  if (R) {
+    const pth = new Path2D(), a = R.pts; pth.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) pth.lineTo(a[i], a[i + 1]);
+    ctx.strokeStyle = pal.bg; ctx.lineWidth = Math.max(8, 14 * s) / s; ctx.stroke(pth);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(4.5, 8 * s) / s; ctx.stroke(pth);
+  }
+
+  ctx.restore();
+  /* screen space */
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hits = [];
+  const placed = [];
+  const free = (r) => { for (const q of placed) if (r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]) return false; return true; };
+  const take = r => { if (!free(r)) return false; placed.push(r); return true; };
+  const inView = (x, y, m = 40) => x > -m && y > -m && x < W + m && y < H + m;
+  const routeSet = new Set(R ? R.stops : []);
+  const showCat = c => S.cats.size === 0 || S.cats.has(c);
+  // collect pins
+  const pins = [];
+  for (const p of P.poi) {
+    const on = routeSet.has(p.id) || p === S.sel;
+    if (!on && !showCat(p.cat)) continue;
+    if (!on && s < .085 && !p.o) continue;
+    const [x, y] = toScreen(p.x, p.y); if (!inView(x, y)) continue;
+    const r = p === S.sel ? 11 : routeSet.has(p.id) ? 12 : s < .085 ? 6 : p.o ? 8 : 7;
+    pins.push({p, x, y, r}); placed.push([x - r, y - r, x + r, y + r]);
+    hits.push({x, y, r: r + 10, type: 'poi', ref: p});
+  }
+  // transit markers
+  const marks = [];
+  if (S.transit || S.stop) for (const t of P.stops) {
+    if (!S.transit && t !== S.stop) continue;
+    const min = t.kind === 'pier' ? .05 : t.kind === 'rail' ? .07 : .1;
+    if (s < min && t !== S.stop) continue;
+    const [x, y] = toScreen(t.x, t.y); if (!inView(x, y)) continue;
+    marks.push({t, x, y}); hits.push({x, y, r: 16, type: 'stop', ref: t});
+  }
+  // labels in priority order
+  const texts = [];
+  ctx.textBaseline = 'middle';
+  const lab = (txt, x, y, font, color, align = 'left', halo = 3) => { ctx.font = font; const w = ctx.measureText(txt).width; const h = parseInt(font.match(/(\d+)px/)[1]) + 2; const x0 = align === 'left' ? x : align === 'center' ? x - w / 2 : x - w; const r = [x0 - 2, y - h / 2, x0 + w + 2, y + h / 2]; if (!take(r)) return false; texts.push({txt, x, y, font, color, align, halo}); return true; };
+  const pinOrder = [...pins].sort((a, b) => (b.p === S.sel) - (a.p === S.sel) || routeSet.has(b.p.id) - routeSet.has(a.p.id) || b.p.o - a.p.o);
+  for (const q of pinOrder) {
+    const p = q.p, big = p === S.sel || routeSet.has(p.id) || p.o;
+    if (!(p === S.sel || (big && s >= .03) || s >= .2)) continue;
+    const f = `${p === S.sel ? 700 : 600} ${p === S.sel ? 16 : big ? 14 : 13}px ${FONT}`;
+    if (!lab(p.ad, q.x + q.r + 5, q.y, f, pal.label)) lab(p.ad, q.x - q.r - 5, q.y, f, pal.label, 'right');
+  }
+  for (const m of marks) if (s >= .32 || m.t === S.stop) {
+    const t = m.t, f = `500 12px ${FONT}`, c = t.kind === 'pier' ? pal.ferry : t.kind === 'tram' ? pal.tram : pal.label;
+    lab(t.ad, m.x, m.y + 16, f, c, 'center');
+  }
+  for (const a of P.areas) {
+    const ok = a.s === 3 ? s < .5 : a.s === 2 ? s > .03 && s < .55 : s > .11 && s < .8;
+    if (!ok) continue;
+    const [x, y] = toScreen(a.x, a.y); if (!inView(x, y, 100)) continue;
+    const f = a.s === 3 ? `italic 500 ${s < .05 ? 15 : 17}px ${FONT}` : a.s === 2 ? `600 ${s < .1 ? 14 : 16}px ${FONT}` : `500 13px ${FONT}`;
+    lab(a.ad, x, y, f, a.s === 3 ? pal.water : pal.area, 'center', a.s === 3 ? 0 : 3);
+  }
+  // street names
+  const seen = new Map(), street = [];
+  if (s > .16) {
+    const i0 = Math.floor(x0 / CELL), i1 = Math.floor(x1 / CELL), j0 = Math.floor(y0 / CELL), j1 = Math.floor(y1 / CELL);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const r of labelCells.get(ck(i, j)) || []) {
+      const big = 'apst'.includes(r.c);
+      if (!big && s < .42) continue;
+      if ((r.c === 'f' || r.c === 'x' || r.c === 'v') && s < .8) continue;
+      street.push(r);
+    }
+    street.sort((a, b) => 'apstzrvfx'.indexOf(a.c) - 'apstzrvfx'.indexOf(b.c) || b.len - a.len);
+    ctx.font = `500 12px ${FONT}`;
+    for (const r of street) {
+      const [x, y] = toScreen(r.mx, r.my);
+      if (!inView(x, y, -10)) continue;
+      const w = ctx.measureText(r.n).width;
+      if (w + 12 > r.len * s) continue;
+      const prev = seen.get(r.n);
+      if (prev && prev.some(([px, py]) => Math.hypot(px - x, py - y) < 260)) continue;
+      const c = Math.abs(Math.cos(r.ang)), sn = Math.abs(Math.sin(r.ang)), hw = (w * c + 12 * sn) / 2 + 2, hh = (w * sn + 12 * c) / 2 + 2;
+      if (!take([x - hw, y - hh, x + hw, y + hh])) continue;
+      if (!prev) seen.set(r.n, [[x, y]]); else prev.push([x, y]);
+      texts.push({txt: r.n, x, y, font: `500 12px ${FONT}`, color: pal.label, align: 'center', halo: 3, ang: r.ang});
+    }
+  }
+  // draw transit markers
+  for (const m of marks) {
+    const t = m.t; ctx.lineWidth = 2;
+    if (t.kind === 'tram') { ctx.fillStyle = pal.bg; ctx.strokeStyle = pal.tram; ctx.beginPath(); ctx.arc(m.x, m.y, 5.5, 0, 7); ctx.fill(); ctx.stroke(); }
+    else if (t.kind === 'rail') { ctx.fillStyle = '#c8102e'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(m.x - 8, m.y - 8, 16, 16, 4) : ctx.rect(m.x - 8, m.y - 8, 16, 16); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `700 11px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('M', m.x, m.y + .5); }
+    else { ctx.fillStyle = pal.ferry; ctx.beginPath(); ctx.arc(m.x, m.y, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(m.x - 5, m.y + 1); ctx.lineTo(m.x + 5, m.y + 1); ctx.lineTo(m.x + 3, m.y + 4); ctx.lineTo(m.x - 3, m.y + 4); ctx.closePath(); ctx.moveTo(m.x - 1, m.y + 1); ctx.lineTo(m.x - 1, m.y - 5); ctx.lineTo(m.x + 3, m.y - 1); ctx.stroke(); }
+    if (t === S.stop) { ctx.strokeStyle = pal.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(m.x, m.y, 14, 0, 7); ctx.stroke(); }
+  }
+  // draw texts
+  for (const t of texts) {
+    ctx.font = t.font; ctx.textAlign = t.align;
+    if (t.ang) { ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.ang); }
+    const x = t.ang ? 0 : t.x, y = t.ang ? 0 : t.y;
+    if (t.halo) { ctx.strokeStyle = pal.halo; ctx.lineWidth = t.halo; ctx.strokeText(t.txt, x, y); }
+    ctx.fillStyle = t.color; ctx.fillText(t.txt, x, y);
+    if (t.ang) ctx.restore();
+  }
+  // pins on top
+  for (const q of pins) {
+    const p = q.p, col = P.cats[p.cat].renk, n = R ? R.stops.indexOf(p.id) : -1;
+    ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7);
+    ctx.fillStyle = n >= 0 ? pal.accent : col; ctx.fill();
+    ctx.lineWidth = q.r > 6 ? 2.2 : 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    if (n >= 0) { ctx.fillStyle = '#fff'; ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(String(n + 1), q.x, q.y + .5); }
+    else if (visited.has(p.id) && q.r > 6) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(q.x - 3.5, q.y); ctx.lineTo(q.x - 1, q.y + 2.8); ctx.lineTo(q.x + 3.8, q.y - 2.6); ctx.stroke(); }
+    if (p === S.sel) { ctx.strokeStyle = pal.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q.x, q.y, q.r + 4.5, 0, 7); ctx.stroke(); }
+  }
+  // scale bar
+  const m100 = 110 / s * UNIT, nice = [20, 50, 100, 200, 500, 1000, 2000, 5000].reduce((a, b) => b <= m100 ? b : a, 20);
+  $('#scale span').textContent = nice >= 1000 ? nice / 1000 + ' km' : nice + ' m';
+  $('#scale i').style.width = (nice / UNIT * s) + 'px';
+}
+
+/* ---------- interaction ---------- */
+const ptrs = new Map();
+let pan = null, pinch = null, tap = null, vel = [0, 0, 0], inert = 0;
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); cancelAnimationFrame(inert); if (anim) { cancelAnimationFrame(anim.raf); anim = null; }
+  ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (ptrs.size === 1) { pan = [e.offsetX, e.offsetY]; tap = {x: e.offsetX, y: e.offsetY, t: performance.now()}; vel = [0, 0, performance.now()]; cv.classList.add('drag'); }
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: V.s, m: toMap((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)}; tap = null; }
+});
+cv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (ptrs.size >= 2 && pinch) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    V.s = pinch.s * d / pinch.d; clampView();
+    V.cx = pinch.m[0] - (mx - W / 2) / V.s; V.cy = pinch.m[1] - (my - H / 2) / V.s; clampView(); req();
+  } else if (pan) {
+    const dx = e.offsetX - pan[0], dy = e.offsetY - pan[1], now = performance.now();
+    V.cx -= dx / V.s; V.cy -= dy / V.s; clampView(); req();
+    const dt = Math.max(1, now - vel[2]); vel = [dx / dt, dy / dt, now];
+    pan = [e.offsetX, e.offsetY];
+    if (tap && Math.hypot(e.offsetX - tap.x, e.offsetY - tap.y) > 7) tap = null;
+  }
+});
+const up = e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId); cv.classList.remove('drag');
+  if (ptrs.size === 1) { const [p] = [...ptrs.values()]; pan = [...p]; pinch = null; return; }
+  if (ptrs.size) return;
+  pinch = null; pan = null;
+  if (tap && performance.now() - tap.t < 450) { onTap(tap.x, tap.y); tap = null; return; }
+  tap = null;
+  let [vx, vy] = vel; if (reduce || performance.now() - vel[2] > 80 || Math.hypot(vx, vy) < .25) return;
+  let last = performance.now();
+  const go = now => { const dt = now - last; last = now; V.cx -= vx * dt / V.s; V.cy -= vy * dt / V.s; clampView(); draw(); vx *= .92; vy *= .92; if (Math.hypot(vx, vy) > .02) inert = requestAnimationFrame(go); };
+  inert = requestAnimationFrame(go);
+};
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0022))); }, {passive: false});
+let lastTap = 0;
+cv.addEventListener('dblclick', e => { e.preventDefault(); fly({...zoomTarget(e.offsetX, e.offsetY, 2)}, 300); });
+function zoomTarget(px, py, f) { const [mx, my] = toMap(px, py), s = Math.min(4, V.s * f); return {cx: mx - (px - W / 2) / s, cy: my - (py - H / 2) / s, s}; }
+cv.addEventListener('keydown', e => {
+  const d = 90 / V.s, m = {ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d]}[e.key];
+  if (m) { V.cx += m[0]; V.cy += m[1]; clampView(); req(); e.preventDefault(); }
+  if (e.key === '+' || e.key === '=') zoomAt(W / 2, H / 2, 1.4);
+  if (e.key === '-') zoomAt(W / 2, H / 2, 1 / 1.4);
+});
+$('#zin').onclick = () => fly({...zoomTarget(W / 2, H / 2, 1.8)}, 300);
+$('#zout').onclick = () => fly({...zoomTarget(W / 2, H / 2, 1 / 1.8)}, 300);
+$('#zfit').onclick = () => fly(fitView(FIT, 8, false));
+
+function onTap(x, y) {
+  const now = performance.now();
+  if (now - lastTap < 300 && mobile()) { lastTap = 0; fly({...zoomTarget(x, y, 2)}, 300); return; }
+  lastTap = now;
+  let best = null, bd = 1e9;
+  for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < h.r && d < bd + (h.type === 'poi' ? 6 : 0)) { best = h; bd = d; } }
+  if (!best) { if (S.sel || S.stop) { S.sel = null; S.stop = null; render(); req(); } return; }
+  if (best.type === 'poi') selectPoi(best.ref, false); else selectStop(best.ref, false);
+}
+
+/* ---------- sheet (phone) ---------- */
+let sheet = 'peek';
+function sheetH(st) { const g = $('#grab').getBoundingClientRect().height; return st === 'peek' ? Math.round(g + 4) : st === 'half' ? Math.round(innerHeight * .52) : Math.round(innerHeight * .86); }
+const root = document.documentElement;
+function setSheet(st) { sheet = st; if (mobile()) root.style.setProperty('--sheet', sheetH(st) + 'px'); }
+root.style.setProperty('--sheet', '150px');
+{
+  let d = null;
+  const g = $('#grab');
+  g.addEventListener('pointerdown', e => { if (!mobile() || e.target.closest('input,button')) return; d = {y: e.clientY, h: panel.getBoundingClientRect().height, moved: false}; g.setPointerCapture(e.pointerId); panel.classList.add('drag'); });
+  g.addEventListener('pointermove', e => { if (!d) return; const h = Math.max(sheetH('peek'), Math.min(sheetH('full'), d.h - (e.clientY - d.y))); if (Math.abs(e.clientY - d.y) > 4) d.moved = true; root.style.setProperty('--sheet', h + 'px'); });
+  const end = e => { if (!d) return; panel.classList.remove('drag'); const h = panel.getBoundingClientRect().height; if (!d.moved) setSheet(sheet === 'peek' ? 'half' : 'peek'); else { const c = ['peek', 'half', 'full'].map(s => [s, Math.abs(sheetH(s) - h)]).sort((a, b) => a[1] - b[1])[0][0]; setSheet(c); } d = null; };
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+}
+
+/* ---------- panel ---------- */
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) * UNIT;
+const fmtM = m => m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('tr', {maximumFractionDigits: 1}) + ' km';
+const dot = c => `<span class="dot" style="background:${esc(P.cats[c].renk)};color:${esc(P.cats[c].renk)}"></span>`;
+const poiRow = p => `<button class="row" data-poi="${esc(p.id)}">${dot(p.cat)}<span class="t">${esc(p.ad)}<small>${esc(p.donem)}</small></span>${visited.has(p.id) ? '<span class="ok">✓</span>' : ''}</button>`;
+const foot = `<p class="foot">Harita verisi © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap katkıcıları</a> (ODbL), Overture Maps Foundation. Konumunuz gösterilmez; yürüme süreleri yaklaşık, ziyaretler hariçtir.</p>`;
+
+function render() {
+  $('#t-yerler').setAttribute('aria-selected', S.tab === 'yerler');
+  $('#t-rotalar').setAttribute('aria-selected', S.tab === 'rotalar');
+  $('#qx').classList.toggle('on', !!S.q);
+  panel.classList.toggle('detail', !!(S.sel || S.stop || (S.tab === 'rotalar' && S.route && !S.q)));
+  let h = '';
+  if (S.sel) h = card(S.sel);
+  else if (S.stop) h = stopCard(S.stop);
+  else if (S.q) h = results();
+  else if (S.tab === 'rotalar') h = S.route ? routeCard(S.route) : routeList();
+  else h = placeList();
+  body.innerHTML = h + foot;
+  body.scrollTop = 0;
+}
+function placeList() {
+  const list = P.poi.filter(p => S.cats.size === 0 || S.cats.has(p.cat));
+  const n = P.poi.filter(p => visited.has(p.id)).length;
+  let h = `<p class="meta">${P.poi.length} yer · ${n} tanesine gittiniz${S.cats.size ? ' · filtre açık' : ''}. Haritayı sürükleyin, bir yere dokunun.</p>`;
+  for (const c in P.cats) {
+    const ps = list.filter(p => p.cat === c).sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+    if (!ps.length) continue;
+    h += `<div class="grp">${dot(c)}${esc(P.cats[c].ad)}</div>` + ps.map(poiRow).join('');
+  }
+  return h;
+}
+function nearby(p) {
+  const st = P.stops.map(t => [t, dist(p, t)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  const ps = P.poi.filter(q => q !== p).map(q => [q, dist(p, q)]).filter(x => x[1] < 700).sort((a, b) => a[1] - b[1]).slice(0, 4);
+  return {st, ps};
+}
+function card(p) {
+  const {st, ps} = nearby(p), rs = P.routes.filter(r => r.stops.includes(p.id)), c = P.cats[p.cat];
+  return `<div class="card"><button class="back" data-act="close">← ${S.q ? 'Sonuçlar' : 'Listeye dön'}</button>
+  <div class="kat">${dot(p.cat)}${esc(c.ad)}</div>
+  <h2>${esc(p.ad)}</h2><p class="donem">${esc(p.donem)}</p>
+  <p>${esc(p.metin)}</p>
+  <div class="acts"><button class="btn${visited.has(p.id) ? ' on' : ''}" data-act="visit" aria-pressed="${visited.has(p.id)}">${visited.has(p.id) ? '✓ Gittim' : 'Gittim olarak işaretle'}</button></div>
+  <h3>En yakın duraklar <span class="meta">(kuş uçuşu)</span></h3>
+  ${st.map(([t, d]) => `<button class="row" data-stop="${P.stops.indexOf(t)}"><span class="tag">${esc(t.kind === 'pier' ? 'Vapur' : t.hat)}</span><span class="t">${esc(t.ad)}</span><span class="meta">${fmtM(d)}</span></button>`).join('')}
+  ${ps.length ? `<h3>Yakındaki yerler</h3>` + ps.map(([q, d]) => `<button class="row" data-poi="${esc(q.id)}">${dot(q.cat)}<span class="t">${esc(q.ad)}</span><span class="meta">${fmtM(d)}</span></button>`).join('') : ''}
+  ${rs.length ? `<h3>Bu yer şu rotalarda</h3>` + rs.map(r => `<button class="row" data-route="${esc(r.id)}"><span class="t">${esc(r.ad)}<small>${fmtM(r.m)} · yaklaşık ${r.dk} dk</small></span></button>`).join('') : ''}
+  </div>`;
+}
+function stopCard(t) {
+  const ps = P.poi.map(q => [q, dist(t, q)]).filter(x => x[1] < 800).sort((a, b) => a[1] - b[1]).slice(0, 6);
+  return `<div class="card"><button class="back" data-act="close">← ${S.q ? 'Sonuçlar' : 'Listeye dön'}</button>
+  <h2>${esc(t.ad)}</h2><p class="donem">${esc(t.sub)}</p>
+  ${ps.length ? `<h3>Yürüme mesafesindeki yerler</h3>` + ps.map(([q, d]) => `<button class="row" data-poi="${esc(q.id)}">${dot(q.cat)}<span class="t">${esc(q.ad)}</span><span class="meta">${fmtM(d)}</span></button>`).join('') : ''}</div>`;
+}
+function routeList() {
+  const max = Math.max(...P.routes.map(r => r.m));
+  return `<p class="meta">Gerçek sokaklar üzerinden hesaplanmış yürüyüş rotaları. Bir rota seçin, haritada numaralı duraklarıyla görünsün.</p>` +
+    P.routes.map(r => `<button class="row" data-route="${esc(r.id)}" style="padding-block:10px"><span class="t"><b>${esc(r.ad)}</b><small>${fmtM(r.m)} · yaklaşık ${r.dk} dk yürüyüş · ${r.stops.length} durak</small><span class="rbar" style="display:block;margin-top:6px;width:${(r.m / max * 100).toFixed(0)}%"></span></span></button>`).join('');
+}
+function routeCard(r) {
+  return `<div class="card"><button class="back" data-act="routes">← Tüm rotalar</button>
+  <h2>${esc(r.ad)}</h2><p class="donem">${fmtM(r.m)} · yaklaşık ${r.dk} dk yürüyüş · ${r.stops.length} durak</p>
+  <p>${esc(r.ozet)}</p>
+  <div class="acts"><button class="btn pri" data-act="fitroute">Rotayı haritada göster</button><button class="btn" data-act="noroute">Rotayı kapat</button></div>
+  <ol class="stops">${r.stops.map((id, i) => { const p = P.poiById[id]; return `<li><button class="row" data-poi="${esc(id)}"><span class="num">${i + 1}</span><span class="t">${esc(p.ad)}<small>${esc(P.cats[p.cat].ad)}</small></span>${visited.has(id) ? '<span class="ok">✓</span>' : ''}</button></li>`; }).join('')}</ol>
+  <p class="meta">Süre yalnızca yürüyüş içindir, ziyaret süreleri hariç. Yokuşlar yürüyüşü uzatabilir.</p></div>`;
+}
+function results() {
+  const q = fold(S.q);
+  const rank = k => k.startsWith(q) ? 0 : k.includes(q) ? 1 : 9;
+  const ps = P.poi.map(p => [p, rank(p.key)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1]).slice(0, 12);
+  const ss = P.stops.map(t => [t, rank(t.key)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1]).slice(0, 8);
+  const st = [...streets.keys()].map(n => [n, rank(fold(n))]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1] || a[0].length - b[0].length).slice(0, 12);
+  if (!ps.length && !ss.length && !st.length) return `<p class="meta">“${esc(S.q)}” için sonuç yok. Türkçe karakter yazmanız gerekmez; örneğin “suleymaniye”.</p>`;
+  return (ps.length ? `<div class="grp">Yerler</div>` + ps.map(([p]) => poiRow(p)).join('') : '') +
+    (ss.length ? `<div class="grp">Durak ve iskeleler</div>` + ss.map(([t]) => `<button class="row" data-stop="${P.stops.indexOf(t)}"><span class="tag">${esc(t.kind === 'pier' ? 'Vapur' : t.hat)}</span><span class="t">${esc(t.ad)}<small>${esc(t.sub)}</small></span></button>`).join('') : '') +
+    (st.length ? `<div class="grp">Sokak ve caddeler</div>` + st.map(([n]) => `<button class="row" data-street="${esc(n)}"><span class="tag">Yol</span><span class="t">${esc(n)}</span></button>`).join('') : '');
+}
+
+function selectPoi(p, fromList = true) {
+  S.sel = p; S.stop = null; S.street = null; render();
+  if (mobile()) setSheet('half');
+  requestAnimationFrame(() => fly(viewFor(p.x, p.y, Math.max(V.s, .45))));
+}
+function selectStop(t) {
+  S.stop = t; S.sel = null; S.street = null; render();
+  if (mobile()) setSheet('half');
+  requestAnimationFrame(() => fly(viewFor(t.x, t.y, Math.max(V.s, .45))));
+}
+function showRoute(r) {
+  S.route = r; S.tab = 'rotalar'; S.sel = null; S.stop = null; render();
+  if (mobile()) setSheet('half');
+  requestAnimationFrame(() => fly(fitView(r.bb, 30)));
+}
+body.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.poi) selectPoi(P.poiById[b.dataset.poi]);
+  else if (b.dataset.stop) selectStop(P.stops[+b.dataset.stop]);
+  else if (b.dataset.route) { S.q = ''; $('#q').value = ''; showRoute(P.routes.find(r => r.id === b.dataset.route)); }
+  else if (b.dataset.street) {
+    const n = b.dataset.street; S.street = n; S.sel = null; S.stop = null;
+    const all = streets.get(n), bb = all.map(bbox).reduce((a, c) => [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[2]), Math.max(a[3], c[3])]);
+    if (mobile()) setSheet('peek');
+    requestAnimationFrame(() => fly(fitView(bb, 50))); req();
+  }
+  else if (b.dataset.act === 'close') { S.sel = null; S.stop = null; render(); req(); }
+  else if (b.dataset.act === 'visit') { const id = S.sel.id; visited.has(id) ? visited.delete(id) : visited.add(id); saveVisited(); render(); req(); }
+  else if (b.dataset.act === 'routes') { S.route = null; render(); req(); }
+  else if (b.dataset.act === 'noroute') { S.route = null; render(); req(); }
+  else if (b.dataset.act === 'fitroute') { if (mobile()) setSheet('peek'); requestAnimationFrame(() => fly(fitView(S.route.bb, 30))); }
+});
+$('#t-yerler').onclick = () => { S.tab = 'yerler'; S.sel = null; S.stop = null; S.q = ''; $('#q').value = ''; render(); req(); if (mobile() && sheet === 'peek') setSheet('half'); };
+$('#t-rotalar').onclick = () => { S.tab = 'rotalar'; S.sel = null; S.stop = null; S.q = ''; $('#q').value = ''; render(); req(); if (mobile() && sheet === 'peek') setSheet('half'); };
+$('#q').addEventListener('input', e => { S.q = e.target.value.trim(); S.sel = null; S.stop = null; render(); req(); });
+$('#q').addEventListener('focus', () => { if (mobile()) setSheet('full'); });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = body.querySelector('[data-poi],[data-stop],[data-street]'); if (b) { b.click(); e.target.blur(); } } });
+$('#qx').onclick = () => { S.q = ''; $('#q').value = ''; S.street = null; render(); req(); $('#q').focus(); };
+
+function chips() {
+  const all = S.cats.size === 0;
+  $('#chips').innerHTML = `<button class="chip" data-c="" aria-pressed="${all}">Tümü</button>` +
+    Object.entries(P.cats).map(([k, c]) => `<button class="chip" data-c="${esc(k)}" aria-pressed="${S.cats.has(k)}">${dot(k)}${esc(c.ad)}</button>`).join('') +
+    `<button class="chip" data-c="#t" aria-pressed="${S.transit}">Ulaşım</button>`;
+}
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const c = b.dataset.c;
+  if (c === '#t') S.transit = !S.transit;
+  else if (!c) S.cats.clear();
+  else S.cats.has(c) ? S.cats.delete(c) : S.cats.add(c);
+  chips(); if (!S.sel && !S.stop && !S.q && S.tab === 'yerler') render(); req();
+});
+
+/* ---------- start ---------- */
+new ResizeObserver(() => { resize(); if (mobile()) setSheet(sheet); }).observe(box);
+new MutationObserver(() => { readPalette(); req(); }).observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
+readPalette();
+(async () => {
+  try {
+    const fontReady = document.fonts ? Promise.race([document.fonts.load(`500 12px "Barlow Semi Condensed"`), new Promise(r => setTimeout(r, 2500))]) : null;
+    [M, P] = await Promise.all([getJSON('data/map.json', 'Harita yükleniyor…'), getJSON('data/places.json')]);
+    $('#load').textContent = 'Harita hazırlanıyor…';
+    await new Promise(r => setTimeout(r, 0));
+    index(); await fontReady;
+    resize(); setSheet('peek'); chips(); render();
+    Object.assign(V, fitView(FIT, 8, false)); clampView();
+    $('#load').classList.add('hide'); draw();
+  } catch (err) {
+    $('#load').textContent = 'Harita yüklenemedi. Sayfayı yenileyip tekrar deneyin.';
+    console.error(err);
+  }
+})();
+}
+</script>
+</body>
+</html>
