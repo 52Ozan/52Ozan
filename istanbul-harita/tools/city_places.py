@@ -187,6 +187,21 @@ NEW = [
      "Büyükada'nın en yüksek tepesindeki manastır; dik bir yokuşla çıkılır, tepeden bütün Adalar ve Marmara görünür.", "", "Adalar", "b:aya yorgi rum"),
 ]
 
+# Doğrulanmış kesin konumlar (Overture yer kayıtları, 2026-11) — otomatik eşleştirmenin üstüne yazılır
+FIX = {
+    "taksim": (41.03686, 28.98519), "istanbul-modern": (41.02600, 28.98150), "cicek-pasaji": (41.03404, 28.97804),
+    "neve-salom": (41.02669, 28.97250), "sakip-sabanci": (41.10557, 29.05693), "akm": (41.03665, 28.98805),
+    "balikli": (41.00693, 28.91583), "sait-faik": (40.88100, 29.06756),
+}
+FIX_PIERS = {"Haydarpaşa": (40.99600, 29.01780)}
+
+NEW += [
+    ("balikli", "Balıklı Rum Manastırı (Zoodohos Pigi)", "kilise", 41.00693, 28.91583, 0, "Ayazma",
+     "Silivrikapı dışında, içinde balıklar yüzen kutsal su kaynağıyla (ayazma) bilinen Rum Ortodoks manastırı.", "Balıklı Meryem Ana, Zoodochos Pege", "Zeytinburnu", ""),
+    ("sait-faik", "Sait Faik Abasıyanık Müzesi", "muze", 40.88100, 29.06756, 0, "Burgazada",
+     "Yazarın 1954'teki ölümüne kadar yaşadığı köşk; çalışma masası ve eşyalarıyla müze.", "", "Adalar", ""),
+]
+
 ROUTES = [
     *yp.ROUTES,
     ("galata-istiklal", "Galata'dan Taksim'e",

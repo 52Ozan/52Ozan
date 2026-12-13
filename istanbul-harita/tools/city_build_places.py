@@ -12,7 +12,7 @@ import build_map as bm
 import city_build as cb
 import city_places as cp
 import places as yp
-from build_places import walk_graph, route, _simplify, WALKABLE
+from build_places import walk_graph, route, _simplify, WALKABLE, largest_component
 
 
 def fold(s):
@@ -78,6 +78,8 @@ def build(raw, report):
                     lat, lon = b[3], b[2]
             else:
                 rep.append(f"{pid:22s}   YOK  '{q}'")
+        if pid in cp.FIX:
+            lat, lon = cp.FIX[pid]
         poi.append((pid, ad, cat, lat, lon, o, donem, metin, alt, bolge))
 
     # ---- stations
@@ -136,6 +138,10 @@ def build(raw, report):
                for r in inf if r["class"] == "ferry_terminal" and (r.get("names") or {}).get("primary")]
     piers = []
     for ad, lat, lon, note in cp.PIERS:
+        if ad in cp.FIX_PIERS:
+            lat, lon = cp.FIX_PIERS[ad]
+            x, y = P(lon, lat)
+            piers.append({"ad": ad, "not": note, "x": x, "y": y}); continue
         fa, best = fold(ad), None
         for fn, g in ferries:
             if fa in fn:
@@ -188,13 +194,13 @@ def build(raw, report):
         m = 3000
         x0, y0 = min(p[0] for p in pts) - m, min(p[1] for p in pts) - m
         x1, y1 = max(p[0] for p in pts) + m, max(p[1] for p in pts) + m
-        g = walk_graph(w[4] for w in walk if w[0] < x1 and w[2] > x0 and w[1] < y1 and w[3] > y0)
+        g = largest_component(walk_graph(w[4] for w in walk if w[0] < x1 and w[2] > x0 and w[1] < y1 and w[3] > y0))
         path, metres = route(g, pts)
         routes.append({"id": rid, "ad": ad, "ozet": ozet, "stops": stops, "p": bm.delta(_simplify(path)),
                        "m": round(metres), "dk": round(metres / 1000 / 4.0 * 60 / 5) * 5})
         rep.append(f"rota {rid}: {round(metres)} m")
 
-    out_poi = [{"id": pid, "ad": ad, "cat": cat, **dict(zip("xy", P(lon, lat))), "o": o, "donem": donem,
+    out_poi = [{"id": pid, "ad": ad, "cat": cat, **dict(zip("xy", P(lon, lat))), "la": round(lat, 5), "lo": round(lon, 5), "o": o, "donem": donem,
                 "metin": metin, "alt": alt, "bolge": bolge}
                for pid, ad, cat, lat, lon, o, donem, metin, alt, bolge in poi]
     with open(report, "w", encoding="utf-8") as f:

@@ -26,6 +26,24 @@ def walk_graph(lines):
     return g
 
 
+def largest_component(g):
+    """Keep only the biggest connected part, so every snapped stop is reachable."""
+    seen, best = set(), set()
+    for n in g:
+        if n in seen:
+            continue
+        comp, stack = {n}, [n]
+        while stack:
+            u = stack.pop()
+            for v in g[u]:
+                if v not in comp:
+                    comp.add(v); stack.append(v)
+        seen |= comp
+        if len(comp) > len(best):
+            best = comp
+    return {u: {v: w for v, w in g[u].items() if v in best} for u in best}
+
+
 def _nearest(g, p, grid):
     cx, cy = int(p[0] // 200), int(p[1] // 200)
     best, bd = None, float("inf")

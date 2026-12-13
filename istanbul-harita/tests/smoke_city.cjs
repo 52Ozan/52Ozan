@@ -25,6 +25,15 @@ async function run(name, ctxOpts, theme) {
   await page.click('#body .row');
   await page.waitForTimeout(900); await tilesIdle(page);
   assert((await page.textContent('#body h2')) === 'Kız Kulesi', `${name}: card opens`);
+  const apple = await page.getAttribute('#body a[href*="maps.apple.com"]', 'href');
+  assert(/daddr=41\.0\d+,29\.0\d+/.test(apple), `${name}: directions link has coordinates (${apple})`);
+  assert(await page.$('#body a[href*="wikipedia.org"]') !== null, `${name}: Vikipedi link`);
+  const img = await page.$('#body .hero img');
+  if (img) {
+    await page.waitForFunction(() => document.querySelector('#body .hero img').complete, null, { timeout: 15000 });
+    assert(await img.evaluate(i => i.naturalWidth > 300), `${name}: photo loads`);
+    assert((await page.textContent('#body .hero .cr')).includes('Fotoğraf:'), `${name}: photo credit shown`);
+  } else console.log('note', name, 'no photo for this place');
   assert(tileReq.length > 0 && tileReq.length <= 12, `${name}: tiles loaded for the place (${tileReq.length})`);
   await page.screenshot({ path: `${out}/${name}-2-card.png` });
   // street search with lazy index

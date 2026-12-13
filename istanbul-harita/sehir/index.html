@@ -7,7 +7,7 @@
 <meta name="claude:search" content="İstanbul şehir merkezi için kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası. İki yaka, Boğaz ve Adalar görünür; yaklaştıkça sokaklar ve binalar yüklenir. Kategori renkleriyle işaretli 142 önemli yere dokununca kısa tarih kartı açılır. Arama, 14 yürüyüş rotası, metro, tramvay, Marmaray istasyonları ve vapur iskeleleri içerir; raylı sistem hatları renkli çizgilerle, istasyonları sırayla listelenir. Google Maps benzeri, telefon dostu bir şehir haritası.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
 {const r=document.documentElement,m=matchMedia('(prefers-color-scheme: dark)');
 const set=()=>{const t=r.dataset.theme;r.classList.toggle('dk',t==='dark'||(t!=='light'&&m.matches))};
@@ -15,95 +15,112 @@ set();m.addEventListener?.('change',set);new MutationObserver(set).observe(r,{at
 </script>
 <style>
 :root{color-scheme:light;
---bg:#ffffff;--ink:#1b2026;--mute:#5b646e;--line:#e2e5e9;--soft:#f2f4f6;--accent:#1f4fa3;--accent-ink:#fff;--shadow:0 6px 24px rgba(20,30,45,.16);
---sea:#a3d2e2;--land:#f6f5f1;--build:#e3ded5;--edge:#cfc8bb;--sacred:#ead7b4;--green:#cde5c1;--cem:#d7e2cf;--plaza:#ece8e1;
---road:#ffffff;--case:#d5d0c7;--major:#fde3a7;--majcase:#dcae58;--mid:#fff4dc;--foot:#a79f92;
---tram:#d3263a;--train:#7d848c;--wall:#9a6534;--ferry:#2f78b5;--label:#262b31;--halo:rgba(255,255,255,.92);--water:#2c6987;--area:#58626c;--out:#e4e2dd}
+--bg:#ffffff;--glass:rgba(250,250,252,.82);--ink:#1c1c1e;--mute:#6e6e73;--line:rgba(60,60,67,.14);--soft:rgba(118,118,128,.12);--accent:#0b7cff;--accent-ink:#fff;--shadow:0 8px 30px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.08);
+--sea:#a9d6f5;--land:#f3f1ec;--build:#e3e0da;--side:#d2cec6;--roof:#ebe9e5;--edge:#d6d2ca;--sacred:#efe2c8;--sroof:#f5ead6;--green:#c8e6b4;--cem:#d4e2ca;--plaza:#ebe9e4;
+--road:#ffffff;--case:#d8d4cc;--major:#fbd57a;--majcase:#e3b24f;--mid:#ffffff;--foot:#b8b2a7;
+--tram:#d3263a;--train:#9a9fa6;--wall:#a87b4f;--ferry:#3d8fd6;--label:#3a3a3c;--halo:rgba(255,255,255,.95);--water:#3f86c2;--area:#6e6e73;--out:#e6e4df}
 :root.dk{color-scheme:dark;
---bg:#16191d;--ink:#e9ecef;--mute:#a1aab3;--line:#2b3138;--soft:#20252b;--accent:#8aaaff;--accent-ink:#0d1420;--shadow:0 6px 24px rgba(0,0,0,.5);
---sea:#0f2b39;--land:#1d2025;--build:#2c3037;--edge:#3a3f47;--sacred:#4a3e2c;--green:#1f3225;--cem:#253027;--plaza:#262a30;
---road:#3b4048;--case:#121417;--major:#6b5426;--majcase:#2a2111;--mid:#4a4538;--foot:#59606a;
---tram:#ff5d6c;--train:#8f969e;--wall:#c08a55;--ferry:#58a2dc;--label:#e8eaed;--halo:rgba(14,16,19,.85);--water:#7db6d1;--area:#a7b0b9;--out:#111316}
+--bg:#1c1c1e;--glass:rgba(30,30,32,.8);--ink:#f2f2f7;--mute:#a1a1a6;--line:rgba(84,84,88,.5);--soft:rgba(118,118,128,.24);--accent:#3d9bff;--accent-ink:#fff;--shadow:0 8px 30px rgba(0,0,0,.5);
+--sea:#1b3a55;--land:#242427;--build:#323236;--side:#2a2a2d;--roof:#3a3a3f;--edge:#444449;--sacred:#4a3f2e;--sroof:#584b37;--green:#22382a;--cem:#28352b;--plaza:#2c2c30;
+--road:#4a4a50;--case:#1b1b1d;--major:#8c6b2b;--majcase:#3b2c12;--mid:#4a4a50;--foot:#5e5e64;
+--tram:#ff5d6c;--train:#7d828a;--wall:#c08a55;--ferry:#5aa8e6;--label:#ebebf0;--halo:rgba(20,20,22,.9);--water:#79b2e0;--area:#a1a1a6;--out:#151517}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--land);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+a{color:var(--accent)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #app{position:fixed;inset:0}
-#mapbox{position:absolute;inset:0 0 0 380px;background:var(--sea)}
+#mapbox{position:absolute;inset:0;background:var(--sea)}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
 #cv.drag{cursor:grabbing}
-#panel{position:absolute;left:0;top:0;bottom:0;width:380px;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:3}
-#grab{padding:16px 18px 10px;flex:none}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+#panel{position:absolute;left:12px;top:12px;bottom:12px;width:380px;border-radius:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;z-index:3;overflow:hidden}
+#grab{padding:14px 16px 10px;flex:none}
 #handle{display:none}
-h1{font-size:28px;line-height:1.05;margin:0 0 2px;font-weight:700;letter-spacing:-.01em}
-.sub{color:var(--mute);font-size:15px;margin:0 0 12px}
+h1{font-size:26px;line-height:1.1;margin:0 0 2px;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
 .search{position:relative}
-.search svg{position:absolute;left:12px;top:50%;translate:0 -50%;width:20px;height:20px;color:var(--mute);pointer-events:none}
-#q{width:100%;height:46px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:0 42px 0 40px;font:inherit;font-size:16px;color:var(--ink)}
-#q:focus{outline:2px solid var(--accent);border-color:transparent;background:var(--bg)}
-#qx{position:absolute;right:4px;top:3px;width:40px;height:40px;border-radius:10px;display:none;color:var(--mute)}
+.search svg{position:absolute;left:11px;top:50%;translate:0 -50%;width:19px;height:19px;color:var(--mute);pointer-events:none}
+#q{width:100%;height:42px;border:0;background:var(--soft);border-radius:11px;padding:0 40px 0 38px;font:inherit;font-size:16px;color:var(--ink)}
+#q::placeholder{color:var(--mute)}
+#q:focus{outline:2px solid var(--accent)}
+#qx{position:absolute;right:2px;top:1px;width:40px;height:40px;border-radius:10px;display:none;color:var(--mute)}
 #qx.on{display:grid;place-items:center}
-.tabs{display:flex;gap:6px;margin-top:10px}
-.tabs button{flex:1;height:40px;border-radius:10px;font-weight:600;color:var(--mute);background:var(--soft)}
-.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
-#body{flex:1;overflow:auto;padding:4px 18px 24px;overscroll-behavior:contain}
+.tabs{display:flex;gap:2px;margin-top:10px;background:var(--soft);border-radius:10px;padding:2px}
+.tabs button{flex:1;height:34px;border-radius:8px;font-weight:600;font-size:14px;color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+#body{flex:1;overflow:auto;padding:2px 16px 24px;overscroll-behavior:contain}
 .meta{color:var(--mute);font-size:14px}
-.grp{margin:16px 0 4px;font-size:14px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:8px}
-.row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:48px;padding:6px 8px;margin:0 -8px;border-radius:10px;width:calc(100% + 16px)}
+.grp{margin:18px 0 4px;font-size:13px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:8px}
+.row{display:flex;align-items:center;gap:12px;text-align:left;min-height:52px;padding:6px 8px;margin:0 -8px;border-radius:12px;width:calc(100% + 16px)}
 .row:hover{background:var(--soft)}
-.row .t{flex:1;line-height:1.25}
-.row .t small{display:block;color:var(--mute);font-size:13px}
-.dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--bg),0 0 0 3px currentColor}
-.ok{color:#1d8a4e;font-weight:700;font-size:14px}
-.tag{font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--soft);color:var(--mute);flex:none}
+.row .t{flex:1;line-height:1.25;font-size:15px;font-weight:500}
+.row .t small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+.ico svg{width:19px;height:19px;fill:currentColor}
+.th{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;background:var(--soft)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.ok{color:#1f9d55;font-weight:700;font-size:15px}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px;background:var(--soft);color:var(--mute);flex:none}
 .badge{display:inline-grid;place-items:center;min-width:38px;height:24px;padding:0 6px;border-radius:6px;font-weight:700;font-size:13px;flex:none}
 .badges{display:flex;gap:4px;flex-wrap:wrap;flex:none}
-.back{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:600;min-height:44px}
-.card h2{font-size:28px;line-height:1.1;margin:6px 0 4px}
-.kat{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin-top:4px}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:600;min-height:40px}
+.hero{position:relative;margin:4px -16px 12px;aspect-ratio:16/10;background:var(--soft);overflow:hidden}
+.hero img{width:100%;height:100%;object-fit:cover;display:block}
+.hero .cr{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 6px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.hero .cr a{color:#fff}
+.card h2{font-size:26px;line-height:1.12;margin:2px 0 4px;letter-spacing:-.01em}
+.kat{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--mute)}
+.kat .ico{width:24px;height:24px}.kat .ico svg{width:14px;height:14px}
 .donem{color:var(--mute);margin:0 0 10px;font-size:15px}
 .card p{margin:0 0 12px}
-.acts{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
-.btn{height:44px;padding:0 16px;border-radius:12px;background:var(--soft);font-weight:600;display:inline-flex;align-items:center;gap:8px}
-.btn.on{background:#1d8a4e;color:#fff}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.btn{min-height:52px;padding:6px 8px;border-radius:12px;background:var(--soft);font-weight:600;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--accent);text-align:center}
+.btn svg{width:20px;height:20px}
+.btn.on{background:#1f9d55;color:#fff}
 .btn.pri{background:var(--accent);color:var(--accent-ink)}
-h3{font-size:15px;margin:18px 0 4px}
+.box{background:var(--soft);border-radius:12px;padding:2px 12px;margin:0 0 14px}
+.box div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.box div:last-child{border:0}
+.box b{font-weight:500;color:var(--mute)}
+.box span{text-align:right}
+h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
 .stops{list-style:none;padding:0;margin:8px 0}
-.num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
-.rbar{height:6px;border-radius:3px;background:var(--accent);opacity:.85}
-.foot{margin-top:28px;font-size:13px;color:var(--mute)}
+.num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.rbar{height:5px;border-radius:3px;background:var(--accent);opacity:.8}
+.foot{margin-top:28px;font-size:12px;color:var(--mute)}
 .foot a{color:inherit}
-#chips{position:absolute;left:0;right:0;top:0;padding:12px 12px 0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;z-index:2;pointer-events:none}
+#chips{position:absolute;left:404px;right:70px;top:12px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;z-index:2;pointer-events:none;padding:2px 2px 8px}
 #chips::-webkit-scrollbar{display:none}
-.chip{pointer-events:auto;flex:none;height:38px;padding:0 14px;border-radius:19px;background:var(--bg);box-shadow:var(--shadow);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-.chip .dot{width:10px;height:10px}
+.chip{pointer-events:auto;flex:none;height:36px;padding:0 13px;border-radius:18px;box-shadow:var(--shadow);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.chip .ico{width:22px;height:22px}.chip .ico svg{width:13px;height:13px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.chip[aria-pressed=true] .dot{box-shadow:0 0 0 2px var(--ink),0 0 0 3px currentColor}
-#zoom{position:absolute;right:12px;bottom:28px;display:flex;flex-direction:column;gap:8px;z-index:2}
-#zoom button{width:46px;height:46px;border-radius:12px;background:var(--bg);box-shadow:var(--shadow);display:grid;place-items:center}
-#zoom svg{width:22px;height:22px}
-#scale{position:absolute;left:14px;bottom:22px;font-size:13px;font-weight:600;color:var(--label);z-index:2;pointer-events:none}
+#zoom{position:absolute;right:12px;bottom:28px;display:flex;flex-direction:column;z-index:2;border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+#zoom button{width:44px;height:44px;display:grid;place-items:center;color:var(--ink)}
+#zoom button+button{border-top:1px solid var(--line)}
+#zoom svg{width:20px;height:20px}
+#scale{position:absolute;left:416px;bottom:20px;font-size:12px;font-weight:600;color:var(--label);z-index:2;pointer-events:none}
 #scale i{display:block;height:6px;border:2px solid var(--label);border-top:0;margin-top:2px}
-#attr{position:absolute;right:68px;bottom:6px;font-size:11px;color:var(--mute);z-index:2}
+#attr{position:absolute;right:66px;bottom:6px;font-size:11px;color:var(--mute);z-index:2}
 #attr a{color:inherit}
-#tl{position:absolute;left:50%;translate:-50% 0;top:60px;z-index:2;background:var(--bg);box-shadow:var(--shadow);border-radius:16px;padding:6px 14px;font-size:14px;font-weight:600;color:var(--mute);pointer-events:none}
+#tl{position:absolute;left:50%;translate:-50% 0;top:60px;z-index:2;box-shadow:var(--shadow);border-radius:16px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--mute);pointer-events:none}
 #tl[hidden]{display:none}
 #load{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:var(--land);font-weight:600;color:var(--mute);text-align:center;padding:20px}
 #load.hide{display:none}
 @media (max-width:859px){
-  #mapbox{inset:0}
-  #panel{top:auto;width:auto;right:0;height:var(--sheet,150px);border:0;border-radius:18px 18px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.18);transition:height .25s ease;padding-bottom:env(safe-area-inset-bottom)}
+  #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:var(--sheet,150px);border-radius:16px 16px 0 0;box-shadow:0 -2px 20px rgba(0,0,0,.16);transition:height .25s ease;padding-bottom:env(safe-area-inset-bottom)}
   #panel.drag{transition:none}
   #panel.detail h1,#panel.detail .tabs{display:none}
-  #grab{padding:6px 16px 8px;touch-action:none}
-  #handle{display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
-  h1{font-size:22px}
+  #grab{padding:6px 14px 8px;touch-action:none}
+  #handle{display:block;width:38px;height:5px;border-radius:3px;background:var(--mute);opacity:.4;margin:2px auto 10px}
+  h1{font-size:21px}
   .sub{display:none}
-  #body{padding:4px 16px 24px}
-  #chips{padding-top:calc(10px + env(safe-area-inset-top))}
+  #body{padding:2px 14px 24px}
+  .hero{margin:4px -14px 12px}
+  #chips{left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;top:0}
   #zoom{bottom:calc(var(--sheet,150px) + 14px)}
-  #scale{bottom:calc(var(--sheet,150px) + 14px)}
+  #scale{left:14px;bottom:calc(var(--sheet,150px) + 14px)}
   #attr{display:none}
   .sheetfull #zoom,.sheetfull #scale{display:none}
 }
@@ -112,7 +129,7 @@ h3{font-size:15px;margin:18px 0 4px}
 </head>
 <body>
 <div id="app">
-  <aside id="panel" aria-label="Yerler ve rotalar">
+  <aside id="panel" class="glass" aria-label="Yerler ve rotalar">
     <div id="grab">
       <div id="handle"></div>
       <h1>İstanbul</h1>
@@ -133,14 +150,14 @@ h3{font-size:15px;margin:18px 0 4px}
   <main id="mapbox">
     <canvas id="cv" tabindex="0" aria-label="İstanbul haritası: sürükleyerek gezin, tekerlek ya da iki parmakla yakınlaştırın"></canvas>
     <div id="chips"></div>
-    <div id="zoom">
+    <div id="zoom" class="glass">
       <button id="zin" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="zout" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
       <button id="zfit" aria-label="Şehir merkezini göster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <div id="scale"><span></span><i></i></div>
     <div id="attr">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps</div>
-    <div id="tl" hidden>Bölge yükleniyor…</div>
+    <div id="tl" class="glass" hidden>Bölge yükleniyor…</div>
     <div id="load">Harita yükleniyor…</div>
   </main>
 </div>
@@ -160,7 +177,21 @@ const BOLGE = ['Fatih', 'Beyoğlu', 'Beşiktaş', 'Şişli', 'Sarıyer', 'Eyüps
 let OV, P, W = 0, H = 0, dpr = 1, pal = {};
 const V = {cx: 0, cy: 0, s: .02};
 const S = {cats: new Set(), transit: true, sel: null, route: null, street: null, stop: null, line: null, tab: 'yerler', q: ''};
-let LN = null; const lineBy = {};
+let LN = null, PH = {}; const lineBy = {};
+const GLYPH = {
+  cami: 'M12 3.5c-3.6 1.8-5.5 4.6-5.5 7.5h11c0-2.9-1.9-5.7-5.5-7.5zM5.5 12h13v7.5h-4.5v-3a2 2 0 0 0-4 0v3H5.5zM19.5 7h1.5v12.5h-1.5z',
+  bizans: 'M4 5.5 12 2l8 3.5v1.5H4zM6 8.5h2.5v8H6zm4.75 0h2.5v8h-2.5zm4.75 0H18v8h-2.5zM4 18h16v2.5H4z',
+  kilise: 'M10.8 2.5h2.4v3.3h3.3v2.4h-3.3V21h-2.4V8.2H7.5V5.8h3.3z',
+  saray: 'M3.5 8l4.2 3.2L12 4.5l4.3 6.7L20.5 8l-1.8 10.5H5.3zM5.3 19.5h13.4V21H5.3z',
+  carsi: 'M6.5 8h11l1.2 13H5.3zM9.3 8V6.8a2.7 2.7 0 0 1 5.4 0V8h-1.6V6.8a1.1 1.1 0 0 0-2.2 0V8z',
+  sur: 'M5 5h2.5v2h2V5H12v2h2V5h2.5v2h2V5H21v15H3V5h2zm5.5 9v6h3v-6a1.5 1.5 0 0 0-3 0z',
+  muze: 'M12 2.5 21 7v1.8H3V7zM5 10h2.5v7H5zm4.2 0h2.5v7H9.2zm3.1 0h2.5v7h-2.5zm4.2 0H19v7h-2.5zM3 18.2h18v2.3H3z',
+  manzara: 'M12 5.5c-5 0-8.6 4.3-9.5 6.5.9 2.2 4.5 6.5 9.5 6.5s8.6-4.3 9.5-6.5c-.9-2.2-4.5-6.5-9.5-6.5zm0 3a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z',
+  park: 'M12 2.5c-3 0-5.2 2.4-5.2 5.2 0 .9.2 1.7.6 2.4-1.3.9-2.1 2.3-2.1 3.9 0 2.7 2.4 4.5 5.4 4.5v3h2.6v-3c3 0 5.4-1.8 5.4-4.5 0-1.6-.8-3-2.1-3.9.4-.7.6-1.5.6-2.4 0-2.8-2.2-5.2-5.2-5.2z',
+  diger: 'M12 2.8l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.7l-5.4 2.9 1.1-6.1-4.5-4.3 6.1-.8z',
+};
+const GP = Object.fromEntries(Object.entries(GLYPH).map(([k, v]) => [k, new Path2D(v)]));
+const isDark = () => document.documentElement.classList.contains('dk');
 const L = {}, roadL = {}, named = new Map(), tiles = new Map();
 let hits = [], dirty = true, loading = 0, queue = [], streetData = null, streetLoading = false;
 let visited = new Set();
@@ -268,11 +299,12 @@ function indexLines() {
     lineBy[l.ref] = l;
   }
   for (const t of P.stops) t.lines = t.kind === 'pier' ? [] : t.hat.split(' · ').map(r => lineBy[r]).filter(Boolean);
+  for (const l of LN.lines) OV.bounds = [Math.min(OV.bounds[0], l.bb[0]), Math.min(OV.bounds[1], l.bb[1]), Math.max(OV.bounds[2], l.bb[2]), Math.max(OV.bounds[3], l.bb[3])];
 }
 
 /* ---------- view ---------- */
 function insets() {
-  if (!mobile()) return {t: 60, b: 0, l: 0, r: 64};
+  if (!mobile()) return {t: 60, b: 0, l: 404, r: 64};
   return {t: 64, b: sheetH(sheet), l: 0, r: 64};
 }
 function clampView() {
@@ -317,12 +349,12 @@ function resize() {
 }
 function readPalette() {
   const cs = getComputedStyle(document.documentElement);
-  for (const k of ['sea','land','build','edge','sacred','green','cem','plaza','road','case','major','majcase','mid','foot','tram','train','wall','ferry','label','halo','water','area','accent','bg','out']) pal[k] = cs.getPropertyValue('--' + k).trim();
+  for (const k of ['sea','land','build','edge','sacred','green','cem','plaza','road','case','major','majcase','mid','foot','tram','train','wall','ferry','label','halo','water','area','accent','bg','out','side','roof','sroof']) pal[k] = cs.getPropertyValue('--' + k).trim();
 }
 const req = () => { if (!dirty) { dirty = true; requestAnimationFrame(() => draw()); } };
 
 /* ---------- drawing ---------- */
-const FONT = '"Barlow Semi Condensed", Barlow, sans-serif';
+const FONT = 'Inter, system-ui, -apple-system, sans-serif';
 function draw() {
   dirty = false;
   if (!OV) return;
@@ -341,8 +373,18 @@ function draw() {
   fill(L.land, pal.land);
   for (const [key, col] of [['green', pal.green], ['cem', pal.cem], ['plaza', pal.plaza]]) { fill(L[key], col); for (const t of ready) fill(t.L[key], col); }
   fill(L.water, pal.sea); for (const t of ready) fill(t.L.water, pal.sea);
-  if (s > .07) for (const t of ready) { fill(t.L.build, pal.build); fill(t.L.sacred, pal.sacred); }
-  if (s > .6) for (const t of ready) { stroke(t.L.build, pal.edge, .6); stroke(t.L.sacred, pal.edge, .6); }
+  if (s > .07) {
+    const h = s > .45 ? Math.min(9, (s - .45) * 9 + 2) : 0;
+    if (!h) for (const t of ready) { fill(t.L.build, pal.build); fill(t.L.sacred, pal.sacred); }
+    else {
+      const st = Math.max(1, Math.ceil(h / 1.6));
+      ctx.save();
+      for (let i = 0; i < st; i++) { for (const t of ready) { fill(t.L.build, pal.side); fill(t.L.sacred, pal.side); } ctx.translate(0, -h / st / s); }
+      for (const t of ready) { fill(t.L.build, pal.roof); fill(t.L.sacred, pal.sroof); }
+      if (s > .8) for (const t of ready) { stroke(t.L.build, pal.edge, .5); stroke(t.L.sacred, pal.edge, .5); }
+      ctx.restore();
+    }
+  }
   ctx.setLineDash([5 / s, 5 / s]); stroke(L.ferry, pal.ferry, 1.2); ctx.setLineDash([]);
   const width = c => Math.max(ROAD[c][1], ROAD[c][0] * s);
   const layersOf = c => 'apst'.includes(c) ? [roadL[c]] : ready.map(t => t.R[c]);
@@ -399,9 +441,10 @@ function draw() {
     if (!on && !showCat(p.cat)) continue;
     if (!on && s < .06 && !p.o) continue;
     const [x, y] = toScreen(p.x, p.y); if (!inView(x, y)) continue;
-    const r = p === S.sel ? 11 : routeSet.has(p.id) ? 12 : s < .06 ? 6 : p.o ? 8 : 7;
-    pins.push({p, x, y, r}); placed.push([x - r, y - r, x + r, y + r]);
-    hits.push({x, y, r: r + 10, type: 'poi', ref: p});
+    const sel = p === S.sel, r = sel ? 17 : routeSet.has(p.id) ? 12 : s < .06 ? (p.o ? 10 : 5) : s < .2 ? (p.o ? 11 : 7) : p.o ? 13 : 11;
+    const ly = sel ? y - 26 : y;
+    pins.push({p, x, y, r, ly}); placed.push(sel ? [x - r, y - 45, x + r, y] : [x - r, y - r, x + r, y + r]);
+    hits.push({x, y: ly, r: r + 10, type: 'poi', ref: p});
   }
   const marks = [];
   const onLine = t => S.line && t.lines.includes(S.line);
@@ -420,7 +463,8 @@ function draw() {
     const p = q.p, big = p === S.sel || routeSet.has(p.id) || p.o;
     if (!(p === S.sel || (big && s >= .015) || s >= .2)) continue;
     const f = `${p === S.sel ? 700 : 600} ${p === S.sel ? 16 : big ? 14 : 13}px ${FONT}`;
-    if (!lab(p.ad, q.x + q.r + 5, q.y, f, pal.label)) lab(p.ad, q.x - q.r - 5, q.y, f, pal.label, 'right');
+    const lc = isDark() ? pal.label : P.cats[p.cat].renk;
+    if (!lab(p.ad, q.x + q.r + 5, q.ly, f, lc)) lab(p.ad, q.x - q.r - 5, q.ly, f, lc, 'right');
   }
   for (const m of marks) if (s >= .3 || m.t === S.stop || onLine(m.t) || (m.t.kind === 'pier' && s >= .05)) {
     const t = m.t, c = t.kind === 'pier' ? pal.ferry : t.kind === 'tram' ? pal.tram : pal.label;
@@ -470,14 +514,21 @@ function draw() {
     ctx.fillStyle = t.color; ctx.fillText(t.txt, x, y);
     if (t.ang) ctx.restore();
   }
+  const glyph = (cat, x, y, z) => { ctx.save(); ctx.translate(x - z / 2, y - z / 2); ctx.scale(z / 24, z / 24); ctx.fillStyle = '#fff'; ctx.fill(GP[cat] || GP.diger, 'evenodd'); ctx.restore(); };
   for (const q of pins) {
     const p = q.p, col = P.cats[p.cat].renk, n = R ? R.stops.indexOf(p.id) : -1;
-    ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7);
-    ctx.fillStyle = n >= 0 ? pal.accent : col; ctx.fill();
-    ctx.lineWidth = q.r > 6 ? 2.2 : 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1.5;
+    ctx.beginPath();
+    if (p === S.sel) {
+      const cy = q.y - 26, r = q.r;
+      ctx.moveTo(q.x, q.y); ctx.bezierCurveTo(q.x - 5, q.y - 8, q.x - r, cy + 9, q.x - r, cy); ctx.arc(q.x, cy, r, Math.PI, 0); ctx.bezierCurveTo(q.x + r, cy + 9, q.x + 5, q.y - 8, q.x, q.y); ctx.closePath();
+    } else ctx.arc(q.x, q.y, q.r, 0, 7);
+    ctx.fillStyle = n >= 0 ? pal.accent : col; ctx.fill(); ctx.restore();
+    ctx.lineWidth = q.r > 6 ? 2 : 1.4; ctx.strokeStyle = '#fff'; ctx.stroke();
     if (n >= 0) { ctx.fillStyle = '#fff'; ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(String(n + 1), q.x, q.y + .5); }
-    else if (visited.has(p.id) && q.r > 6) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(q.x - 3.5, q.y); ctx.lineTo(q.x - 1, q.y + 2.8); ctx.lineTo(q.x + 3.8, q.y - 2.6); ctx.stroke(); }
-    if (p === S.sel) { ctx.strokeStyle = pal.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q.x, q.y, q.r + 4.5, 0, 7); ctx.stroke(); }
+    else if (p === S.sel) glyph(p.cat, q.x, q.ly, 20);
+    else if (q.r >= 9) glyph(p.cat, q.x, q.y, q.r * 1.25);
+    if (visited.has(p.id) && q.r >= 9) { const bx = q.x + q.r * .75, by = q.ly - q.r * .75; ctx.fillStyle = '#1f9d55'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.beginPath(); ctx.moveTo(bx - 2.6, by); ctx.lineTo(bx - .6, by + 2); ctx.lineTo(bx + 2.8, by - 2); ctx.stroke(); }
   }
   const m100 = 110 / s * UNIT, nice = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].reduce((a, b) => b <= m100 ? b : a, 20);
   $('#scale span').textContent = nice >= 1000 ? nice / 1000 + ' km' : nice + ' m';
@@ -532,8 +583,9 @@ cv.addEventListener('keydown', e => {
   if (e.key === '+' || e.key === '=') zoomAt(W / 2, H / 2, 1.4);
   if (e.key === '-') zoomAt(W / 2, H / 2, 1 / 1.4);
 });
-$('#zin').onclick = () => fly({...zoomTarget(W / 2, H / 2, 1.8)}, 300);
-$('#zout').onclick = () => fly({...zoomTarget(W / 2, H / 2, 1 / 1.8)}, 300);
+const vcx = () => { const i = insets(); return [(i.l + W - i.r) / 2, (i.t + H - i.b) / 2]; };
+$('#zin').onclick = () => fly({...zoomTarget(...vcx(), 1.8)}, 300);
+$('#zout').onclick = () => fly({...zoomTarget(...vcx(), 1 / 1.8)}, 300);
 $('#zfit').onclick = () => fly(fitView(FIT, 8, false));
 
 function onTap(x, y) {
@@ -565,7 +617,9 @@ root.style.setProperty('--sheet', '150px');
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) * UNIT;
 const fmtM = m => m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('tr', {maximumFractionDigits: 1}) + ' km';
 const dot = c => `<span class="dot" style="background:${esc(P.cats[c].renk)};color:${esc(P.cats[c].renk)}"></span>`;
-const poiRow = p => `<button class="row" data-poi="${esc(p.id)}">${dot(p.cat)}<span class="t">${esc(p.ad)}<small>${esc(p.donem)}</small></span>${visited.has(p.id) ? '<span class="ok">✓</span>' : ''}</button>`;
+const icon = c => `<span class="ico" style="background:${esc(P.cats[c].renk)}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${GLYPH[c] || GLYPH.diger}"/></svg></span>`;
+const SVG = {walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 3v3M7 12l3-4 4 1 3 3M11 15l-1-5"/></svg>', map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>', book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></svg>', check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>'};
+const poiRow = p => `<button class="row" data-poi="${esc(p.id)}">${PH[p.id] ? `<img class="th" src="img/k/${esc(p.id)}.jpg" alt="" loading="lazy">` : icon(p.cat)}<span class="t">${esc(p.ad)}<small>${esc(p.donem)}</small></span>${visited.has(p.id) ? '<span class="ok">✓</span>' : ''}</button>`;
 const stopRow = (t, extra = '') => `<button class="row" data-stop="${P.stops.indexOf(t)}">${t.lines.length ? badge(t.lines[0]) : `<span class="tag">${esc(t.tag)}</span>`}<span class="t">${esc(t.ad)}<small>${esc(t.sub)}</small></span>${extra}</button>`;
 const foot = `<p class="foot">Harita verisi © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap katkıcıları</a> (ODbL), Overture Maps Foundation. Konumunuz gösterilmez; yürüme süreleri yaklaşık, ziyaretler hariçtir.</p>`;
 const nearestArea = (x, y) => { let b = null, bd = 1e12; for (const a of P.areas) if (a.s < 3) { const d = (a.x - x) ** 2 + (a.y - y) ** 2 - (a.s === 2 ? 4e6 : 0); if (d < bd) { bd = d; b = a; } } return b ? b.ad : ''; };
@@ -603,15 +657,22 @@ function nearby(p) {
   return {st, ps};
 }
 function card(p) {
-  const {st, ps} = nearby(p), rs = P.routes.filter(r => r.stops.includes(p.id)), c = P.cats[p.cat];
+  const {st, ps} = nearby(p), rs = P.routes.filter(r => r.stops.includes(p.id)), c = P.cats[p.cat], f = PH[p.id], v = visited.has(p.id);
   return `<div class="card"><button class="back" data-act="close">← ${S.q ? 'Sonuçlar' : 'Listeye dön'}</button>
-  <div class="kat">${dot(p.cat)}${esc(c.ad)} · ${esc(p.bolge)}</div>
-  <h2>${esc(p.ad)}</h2><p class="donem">${esc(p.donem)}</p>
+  ${f ? `<div class="hero"><img src="img/${esc(p.id)}.jpg" alt="${esc(p.ad)}"><span class="cr">Fotoğraf: ${esc(f.author)} · ${esc(f.license)} · <a href="${esc(f.page)}">Wikimedia Commons</a></span></div>` : ''}
+  <div class="kat">${icon(p.cat)}${esc(c.ad)} · ${esc(p.bolge)}</div>
+  <h2>${esc(p.ad)}</h2>
+  <div class="acts">
+    <a class="btn pri" href="https://maps.apple.com/?daddr=${p.la},${p.lo}&amp;dirflg=w">${SVG.walk}Yol tarifi</a>
+    <a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=${p.la},${p.lo}&amp;travelmode=walking">${SVG.map}Google</a>
+    <a class="btn" href="https://tr.wikipedia.org/w/index.php?search=${encodeURIComponent(p.ad)}&amp;go=Git">${SVG.book}Vikipedi</a>
+    <button class="btn${v ? ' on' : ''}" data-act="visit" aria-pressed="${v}">${SVG.check}Gittim</button>
+  </div>
   <p>${esc(p.metin)}</p>
-  <div class="acts"><button class="btn${visited.has(p.id) ? ' on' : ''}" data-act="visit" aria-pressed="${visited.has(p.id)}">${visited.has(p.id) ? '✓ Gittim' : 'Gittim olarak işaretle'}</button></div>
+  <div class="box"><div><b>Dönem</b><span>${esc(p.donem)}</span></div><div><b>Bölge</b><span>${esc(p.bolge)}</span></div><div><b>Tür</b><span>${esc(c.ad)}</span></div>${p.alt ? `<div><b>Diğer adları</b><span>${esc(p.alt)}</span></div>` : ''}</div>
   <h3>En yakın duraklar <span class="meta">(kuş uçuşu)</span></h3>
   ${st.map(([t, d]) => stopRow(t, `<span class="meta">${fmtM(d)}</span>`)).join('')}
-  ${ps.length ? `<h3>Yakındaki yerler</h3>` + ps.map(([q, d]) => `<button class="row" data-poi="${esc(q.id)}">${dot(q.cat)}<span class="t">${esc(q.ad)}</span><span class="meta">${fmtM(d)}</span></button>`).join('') : ''}
+  ${ps.length ? `<h3>Yakındaki yerler</h3>` + ps.map(([q, d]) => poiRow(q).replace('</span></button>', `</span><span class="meta">${fmtM(d)}</span></button>`)).join('') : ''}
   ${rs.length ? `<h3>Bu yer şu rotalarda</h3>` + rs.map(r => `<button class="row" data-route="${esc(r.id)}"><span class="t">${esc(r.ad)}<small>${fmtM(r.m)} · yaklaşık ${r.dk} dk</small></span></button>`).join('') : ''}
   </div>`;
 }
@@ -722,9 +783,9 @@ $('#qx').onclick = () => { S.q = ''; $('#q').value = ''; S.street = null; render
 
 function chips() {
   const all = S.cats.size === 0;
-  $('#chips').innerHTML = `<button class="chip" data-c="" aria-pressed="${all}">Tümü</button>` +
-    Object.entries(P.cats).map(([k, c]) => `<button class="chip" data-c="${esc(k)}" aria-pressed="${S.cats.has(k)}">${dot(k)}${esc(c.ad)}</button>`).join('') +
-    `<button class="chip" data-c="#t" aria-pressed="${S.transit}">Ulaşım</button>`;
+  $('#chips').innerHTML = `<button class="chip glass" data-c="" aria-pressed="${all}">Tümü</button>` +
+    Object.entries(P.cats).map(([k, c]) => `<button class="chip glass" data-c="${esc(k)}" aria-pressed="${S.cats.has(k)}">${icon(k)}${esc(c.ad)}</button>`).join('') +
+    `<button class="chip glass" data-c="#t" aria-pressed="${S.transit}">Ulaşım</button>`;
 }
 $('#chips').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
@@ -741,8 +802,8 @@ new MutationObserver(() => { readPalette(); req(); }).observe(document.documentE
 readPalette();
 (async () => {
   try {
-    const fontReady = document.fonts ? Promise.race([document.fonts.load(`500 12px "Barlow Semi Condensed"`), new Promise(r => setTimeout(r, 2500))]) : null;
-    [OV, P, LN] = await Promise.all([getJSON('data/overview.json', 'Harita yükleniyor…'), getJSON('data/places.json'), getJSON('data/lines.json')]);
+    const fontReady = document.fonts ? Promise.race([document.fonts.load(`500 12px Inter`), new Promise(r => setTimeout(r, 2500))]) : null;
+    [OV, P, LN, PH] = await Promise.all([getJSON('data/overview.json', 'Harita yükleniyor…'), getJSON('data/places.json'), getJSON('data/lines.json'), getJSON('data/photos.json').catch(() => ({}))]);
     $('#load').textContent = 'Harita hazırlanıyor…';
     await new Promise(r => setTimeout(r, 0));
     indexOverview(); indexPlaces(); indexLines(); await fontReady;

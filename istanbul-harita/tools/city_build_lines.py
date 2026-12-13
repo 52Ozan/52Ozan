@@ -1,8 +1,9 @@
 """Build sehir/data/lines.json: rail lines (metro, tram, funicular, Marmaray, B1) with
 underground parts marked and stations ordered along each line.
 
-Usage: python3 city_build_lines.py RAW_DIR PLACES_JSON OUT_JSON
-Also rewrites station line labels in PLACES_JSON (the shared M1 trunk becomes M1A · M1B).
+Usage: python3 city_build_lines.py WIDE_DIR PLACES_JSON OUT_JSON
+WIDE_DIR comes from fetch_rail_wide.py; lines run end to end, beyond the map area.
+Also replaces the stations in PLACES_JSON (kind-aware line matching; the M1 trunk is M1A · M1B).
 """
 import json, os, re, sys
 from collections import Counter, defaultdict
@@ -24,6 +25,15 @@ NAMES = {"Marmaray": "Halkalı – Gebze", "B1": "Sirkeci – Kazlıçeşme", "F
          "M8": "Bostancı – Dudullu", "M11": "Gayrettepe – İstanbul Havalimanı – Halkalı"}
 KIND = lambda r: "banliyö" if r in ("Marmaray", "B1") else "metro" if r[0] == "M" else "tramvay" if r[0] == "T" else "füniküler"
 KINDS = ["metro", "tramvay", "füniküler", "banliyö"]
+
+
+def allowed(kind, ref):
+    """Which lines a station of this kind can serve."""
+    if kind == "tram":
+        return ref.startswith("T")
+    if kind == "subway":
+        return ref.startswith("M") and ref != "Marmaray"
+    return ref in ("Marmaray", "B1") or ref.startswith("F")
 
 
 def split_tunnels(g, row):
@@ -116,36 +126,54 @@ def order_stops(lines, pts, grid=20, bridge=600, link=100):
     at = {k: min(nodes, key=lambda n: math.dist(n, (x / grid, y / grid))) for k, (x, y) in pts.items()}
 
     def dists(src):
-        dist, pq = {src: 0.0}, [(0.0, src)]
+        dist, prev, pq = {src: 0.0}, {}, [(0.0, src)]
         while pq:
             d, u = heapq.heappop(pq)
             if d > dist[u]:
                 continue
             for v, w in g[u].items():
                 if d + w < dist.get(v, 1e18):
-                    dist[v] = d + w; heapq.heappush(pq, (d + w, v))
-        return dist
+                    dist[v] = d + w; prev[v] = u; heapq.heappush(pq, (d + w, v))
+        return dist, prev
 
-    d0 = dists(at[next(iter(pts))])
-    end = max(pts, key=lambda k: d0.get(at[k], -1))
-    d1 = dists(at[end])
-    return sorted(pts, key=lambda k: (d1.get(at[k], 1e18), k))
+    d0, _ = dists(at[next(iter(pts))])
+    a_end = max(pts, key=lambda k: d0.get(at[k], -1))
+    d1, prev = dists(at[a_end])
+    b_end = max(pts, key=lambda k: d1.get(at[k], -1))
+    main, u = set(), at[b_end]
+    while u in prev or u == at[a_end]:
+        main.add(u)
+        if u == at[a_end]:
+            break
+        u = prev[u]
+    near_main = lambda n: n in main or any(m in main for m in g[n])
+
+    def key(k):
+        n = at[k]
+        if n not in d1:
+            return (1e18, 0, k)
+        j = n
+        while not near_main(j) and j in prev:
+            j = prev[j]
+        if j == n:
+            return (d1[n], 0, k)
+        return (d1[j], d1[n] - d1[j], k)   # branch stop: right after its junction
+    return sorted(pts, key=key)
 
 
-def build(raw, places_path):
-    import shapely, pyarrow.parquet as pq
+def build(wide, places_path):
+    """wide: dir with rail_segment.parquet and rail_infra.parquet (whole region)."""
+    import math, shapely, pyarrow.parquet as pq
+    from shapely.strtree import STRtree
     bm.set_origin(*cb.ORIGIN)
     deg = 1.0 / bm.KY
-    clip = shapely.union_all([shapely.box(*b) for b in cb.AREAS])
-    rows = [r for r in pq.read_table(os.path.join(raw, "segment.parquet"),
-                                     columns=["geometry", "subtype", "class", "names", "rail_flags"]).to_pylist()
+    rows = [r for r in pq.read_table(os.path.join(wide, "rail_segment.parquet")).to_pylist()
             if r["subtype"] == "rail" and r["class"] != "unknown"]
     for r in rows:
         r["g"] = shapely.from_wkb(r["geometry"])
         r["ref"] = line_ref((r["names"] or {}).get("primary"))
-    # unnamed pieces take the line of the named piece they touch
     key = lambda c: (round(c[0], 5), round(c[1], 5))
-    for _ in range(6):
+    for _ in range(8):   # unnamed pieces take the line of the named piece they touch
         ends = defaultdict(set)
         for r in rows:
             if r["ref"]:
@@ -160,45 +188,78 @@ def build(raw, places_path):
                     r["ref"] = next(iter(refs)); changed += 1
         if not changed:
             break
-    names, geoms, parts = defaultdict(Counter), defaultdict(list), defaultdict(list)
+    names, geoms, parts, raw_geoms = defaultdict(Counter), defaultdict(list), defaultdict(list), defaultdict(list)
     for r in rows:
-        refs = ["M1A", "M1B"] if r["ref"] == "M1" else [r["ref"]] if r["ref"] else []
-        for ref in refs:
+        for ref in (["M1A", "M1B"] if r["ref"] == "M1" else [r["ref"]] if r["ref"] else []):
+            if ref not in COLORS:
+                continue
             n = (r["names"] or {}).get("primary")
             if n and r["ref"] == ref:
                 names[ref][n] += 1
+            raw_geoms[ref].append(r["g"])
             for part, u in split_tunnels(r["g"], r):
-                part = part.intersection(clip)
-                if part.is_empty:
-                    continue
                 for ln in bm._lines(part):
                     pts = bm._proj_coords(ln.simplify(1.5 * deg).coords)
                     if len(pts) >= 2:
                         parts[ref].append({"u": int(u), "p": bm.delta(pts)})
                         geoms[ref].append(shapely.LineString(pts))
+    # stations, by kind, grouped by name
+    refs = sorted(raw_geoms)
+    trees = {ref: STRtree(raw_geoms[ref]) for ref in refs}
+    tram_tree = STRtree([g for ref in refs if ref.startswith("T") for g in raw_geoms[ref]])
+    tram_geoms = [g for ref in refs if ref.startswith("T") for g in raw_geoms[ref]]
+    cand = []
+    for r in pq.read_table(os.path.join(wide, "rail_infra.parquet")).to_pylist():
+        n = (r.get("names") or {}).get("primary")
+        if not n:
+            continue
+        g = shapely.from_wkb(r["geometry"]).centroid
+        if r["class"] == "subway_station":
+            cand.append(("subway", n, g))
+        elif r["class"] == "railway_station":
+            cand.append(("railway", n, g))
+        elif r["class"] in ("platform", "stop_position"):
+            if any(tram_geoms[i].distance(g) < 30 * deg for i in tram_tree.query(g.buffer(40 * deg))):
+                cand.append(("tram", n, g))
+    groups = []
+    for kind, n, g in cand:
+        x, y = bm.project(g.x, g.y)
+        for gr in groups:
+            if gr["kind"] == kind and gr["f"] == fold(n) and math.dist((gr["x"], gr["y"]), (x, y)) < 1200:
+                gr["pts"].append(g); break
+        else:
+            groups.append({"kind": kind, "f": fold(n), "ad": n, "x": x, "y": y, "pts": [g]})
+    stations = []
+    for gr in groups:
+        hats = set()
+        for g in gr["pts"]:
+            for ref in refs:
+                if allowed(gr["kind"], ref) and any(raw_geoms[ref][i].distance(g) < 120 * deg
+                                                    for i in trees[ref].query(g.buffer(130 * deg))):
+                    hats.add(ref)
+        if not hats:
+            continue
+        xs = [bm.project(g.x, g.y) for g in gr["pts"]]
+        stations.append({"kind": "tram" if gr["kind"] == "tram" else "rail", "ad": gr["ad"],
+                         "hat": " · ".join(sorted(hats, key=lambda h: (KINDS.index(KIND(h)), len(h), h))),
+                         "x": round(sum(p[0] for p in xs) / len(xs)), "y": round(sum(p[1] for p in xs) / len(xs))})
     with open(places_path, encoding="utf-8") as f:
         places = json.load(f)
-    for s in places["stations"]:
-        hats = []
-        for h in s["hat"].split(" · "):
-            hats += ["M1A", "M1B"] if h == "M1" else [h]
-        s["hat"] = " · ".join(dict.fromkeys(hats))
+    places["stations"] = stations
     lines = []
     for ref in sorted(parts, key=lambda r: (KINDS.index(KIND(r)), len(r), r)):
-        if ref not in COLORS:
-            continue
-        idx = {i: (s["x"], s["y"]) for i, s in enumerate(places["stations"]) if ref in s["hat"].split(" · ")}
+        idx = {i: (s["x"], s["y"]) for i, s in enumerate(stations) if ref in s["hat"].split(" · ")}
         stops = order_stops(geoms[ref], idx) if idx else []
         nm0 = names[ref].most_common(1)[0][0] if names[ref] else ref
-        first = fold(clean_name(ref, nm0).split("–")[0])
-        if len(stops) > 1 and first and fold(places["stations"][stops[-1]]["ad"]).startswith(first[:6]) \
-                and not fold(places["stations"][stops[0]]["ad"]).startswith(first[:6]):
+        ad = clean_name(ref, nm0)
+        first = fold(ad.split("–")[0])
+        if len(stops) > 1 and first and fold(stations[stops[-1]]["ad"]).startswith(first[:6]) \
+                and not fold(stations[stops[0]]["ad"]).startswith(first[:6]):
             stops.reverse()
         xs = [c for g in geoms[ref] for c in g.coords]
-        bb = [min(x for x, _ in xs), min(y for _, y in xs), max(x for x, _ in xs), max(y for _, y in xs)]
-        nm = names[ref].most_common(1)[0][0] if names[ref] else ref
-        lines.append({"ref": ref, "ad": clean_name(ref, nm), "tur": KIND(ref), "renk": COLORS[ref],
-                      "bb": bb, "stops": stops, "parts": parts[ref]})
+        lines.append({"ref": ref, "ad": ad, "tur": KIND(ref), "renk": COLORS[ref],
+                      "bb": [min(x for x, _ in xs), min(y for _, y in xs), max(x for x, _ in xs), max(y for _, y in xs)],
+                      "stops": stops, "parts": parts[ref]})
     return {"lines": lines}, places
 
 

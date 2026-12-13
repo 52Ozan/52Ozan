@@ -69,3 +69,11 @@ def test_set_origin_moves_projection_and_unproject_inverts():
     finally:
         bm.set_origin(*old)
     assert bm.project(28.95, 41.0175) == (0, 0)
+
+
+def test_route_ignores_disconnected_islands_of_paths():
+    from build_places import largest_component
+    g = walk_graph([[(0, 0), (100, 0), (200, 0)], [(150, 30), (160, 30)]])
+    g = largest_component(g)
+    path, m = route(g, [(0, 0), (155, 29)])
+    assert path[-1] in {(100, 0), (200, 0)} and m > 0

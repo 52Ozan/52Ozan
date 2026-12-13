@@ -37,3 +37,17 @@ def test_order_stops_parallel_tunnels_not_joined():
     t2 = shapely.segmentize(shapely.LineString([(3000, 40), (0, 40)]), 50)
     pts = {"a": (100, 45), "b": (1500, -5), "c": (2900, 42), "d": (2000, 3)}
     assert order_stops([t1, t2], pts) in (["a", "b", "d", "c"], ["c", "d", "b", "a"])
+
+
+def test_branch_stop_follows_its_junction():
+    trunk = shapely.segmentize(shapely.LineString([(0, 0), (4000, 0)]), 50)
+    branch = shapely.segmentize(shapely.LineString([(2000, 0), (2000, 1500)]), 50)
+    pts = {"a": (100, 0), "b": (1800, 0), "br": (2000, 1400), "c": (2300, 0), "d": (3900, 0)}
+    assert order_stops([trunk, branch], pts) in (["a", "b", "br", "c", "d"], ["d", "c", "br", "b", "a"])
+
+
+def test_station_lines_respect_station_kind():
+    from city_build_lines import allowed
+    assert allowed("subway", "M2") and not allowed("subway", "F2") and not allowed("subway", "Marmaray")
+    assert allowed("railway", "F2") and allowed("railway", "Marmaray") and not allowed("railway", "M2")
+    assert allowed("tram", "T1") and not allowed("tram", "M1A")
