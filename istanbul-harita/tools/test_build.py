@@ -11,3 +11,37 @@ def test_delta_round_trip():
     pts = [(0, 0), (10, -5), (7, 7), (-300, 12)]
     assert undelta(delta(pts)) == pts
     assert delta(pts)[:4] == [0, 0, 10, -5]
+
+
+# ---- places / routes ----
+from build_places import walk_graph, route
+import places
+
+def test_route_on_toy_graph_takes_shortest_way():
+    segs = [[(0, 0), (100, 0), (100, 100)], [(0, 0), (0, 300), (100, 100)]]
+    g = walk_graph(segs)
+    path, metres = route(g, [(0, 0), (100, 100)])
+    assert path[0] == (0, 0) and path[-1] == (100, 100)
+    assert abs(metres - 200 * 0.5) < 1e-6  # 200 units of 0.5 m
+
+def test_route_stops_exist():
+    ids = {p[0] for p in places.POI}
+    assert len(ids) == len(places.POI)
+    for r in places.ROUTES:
+        assert set(r[3]) <= ids, r[0]
+
+def test_poi_inside_bbox_and_known_category():
+    for p in places.POI:
+        assert 40.99 < p[3] < 41.045 and 28.905 < p[4] < 28.995, p[0]
+        assert p[2] in places.CATS, p[0]
+
+import os, pytest
+RAW = os.environ.get("RAW", "/tmp/claude-0/s/681120446231/scratchpad/raw")
+
+@pytest.mark.skipif(not os.path.exists(RAW + "/segment.parquet"), reason="raw data not fetched")
+def test_real_route_sultanahmet_to_ayasofya():
+    from build_places import _segments
+    from build_map import project
+    g = walk_graph(_segments(RAW))
+    _, m = route(g, [project(28.97673, 41.00535), project(28.97997, 41.00854)])
+    assert 250 < m < 700
