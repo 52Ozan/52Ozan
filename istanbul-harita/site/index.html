@@ -101,6 +101,7 @@ h3{font-size:15px;margin:18px 0 4px}
   #zoom{bottom:calc(var(--sheet,150px) + 14px)}
   #scale{bottom:calc(var(--sheet,150px) + 14px)}
   #attr{display:none}
+  .sheetfull #zoom,.sheetfull #scale{display:none}
 }
 @media (prefers-reduced-motion:reduce){#panel{transition:none}}
 </style>
@@ -503,7 +504,7 @@ function onTap(x, y) {
 let sheet = 'peek';
 function sheetH(st) { const g = $('#grab').getBoundingClientRect().height; return st === 'peek' ? Math.round(g + 4) : st === 'half' ? Math.round(innerHeight * .52) : Math.round(innerHeight * .86); }
 const root = document.documentElement;
-function setSheet(st) { sheet = st; if (mobile()) root.style.setProperty('--sheet', sheetH(st) + 'px'); }
+function setSheet(st) { sheet = st; root.classList.toggle('sheetfull', st === 'full'); if (mobile()) root.style.setProperty('--sheet', sheetH(st) + 'px'); }
 root.style.setProperty('--sheet', '150px');
 {
   let d = null;

@@ -18,6 +18,7 @@ Genel görünüm (`data/overview.json`) hemen yüklenir; sokak ve binalar 2,5 km
 - `tools/fetch_overture.py RAW 28.84 40.84 29.12 41.19 --no-places` (+ Büyükada şeridi 29.12 40.84 29.15 40.89)
 - `tools/city_build.py RAW sehir/data` — genel görünüm, parçalar, sokak dizini
 - `tools/city_build_places.py RAW sehir/data/places.json RAPOR.txt` — yerler (`tools/city_places.py`), istasyonlar, semtler, rotalar
-- `tools/test_city.py` (pytest), `tests/smoke_city.cjs` (Playwright; `sehir/` sunulurken)
+- `tools/city_build_lines.py RAW sehir/data/places.json sehir/data/lines.json` — raylı sistem hatları (tüneller kesikli), istasyon sırası
+- `tools/test_city.py`, `tools/test_lines.py` (pytest), `tests/smoke_city.cjs` (Playwright; `sehir/` sunulurken)
 
 Harita verisi © OpenStreetMap katkıcıları (ODbL), Overture Maps Foundation.

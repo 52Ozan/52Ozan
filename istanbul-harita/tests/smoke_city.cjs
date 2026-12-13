@@ -57,6 +57,24 @@ async function run(name, ctxOpts, theme) {
   for (let i = 0; i < 2; i++) { await page.click('#zin'); await page.waitForTimeout(400); }
   await tilesIdle(page);
   await page.screenshot({ path: `${out}/${name}-5-zoom.png` });
+  // rail lines
+  await page.fill('#q', ''); await page.click('#t-hatlar');
+  await page.click('[data-line=M2]'); await page.waitForTimeout(900);
+  const m2 = await page.$$eval('#body .stops .row .t', els => els.map(e => e.textContent));
+  assert(m2[0] === 'Yenikapı' && m2.includes('Taksim') && m2.length >= 15, `${name}: M2 stations in order (${m2.slice(0, 3).join(', ')}…)`);
+  await page.screenshot({ path: `${out}/${name}-6-line.png` });
+  await page.click('#body .stops [data-stop]'); await page.waitForTimeout(600);
+  assert((await page.textContent('#body .back')).includes('M2 hattı'), `${name}: station card returns to line`);
+  await page.click('[data-act=close]'); await page.click('[data-act=lines]');
+  await page.fill('#q', 'marmaray');
+  assert(await page.$('[data-line=Marmaray]') !== null, `${name}: search finds Marmaray line`);
+  await page.fill('#q', 'taksim');
+  await page.click('[data-stop]'); await page.waitForTimeout(600);
+  const hat = await page.$$eval('#body [data-line]', els => els.map(e => e.dataset.line));
+  assert(hat.length >= 1, `${name}: station card lists lines (${hat.join(', ')})`);
+  await page.click('[data-act=close]'); await page.fill('#q', '');
+  await page.click('.chip[data-c="#t"]'); await page.waitForTimeout(300); await page.click('.chip[data-c="#t"]');
+  await page.click('#t-yerler'); await page.fill('#q', 'galata kulesi'); await page.click('#body .row'); await page.waitForTimeout(500);
   await page.evaluate(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); });
   await page.click('[data-act=visit]');
   assert((await page.textContent('[data-act=visit]')).includes('Gittim'), `${name}: visited toggle without storage`);
