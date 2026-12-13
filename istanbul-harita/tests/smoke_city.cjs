@@ -1,0 +1,71 @@
+// Smoke test for the city map: node tests/smoke_city.cjs http://127.0.0.1:8766/ OUT_DIR
+const { chromium, devices } = require('playwright');
+const url = process.argv[2], out = process.argv[3] || '.';
+const assert = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
+const firstRow = page => page.textContent('#body .row .t');
+const tilesIdle = page => page.waitForFunction(() => document.querySelector('#tl').hidden, null, { timeout: 30000 });
+
+async function run(name, ctxOpts, theme) {
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext(ctxOpts)).newPage();
+  const errors = [], tileReq = [];
+  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('request', r => r.url().includes('/data/t/') && tileReq.push(r.url()));
+  await page.goto(url);
+  if (theme) await page.evaluate(t => document.documentElement.dataset.theme = t, theme);
+  await page.waitForSelector('#load.hide', { state: 'attached', timeout: 60000 });
+  await page.waitForTimeout(400);
+  assert(tileReq.length === 0, `${name}: no detail tiles at city view (${tileReq.length})`);
+  await page.screenshot({ path: `${out}/${name}-1-start.png` });
+  await page.fill('#q', 'kuzguncuk');
+  assert((await firstRow(page)).startsWith('Kuzguncuk'), `${name}: search kuzguncuk`);
+  await page.fill('#q', 'kiz kulesi');
+  assert((await firstRow(page)).startsWith('Kız Kulesi'), `${name}: search "kiz kulesi"`);
+  await page.click('#body .row');
+  await page.waitForTimeout(900); await tilesIdle(page);
+  assert((await page.textContent('#body h2')) === 'Kız Kulesi', `${name}: card opens`);
+  assert(tileReq.length > 0 && tileReq.length <= 12, `${name}: tiles loaded for the place (${tileReq.length})`);
+  await page.screenshot({ path: `${out}/${name}-2-card.png` });
+  // street search with lazy index
+  await page.click('[data-act=close]');
+  await page.fill('#q', 'bagdat caddesi');
+  await page.waitForSelector('[data-street]', { timeout: 20000 });
+  await page.click('[data-street]');
+  await page.waitForTimeout(900); await tilesIdle(page);
+  await page.screenshot({ path: `${out}/${name}-3-street.png` });
+  await page.fill('#q', 'moda');
+  assert(await page.$('[data-area]') !== null, `${name}: semt result for moda`);
+  // drag pans and does not request a burst of tiles
+  const n0 = tileReq.length, box = await page.locator('#cv').boundingBox();
+  const before = await page.screenshot({ clip: { x: box.x, y: box.y + 80, width: 200, height: 200 } });
+  await page.mouse.move(box.x + box.width / 2, box.y + 150); await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 150, box.y + 220, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(800);
+  const after = await page.screenshot({ clip: { x: box.x, y: box.y + 80, width: 200, height: 200 } });
+  assert(!before.equals(after), `${name}: drag pans the map`);
+  assert(tileReq.length - n0 <= 8, `${name}: pan requests few tiles (${tileReq.length - n0})`);
+  // route
+  await page.fill('#q', ''); await page.click('#t-rotalar');
+  await page.click('[data-route=bogaz-kiyisi]');
+  await page.waitForTimeout(900); await tilesIdle(page);
+  assert((await page.textContent('#body .donem')).includes('km'), `${name}: route shows distance`);
+  await page.screenshot({ path: `${out}/${name}-4-route.png` });
+  await page.click('[data-act=routes]'); await page.click('#t-yerler');
+  await page.fill('#q', 'galata kulesi'); await page.click('#body .row');
+  await page.waitForTimeout(700);
+  for (let i = 0; i < 2; i++) { await page.click('#zin'); await page.waitForTimeout(400); }
+  await tilesIdle(page);
+  await page.screenshot({ path: `${out}/${name}-5-zoom.png` });
+  await page.evaluate(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); });
+  await page.click('[data-act=visit]');
+  assert((await page.textContent('[data-act=visit]')).includes('Gittim'), `${name}: visited toggle without storage`);
+  assert(errors.length === 0, `${name}: no console errors ${errors.join(' | ')}`);
+  await browser.close();
+}
+
+(async () => {
+  await run('phone', { ...devices['iPhone 13'] });
+  await run('desktop', { viewport: { width: 1280, height: 800 } });
+  await run('dark', { viewport: { width: 1280, height: 800 } }, 'dark');
+})();

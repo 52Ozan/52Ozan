@@ -56,3 +56,16 @@ def test_above_ground_drops_tunnel_ranges():
     assert [round(p.length, 6) for p in parts] == [2.0, 4.0]
     assert above_ground(g, {"rail_flags": [{"values": ["is_tunnel"], "between": None}]}, "rail_flags") == []
     assert above_ground(g, {}, "rail_flags") == [g]
+
+
+def test_set_origin_moves_projection_and_unproject_inverts():
+    import build_map as bm
+    old = bm.ORIGIN
+    try:
+        bm.set_origin(28.98, 41.02)
+        assert bm.project(28.98, 41.02) == (0, 0)
+        lon, lat = bm.unproject(*bm.project(29.03, 40.99))
+        assert abs(lon - 29.03) < 1e-5 and abs(lat - 40.99) < 1e-5
+    finally:
+        bm.set_origin(*old)
+    assert bm.project(28.95, 41.0175) == (0, 0)

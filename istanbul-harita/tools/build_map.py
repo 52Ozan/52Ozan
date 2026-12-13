@@ -13,6 +13,17 @@ KX = math.cos(math.radians(ORIGIN[1])) * 111320.0
 KY = 110574.0
 
 
+def set_origin(lon, lat):
+    """Move the projection origin (used by the city build)."""
+    global ORIGIN, KX
+    ORIGIN = (lon, lat)
+    KX = math.cos(math.radians(lat)) * 111320.0
+
+
+def unproject(x, y):
+    return (x * UNIT / KX + ORIGIN[0], ORIGIN[1] - y * UNIT / KY)
+
+
 def project(lon, lat):
     return (round((lon - ORIGIN[0]) * KX / UNIT), round((ORIGIN[1] - lat) * KY / UNIT))
 
