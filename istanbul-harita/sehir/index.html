@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>İstanbul gezi haritası</title>
-<meta name="claude:search" content="Bütün İstanbul ili (39 ilçe) için kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası; iOS gibi yuvarlak hatlı, buzlu cam saydamlığında paneller ve sol üstte hava durumuyla. Silivri'den Şile'ye iki yaka, Boğaz, Adalar ve Karadeniz kıyıları uydu görüntüsüyle görünür; yaklaştıkça sokaklar ve binalar yüklenir. Kategori renkleriyle işaretli 161 önemli yere dokununca kısa tarih kartı açılır. Arama, 25 yürüyüş rotası, metro, tramvay, Marmaray istasyonları ve vapur iskeleleri içerir; raylı sistem hatları renkli çizgilerle, istasyonları sırayla listelenir. Google Maps benzeri, telefon dostu bir şehir haritası.">
+<meta name="claude:search" content="Bütün İstanbul ili (39 ilçe) için kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası; iOS gibi yuvarlak hatlı, buzlu cam saydamlığında paneller ve sol üstte hava durumuyla. Silivri'den Şile'ye iki yaka, Boğaz, Adalar ve Karadeniz kıyıları uydu görüntüsüyle görünür; yaklaştıkça sokaklar ve binalar yüklenir. Kategori renkleriyle işaretli 161 önemli yere dokununca kısa tarih kartı açılır; kategoriler sol üstteki üç nokta menüsünden süzülür. Arama, 25 yürüyüş rotası, metro, tramvay, Marmaray istasyonları ve vapur iskeleleri içerir; raylı sistem hatları renkli çizgilerle, istasyonları sırayla listelenir. Google Maps benzeri, telefon dostu bir şehir haritası.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
@@ -145,10 +145,26 @@ h3 .meta{font-weight:400;font-size:14px}
 .qbtn:hover{background:var(--soft)}.qbtn .ico{width:52px;height:52px}.qbtn .ico svg{width:24px;height:24px}
 
 /* map controls */
-#chips{position:absolute;left:404px;right:76px;top:12px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;z-index:2;pointer-events:none;padding:2px 2px 10px}
-#chips::-webkit-scrollbar{display:none}
+#topl{position:absolute;left:404px;top:12px;z-index:3;display:flex;gap:8px;align-items:center;pointer-events:none}
+#topl>*{pointer-events:auto}
+#chips{display:flex;gap:8px;align-items:center}
 .chip{pointer-events:auto;flex:none;height:38px;padding:0 14px 0 7px;border-radius:999px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;color:var(--ink)}
-.chip:first-child{padding:0 16px}
+.chip.more{width:44px;height:44px;padding:0;justify-content:center;border-radius:50%;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);background:var(--glass)}
+.chip.more svg{width:22px;height:22px}
+.chip.more[aria-expanded=true],.chip.more.act{background:var(--accent);color:#fff}
+.chip.on{height:36px;padding:0 12px 0 6px;background:var(--accent);color:#fff}
+.chip.on svg.x{width:14px;height:14px;opacity:.85}
+#cmenu{position:absolute;left:404px;top:64px;z-index:4;width:270px;max-height:calc(100% - 90px);overflow:auto;padding:8px;border-radius:24px;color:var(--ink);transform-origin:left top;transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.2)}
+#cmenu[hidden]{display:block;opacity:0;transform:scale(.94);pointer-events:none;visibility:hidden}
+#cmenu .ci{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:6px 8px;border-radius:14px;font-size:15px;font-weight:500;text-align:left}
+#cmenu .ci:hover{background:var(--soft)}
+#cmenu .ci .n{flex:1}
+#cmenu .ci .ck{width:18px;height:18px;color:var(--accent);visibility:hidden}
+#cmenu .ci[aria-checked=true] .ck{visibility:visible}
+#cmenu .ci .ico{width:30px;height:30px}#cmenu .ci .ico svg{width:16px;height:16px}
+#cmenu .lay{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--soft2);flex:none}
+#cmenu .lay svg{width:17px;height:17px}
+#cmenu hr{border:0;border-top:.5px solid var(--line);margin:6px 8px}
 .chip .ico{width:26px;height:26px}.chip .ico svg{width:14px;height:14px}
 .chip[aria-pressed=true]{background:var(--accent);color:#fff}
 #zoom{position:absolute;right:12px;bottom:28px;display:flex;flex-direction:column;z-index:2;border-radius:24px;overflow:hidden}
@@ -174,7 +190,7 @@ h3 .meta{font-weight:400;font-size:14px}
 #tmenu .tr[aria-checked=true] .sw{background:#34c759}
 #tmenu .tr[aria-checked=true] .sw:after{transform:translateX(18px)}
 #tmenu .tr[aria-checked=false] .ic{filter:grayscale(1);opacity:.45}
-#mode{position:absolute;right:12px;top:62px;z-index:2;display:flex;gap:2px;padding:3px;border-radius:999px}
+#mode{position:absolute;right:12px;top:12px;z-index:2;display:flex;gap:2px;padding:3px;border-radius:999px}
 #mode button{height:34px;padding:0 15px;border-radius:999px;font-weight:600;font-size:14px;color:var(--ink)}
 #mode button[aria-pressed=true]{background:var(--card);box-shadow:0 2px 6px rgba(0,0,0,.15)}
 :root.sat #mode button[aria-pressed=true]{background:rgba(255,255,255,.22)}
@@ -188,10 +204,10 @@ h3 .meta{font-weight:400;font-size:14px}
 #tl[hidden]{display:none}
 
 /* weather */
-#wx{position:absolute;left:404px;top:62px;z-index:2;height:44px;padding:0 14px 0 11px;border-radius:16px;display:flex;align-items:center;gap:6px;font-size:20px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+#wx{height:44px;padding:0 14px 0 11px;border-radius:16px;display:flex;align-items:center;gap:6px;font-size:20px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 #wx[hidden]{display:none}
 #wx svg{width:26px;height:26px}
-#wxp{position:absolute;left:404px;top:114px;z-index:3;width:300px;padding:16px;border-radius:26px;color:var(--ink);transform-origin:left top;transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.2)}
+#wxp{position:absolute;left:404px;top:64px;z-index:3;width:300px;padding:16px;border-radius:26px;color:var(--ink);transform-origin:left top;transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.2)}
 #wxp[hidden]{display:block;opacity:0;transform:scale(.94);pointer-events:none;visibility:hidden}
 .wxn{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .wxn b{font-size:44px;font-weight:300;line-height:1;letter-spacing:-.02em}
@@ -231,16 +247,17 @@ h3 .meta{font-weight:400;font-size:14px}
   #body{padding:4px 16px 24px}
   .rail{margin:4px -16px 6px;padding:2px 16px 8px}
   .card h2{font-size:26px}
-  #chips{left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;top:0}
+  #topl{left:12px;top:calc(10px + env(safe-area-inset-top))}
+  #cmenu{left:12px;top:calc(62px + env(safe-area-inset-top));max-height:calc(100% - 96px - var(--sheet,150px) - env(safe-area-inset-top))}
   #zoom{right:12px;bottom:calc(var(--sheet,150px) + 22px)}
-  #mode{top:calc(64px + env(safe-area-inset-top));right:12px}
+  #mode{top:calc(10px + env(safe-area-inset-top));right:12px}
+  #chips .chip.on{display:none}
   #zoom #zin,#zoom #zout{display:none}
-  #wx{left:12px;top:calc(64px + env(safe-area-inset-top))}
-  #wxp{left:12px;top:calc(116px + env(safe-area-inset-top));width:min(300px,calc(100% - 24px))}
-  #tl{top:calc(118px + env(safe-area-inset-top))}
+  #wxp{left:12px;top:calc(62px + env(safe-area-inset-top));width:min(300px,calc(100% - 24px))}
+  #tl{top:calc(64px + env(safe-area-inset-top))}
   #scale{left:16px;bottom:calc(var(--sheet,150px) + 24px)}
   #attr{display:none}
-  .sheetfull #zoom,.sheetfull #scale,.sheetfull #wx,.sheetfull #wxp{display:none}
+  .sheetfull #zoom,.sheetfull #scale,.sheetfull #wxp{display:none}
 }
 @media (prefers-reduced-motion:reduce){#panel,#wxp,#tmenu{transition:none}}
 </style>
@@ -267,7 +284,8 @@ h3 .meta{font-weight:400;font-size:14px}
   </aside>
   <main id="mapbox">
     <canvas id="cv" tabindex="0" aria-label="İstanbul haritası: sürükleyerek gezin, tekerlek ya da iki parmakla yakınlaştırın"></canvas>
-    <div id="chips"></div>
+    <div id="topl"><div id="chips"></div><button id="wx" class="glass" type="button" hidden aria-expanded="false" aria-controls="wxp" aria-label="Hava durumu"></button></div>
+    <div id="cmenu" class="glass" role="menu" aria-label="Kategoriler ve katmanlar" hidden></div>
     <div id="zoom" class="glass">
       <button id="zin" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="zout" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
@@ -288,7 +306,6 @@ h3 .meta{font-weight:400;font-size:14px}
     <div id="attr">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps</div>
     <div id="mode" class="glass" role="group" aria-label="Görünüm"><button data-m="map" aria-pressed="false">Harita</button><button data-m="sat" aria-pressed="true">Uydu</button></div>
     <div id="tl" class="glass" hidden>Bölge yükleniyor…</div>
-    <button id="wx" class="glass" type="button" hidden aria-expanded="false" aria-controls="wxp" aria-label="Hava durumu"></button>
     <div id="wxp" class="glass" role="dialog" aria-label="İstanbul hava durumu" hidden></div>
     <div id="load"><div class="lw"><b>İstanbul</b><span class="ls">39 ilçesiyle bütün İstanbul</span><i><em id="lb"></em></i><span id="lt">Harita yükleniyor…</span></div></div>
   </main>
@@ -1286,21 +1303,33 @@ $('#q').addEventListener('blur', () => setTimeout(() => { S.focus = false; if (!
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = body.querySelector('[data-poi],[data-area],[data-stop],[data-street]'); if (b) { b.click(); e.target.blur(); } } });
 $('#qx').onclick = () => { S.q = ''; $('#q').value = ''; S.street = null; S.bizCat = null; render(); req(); $('#q').focus(); };
 
+// categories and layers live in one menu behind the ⋯ button; an active filter shows as a chip beside it
+const CK = '<svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function chips() {
-  const all = S.cats.size === 0;
-  $('#chips').innerHTML = `<button class="chip glass" data-c="" aria-pressed="${all}">Tümü</button>` +
-    Object.entries(P.cats).map(([k, c]) => `<button class="chip glass" data-c="${esc(k)}" aria-pressed="${S.cats.has(k)}">${icon(k)}${esc(c.ad)}</button>`).join('') +
-    `<button class="chip glass" data-c="#t" aria-pressed="${S.transit}">Ulaşım</button><button class="chip glass" data-c="#b" aria-pressed="${S.biz}">İşletmeler</button>`;
+  const open = !$('#cmenu').hidden, n = S.cats.size, one = n === 1 ? [...S.cats][0] : null;
+  $('#chips').innerHTML = `<button id="cmore" class="chip glass more${n ? ' act' : ''}" type="button" aria-haspopup="menu" aria-expanded="${open}" aria-controls="cmenu" aria-label="Kategoriler ve katmanlar"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg></button>` +
+    (n ? `<button class="chip glass on" type="button" data-c="" aria-label="Filtreyi kaldır">${one ? icon(one) + esc(P.cats[one].ad) : n + ' kategori'}<svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg></button>` : '');
+  $('#cmenu').innerHTML = `<button class="ci" type="button" role="menuitemcheckbox" data-c="" aria-checked="${n === 0}"><span class="lay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"/></svg></span><span class="n">Tümü</span>${CK}</button>` +
+    Object.entries(P.cats).map(([k, c]) => `<button class="ci" type="button" role="menuitemcheckbox" data-c="${esc(k)}" aria-checked="${S.cats.has(k)}">${icon(k)}<span class="n">${esc(c.ad)}</span>${CK}</button>`).join('') +
+    `<hr><button class="ci" type="button" role="menuitemcheckbox" data-c="#t" aria-checked="${S.transit}"><span class="lay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 10.5h12M8 17l-2 4M16 17l2 4"/></svg></span><span class="n">Ulaşım</span>${CK}</button>` +
+    `<button class="ci" type="button" role="menuitemcheckbox" data-c="#b" aria-checked="${S.biz}"><span class="lay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6"/></svg></span><span class="n">İşletmeler</span>${CK}</button>`;
 }
-$('#chips').addEventListener('click', e => {
-  const b = e.target.closest('.chip'); if (!b) return;
-  const c = b.dataset.c;
+function pickChip(c) {
   if (c === '#b') S.biz = !S.biz;
   else if (c === '#t') S.transit = !S.transit;
   else if (!c) S.cats.clear();
   else S.cats.has(c) ? S.cats.delete(c) : S.cats.add(c);
   chips(); if (!S.sel && !S.stop && !S.q && S.tab === 'yerler') render(); req();
+}
+const openCmenu = on => { if (on && mobile() && sheet !== 'peek') setSheet('peek'); $('#cmenu').hidden = !on; const b = $('#cmore'); if (b) b.setAttribute('aria-expanded', on); };
+$('#chips').addEventListener('click', e => {
+  e.stopPropagation();
+  if (e.target.closest('#cmore')) { openCmenu($('#cmenu').hidden); return; }
+  const b = e.target.closest('.chip'); if (b) pickChip(b.dataset.c);
 });
+$('#cmenu').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('.ci'); if (b) pickChip(b.dataset.c); });
+document.addEventListener('pointerdown', e => { if (!$('#cmenu').hidden && !$('#cmenu').contains(e.target) && !$('#chips').contains(e.target)) openCmenu(false); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#cmenu').hidden) { openCmenu(false); $('#cmore')?.focus(); } });
 
 /* ---------- start ---------- */
 new ResizeObserver(() => { resize(); if (mobile()) setSheet(sheet); }).observe(box);

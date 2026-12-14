@@ -124,7 +124,16 @@ async function run(name, ctxOpts, theme) {
   const hat = await page.$$eval('#body [data-line]', els => els.map(e => e.dataset.line));
   assert(hat.length >= 1, `${name}: station card lists lines (${hat.join(', ')})`);
   await page.click('[data-act=close]'); await page.fill('#q', '');
-  await page.click('.chip[data-c="#t"]'); await page.waitForTimeout(300); await page.click('.chip[data-c="#t"]');
+  await page.click('#cmore'); await page.waitForTimeout(300);
+  assert((await page.$$('#cmenu .ci')).length >= 12, `${name}: category menu lists categories and layers`);
+  await page.click('#cmenu [data-c="#t"]'); await page.waitForTimeout(300);
+  assert((await page.getAttribute('#cmenu [data-c="#t"]', 'aria-checked')) === 'false', `${name}: transit layer can be switched off`);
+  await page.click('#cmenu [data-c="#t"]');
+  await page.click('#cmenu [data-c="cami"]'); await page.waitForTimeout(200);
+  assert(await page.isVisible('#chips .chip.on') || (await page.getAttribute('#cmore', 'class')).includes('act'), `${name}: active category is shown`);
+  await page.click('#cmenu [data-c=""]');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+  assert(!(await page.isVisible('#cmenu .ci')), `${name}: category menu closes`);
   await page.click('#t-yerler'); await page.fill('#q', 'galata kulesi'); await page.click('#body .row'); await page.waitForTimeout(500);
   await page.evaluate(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); });
   await page.click('[data-act=visit]');
