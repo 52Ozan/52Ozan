@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Bütün İstanbul ili (39 ilçe) için kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası; iOS gibi yuvarlak hatlı, buzlu cam saydamlığında paneller ve sol üstte hava durumuyla. Silivri'den Şile'ye iki yaka, Boğaz, Adalar ve Karadeniz kıyıları uydu görüntüsüyle görünür; yaklaştıkça sokaklar ve binalar yüklenir. Kategori renkleriyle işaretli 161 önemli yere dokununca kısa tarih kartı açılır; kategoriler sol üstteki üç nokta menüsünden süzülür; alttaki panel aşağı kaydırılarak gizlenebilir. Arama, 25 yürüyüş rotası, metro, tramvay, Marmaray istasyonları ve vapur iskeleleri içerir; raylı sistem hatları renkli çizgilerle, istasyonları sırayla listelenir. Google Maps benzeri, telefon dostu bir şehir haritası.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Instrument+Sans:wght@500;600;700&family=Literata:ital,opsz,wght@1,7..72,500&display=swap" rel="stylesheet">
 <script>
 {const r=document.documentElement,m=matchMedia('(prefers-color-scheme: dark)');
 const set=()=>{const t=r.dataset.theme;r.classList.toggle('dk',t==='dark'||(t!=='light'&&m.matches))};
@@ -626,7 +626,7 @@ function lowPic() {
 const FONT = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif", SERIF = FONT;
 // map names (districts, neighbourhoods, places, stops, water): one setting, w = weight shift, k = size factor,
 // caps = district names in spaced capitals as on old atlases
-const LBL = {font: FONT, water: SERIF, w: 0, k: 1, caps: false};
+const LBL = {font: "'Instrument Sans', -apple-system, system-ui, sans-serif", water: 'Literata, Georgia, serif', w: 0, k: 1, caps: false};   // the pocket-guide names
 const lf = (w, px, it) => `${it ? 'italic ' : ''}${Math.min(900, w + LBL.w)} ${Math.round(px * LBL.k)}px ${it ? LBL.water : LBL.font}`;
 const capsName = t => LBL.caps ? t.toLocaleUpperCase('tr').split('').join('\u200a') : t;
 function draw() {
@@ -1351,7 +1351,7 @@ new MutationObserver(() => { readPalette(); req(); }).observe(document.documentE
 readPalette();
 (async () => {
   try {
-    const fontReady = document.fonts ? Promise.race([Promise.all([document.fonts.load(`500 12px Inter`), document.fonts.load(`600 12px Inter`), document.fonts.load(`italic 500 16px Inter`)]), new Promise(r => setTimeout(r, 2500))]) : null;
+    const fontReady = document.fonts ? Promise.race([Promise.all([document.fonts.load(`500 12px Inter`), document.fonts.load(`600 12px Inter`), document.fonts.load(`500 12px 'Instrument Sans'`), document.fonts.load(`600 13px 'Instrument Sans'`), document.fonts.load(`700 14px 'Instrument Sans'`), document.fonts.load(`italic 500 16px Literata`)]), new Promise(r => setTimeout(r, 2500))]) : null;
     [OV, P, LN, PH] = await Promise.all([getJSON('data/overview.json', 'Harita yükleniyor…'), getJSON('data/places.json'), getJSON('data/lines.json'), getJSON('data/photos.json').catch(() => ({}))]);
     const [bz, st] = await Promise.all([getJSON('data/biz.json').catch(() => ({})), getJSON('data/sat.json').catch(() => ({}))]);
     BIZP = Array.isArray(bz) ? {} : bz;
