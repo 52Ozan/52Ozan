@@ -84,9 +84,20 @@ async function run(name, ctxOpts, theme) {
   for (let i = 0; i < 2; i++) { await page.click('#zin'); await page.waitForTimeout(400); }
   await tilesIdle(page);
   await page.screenshot({ path: `${out}/${name}-5-zoom.png` });
-  await page.click('#zline'); await page.waitForTimeout(200);
-  assert((await page.getAttribute('#zline', 'aria-pressed')) === 'false', `${name}: rail lines can be hidden`);
-  await page.click('#zline');
+  await page.click('#zline'); await page.waitForTimeout(250);
+  assert(await page.isVisible('#tmenu .tr[data-k="metro"]'), `${name}: transit menu opens`);
+  assert((await page.$$('#tmenu .tr')).length === 5, `${name}: five transit types`);
+  await page.click('#tmenu .tr[data-k="metro"]');
+  assert((await page.getAttribute('#tmenu .tr[data-k="metro"]', 'aria-checked')) === 'false', `${name}: metro can be hidden`);
+  assert((await page.getAttribute('#tmenu .tr[data-k="deniz"]', 'aria-checked')) === 'true', `${name}: ferry stays on`);
+  assert(await page.evaluate(() => JSON.parse(localStorage.getItem('istanbul-harita:ulasim')).metro === false), `${name}: choice remembered`);
+  await page.click('#tall');
+  assert((await page.getAttribute('#zline', 'aria-pressed')) === 'true', `${name}: all types back on`);
+  await page.click('#tall'); await page.waitForTimeout(100);
+  assert((await page.getAttribute('#zline', 'aria-pressed')) === 'false', `${name}: all types off`);
+  await page.click('#tall');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+  assert(!(await page.isVisible('#tmenu .tr')), `${name}: transit menu closes`);
   await page.click('#z3d'); await page.waitForTimeout(1200);
   assert((await page.getAttribute('#z3d', 'aria-pressed')) === 'true', `${name}: 3D tilt on`);
   await page.screenshot({ path: `${out}/${name}-6-3d.png` });

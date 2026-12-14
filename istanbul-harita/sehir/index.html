@@ -102,6 +102,21 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
 #zoom svg{width:20px;height:20px}
 #zoom button[aria-pressed=true]{color:var(--accent);background:var(--soft)}
 #zoom #zsat{display:none}
+#zoom #zline.part{color:var(--accent)}
+#tmenu{position:absolute;right:64px;z-index:3;width:236px;padding:6px;border-radius:14px;box-shadow:var(--shadow);transform-origin:right center;transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.2)}
+#tmenu[hidden]{display:block;opacity:0;transform:scale(.9) translateX(8px);pointer-events:none;visibility:hidden}
+#tmenu h4{margin:4px 8px 6px;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.02em;display:flex;justify-content:space-between;align-items:center}
+#tmenu h4 button{font:inherit;color:var(--accent);font-weight:600}
+#tmenu .tr{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border-radius:10px;color:var(--ink);font-size:14px;text-align:left}
+#tmenu .tr:hover{background:var(--soft)}
+#tmenu .ic{font-style:normal;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;flex:none}
+#tmenu .tr span.n{flex:1}
+#tmenu .tr small{display:block;font-size:11px;color:var(--mute);font-weight:400}
+#tmenu .sw{width:36px;height:22px;border-radius:11px;background:var(--line);position:relative;flex:none;transition:background .2s}
+#tmenu .sw:after{content:'';position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s cubic-bezier(.2,.9,.3,1.2)}
+#tmenu .tr[aria-checked=true] .sw{background:#34c759}
+#tmenu .tr[aria-checked=true] .sw:after{transform:translateX(14px)}
+#tmenu .tr[aria-checked=false] .ic{filter:grayscale(1);opacity:.5}
 .t3{font-weight:700;font-size:14px;letter-spacing:-.02em}
 .sat #scale{color:#fff;text-shadow:0 1px 2px #000}.sat #scale i{border-color:#fff}
 #mode{position:absolute;right:12px;top:60px;z-index:2;display:flex;gap:2px;padding:3px;border-radius:12px;box-shadow:var(--shadow)}
@@ -199,9 +214,17 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
       <button id="zin" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="zout" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
       <button id="zfit" aria-label="Şehir merkezini göster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-      <button id="zline" aria-label="Raylı sistem hatlarını gizle" title="Metro ve tramvay hatları" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 10.5h12M9.5 14h.01M14.5 14h.01M8 17l-2 4M16 17l2 4"/></svg></button>
+      <button id="zline" aria-label="Ulaşım katmanları" title="Ulaşım katmanları" aria-pressed="true" aria-haspopup="true" aria-expanded="false" aria-controls="tmenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 10.5h12M9.5 14h.01M14.5 14h.01M8 17l-2 4M16 17l2 4"/></svg></button>
       <button id="z3d" aria-label="3B görünüm" aria-pressed="false"><span class="t3">3B</span></button>
       <button id="zsat" aria-label="Uydu görünümü" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></button>
+    </div>
+    <div id="tmenu" class="glass" role="group" aria-label="Ulaşım katmanları" hidden>
+      <h4>Ulaşım katmanları <button id="tall" type="button">Tümü</button></h4>
+      <button class="tr" type="button" role="switch" data-k="metro"><i class="ic" style="background:#e2231a">M</i><span class="n">Metro<small>M1–M11</small></span><i class="sw"></i></button>
+      <button class="tr" type="button" role="switch" data-k="tramvay"><i class="ic" style="background:#0072bc">T</i><span class="n">Tramvay<small>T1, T2, T4, T5</small></span><i class="sw"></i></button>
+      <button class="tr" type="button" role="switch" data-k="banliyö"><i class="ic" style="background:#3d4f7a">B</i><span class="n">Marmaray<small>Marmaray ve B1 banliyö</small></span><i class="sw"></i></button>
+      <button class="tr" type="button" role="switch" data-k="füniküler"><i class="ic" style="background:#5f7f6e">F</i><span class="n">Füniküler<small>F1, F2, F4</small></span><i class="sw"></i></button>
+      <button class="tr" type="button" role="switch" data-k="deniz"><i class="ic" style="background:#3d8fd6"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M5 14l1.5-5h11L19 14M9 9V5h6v4"/></svg></i><span class="n">Deniz hatları<small>Vapur ve iskeleler</small></span><i class="sw"></i></button>
     </div>
     <div id="scale"><span></span><i></i></div>
     <div id="attr">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps</div>
@@ -225,7 +248,8 @@ const BOLGE = ['Fatih', 'Beyoğlu', 'Beşiktaş', 'Şişli', 'Sarıyer', 'Eyüps
 
 let OV, P, W = 0, H = 0, dpr = 1, pal = {};
 const V = {cx: 0, cy: 0, s: .02, k: 1};   // k: vertical squash = cos(tilt) for the 3D view
-const S = {lines: true, sat: false, biz: true, bizCat: null, bizSel: null, focus: false, cats: new Set(), transit: true, sel: null, route: null, street: null, stop: null, line: null, tab: 'yerler', q: ''};
+const TYPES = ['metro', 'tramvay', 'banliyö', 'füniküler', 'deniz'];
+const S = {show: {metro: true, tramvay: true, 'banliyö': true, 'füniküler': true, deniz: true}, sat: false, biz: true, bizCat: null, bizSel: null, focus: false, cats: new Set(), transit: true, sel: null, route: null, street: null, stop: null, line: null, tab: 'yerler', q: ''};
 let LN = null, PH = {}; const lineBy = {};
 const GLYPH = {
   cami: 'M12 3.5c-3.6 1.8-5.5 4.6-5.5 7.5h11c0-2.9-1.9-5.7-5.5-7.5zM5.5 12h13v7.5h-4.5v-3a2 2 0 0 0-4 0v3H5.5zM19.5 7h1.5v12.5h-1.5z',
@@ -503,7 +527,7 @@ function draw() {
     }
     ctx.globalAlpha = 1;
   }
-  ctx.setLineDash([5 / s, 5 / s]); stroke(L.ferry, pal.ferry, 1.2); ctx.setLineDash([]);
+  if (S.show.deniz) { ctx.setLineDash([5 / s, 5 / s]); stroke(L.ferry, pal.ferry, 1.2); ctx.setLineDash([]); }
   const width = c => Math.max(ROAD[c][1], ROAD[c][0] * s);
   const layersOf = c => 'apst'.includes(c) ? [roadL[c]] : ready.map(t => t.R[c]);
   const order = ['f', 'x', 'v', 'r', 'z', 't', 's', 'p', 'a'];
@@ -525,9 +549,10 @@ function draw() {
     for (const a of arrs) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) ctx.lineTo(a[i], a[i + 1]); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
-  if (S.lines) { ctx.setLineDash([6 / s, 4 / s]); stroke(L.train, pal.train, 1.2); ctx.setLineDash([]); stroke(L.tram, pal.train, 1.2); }
-  if (S.lines ? (S.transit || S.line) : S.line) for (const l of [...LN.lines].sort((a, b) => (a === S.line) - (b === S.line))) {
-    if ((!S.transit || !S.lines) && l !== S.line) continue;
+  if (S.show['banliyö']) { ctx.setLineDash([6 / s, 4 / s]); stroke(L.train, pal.train, 1.2); ctx.setLineDash([]); }
+  if (S.show.tramvay) stroke(L.tram, pal.train, 1.2);
+  if (S.transit || S.line) for (const l of [...LN.lines].sort((a, b) => (a === S.line) - (b === S.line))) {
+    if ((!S.transit || !S.show[l.tur]) && l !== S.line) continue;
     if (l.bb[0] > x1 || l.bb[2] < x0 || l.bb[1] > y1 || l.bb[3] < y0) continue;
     const sel = l === S.line;
     ctx.globalAlpha = S.line && !sel ? .22 : 1;
@@ -586,7 +611,7 @@ function draw() {
   const onLine = t => S.line && t.lines.includes(S.line);
   if (S.transit || S.stop || S.line) for (const t of P.stops) {
     if (!S.transit && t !== S.stop && !onLine(t)) continue;
-    if (!S.lines && t.kind !== 'pier' && t !== S.stop && !onLine(t)) continue;
+    if (t !== S.stop && !onLine(t) && !(t.kind === 'pier' ? S.show.deniz : t.lines.length ? t.lines.some(l => S.show[l.tur]) : S.show.metro || S.show.tramvay)) continue;
     const min = t.kind === 'pier' ? .02 : t.kind === 'rail' ? .05 : .08;
     if (s < min && t !== S.stop && !onLine(t)) continue;
     const [x, y] = toScreen(t.x, t.y); if (!inView(x, y)) continue;
@@ -781,12 +806,36 @@ function setTilt(on) {
   if (on && V.s < .3) { const [cx, cy] = toMap(...vcx()); fly(viewFor(cx, cy, .38), 1100); }
 }
 $('#z3d').onclick = () => setTilt(V.k > .99);
-function setLines(on) {
-  S.lines = on; const b = $('#zline'); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Raylı sistem hatlarını gizle' : 'Raylı sistem hatlarını göster');
-  try { localStorage.setItem('istanbul-harita:hatlar', on ? '1' : '0'); } catch (e) {}
+const tmenu = $('#tmenu'), zline = $('#zline');
+function setShow(k, on, save = true) {
+  S.show[k] = on;
+  const n = TYPES.filter(t => S.show[t]).length;
+  for (const b of tmenu.querySelectorAll('.tr')) b.setAttribute('aria-checked', S.show[b.dataset.k]);
+  zline.setAttribute('aria-pressed', n > 0); zline.classList.toggle('part', n > 0 && n < TYPES.length);
+  $('#tall').textContent = n === TYPES.length ? 'Hiçbiri' : 'Tümü';
+  if (save) try { localStorage.setItem('istanbul-harita:ulasim', JSON.stringify(S.show)); } catch (e) {}
   req();
 }
-$('#zline').onclick = () => setLines(!S.lines);
+function openTmenu(open) {
+  if (open) {
+    const z = zline.getBoundingClientRect(), par = tmenu.offsetParent.getBoundingClientRect();
+    tmenu.hidden = false;
+    const h = tmenu.offsetHeight, top = Math.max(8, Math.min(par.height - h - 8, z.top - par.top + z.height / 2 - h / 2));
+    tmenu.style.top = top + 'px';
+  } else tmenu.hidden = true;
+  zline.setAttribute('aria-expanded', open);
+}
+zline.onclick = e => { e.stopPropagation(); openTmenu(tmenu.hidden); };
+tmenu.addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('.tr');
+  if (b) setShow(b.dataset.k, !S.show[b.dataset.k]);
+  else if (e.target.closest('#tall')) { const all = TYPES.every(t => S.show[t]); for (const t of TYPES) setShow(t, !all); }
+});
+document.addEventListener('pointerdown', e => { if (!tmenu.hidden && !tmenu.contains(e.target) && !zline.contains(e.target)) openTmenu(false); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !tmenu.hidden) { openTmenu(false); zline.focus(); } });
+addEventListener('resize', () => { if (!tmenu.hidden) openTmenu(true); });
+setShow('metro', true, false);
 addEventListener('hashchange', () => { const p = P && P.poiById[decodeURIComponent(location.hash.slice(1))]; if (p && p !== S.sel) selectPoi(p); });
 $('#mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSat(b.dataset.m === 'sat'); });
 $('#zfit').onclick = () => fly(fitView(FIT, 8, false));
@@ -1094,7 +1143,11 @@ readPalette();
     const target = fitView(FIT, 8, false);
     let sat = true; try { sat = localStorage.getItem('istanbul-harita:uydu') !== '0'; } catch (e) {}
     setSat(sat);
-    try { if (localStorage.getItem('istanbul-harita:hatlar') === '0') setLines(false); } catch (e) {}
+    try {
+      const v = JSON.parse(localStorage.getItem('istanbul-harita:ulasim') || 'null');
+      if (v) { for (const t of TYPES) if (typeof v[t] === 'boolean') setShow(t, v[t], false); }
+      else if (localStorage.getItem('istanbul-harita:hatlar') === '0') for (const t of TYPES) if (t !== 'deniz') setShow(t, false, false);
+    } catch (e) {}
     const id = decodeURIComponent(location.hash.slice(1)), start = P.poiById[id];
     if (reduce) Object.assign(V, target);
     else Object.assign(V, {cx: target.cx + 3000, cy: target.cy + 30000, s: target.s * .32});   // over the Marmara, high up
