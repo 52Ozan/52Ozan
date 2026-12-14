@@ -394,7 +394,7 @@ function wantBiz(keys, done) {
     pending++;
     if (t) { if (done) t.cbs.push(done); continue; }
     t = {key: k, st: 'loading', cbs: done ? [done] : []}; bizTiles.set(k, t);
-    getPack('p/' + BIZP[k]).then(pk => { const d = pk[k]; t.n = d.n; t.c = d.c; t.p = d.p; t.st = 'ok'; t.keys = d.n.map(fold); })
+    getPack('p/' + BIZP[k]).then(pk => { const d = pk[k]; t.n = d.n; t.c = d.c; t.p = d.p; t.st = 'ok'; t.keys = d.keys || d.n.map(fold); })
       .catch(() => { bizTiles.delete(k); }).finally(() => { req(); const cb = t.cbs; t.cbs = []; cb.forEach(f => f()); });
   }
   return pending;
@@ -434,7 +434,7 @@ function unpackNums(s) {
   for (let i = 0; i < s.length; i++) { const c = B64I[s.charCodeAt(i)]; v += (c & 31) * 2 ** sh; if (c & 32) sh += 5; else { NUMS.push(v % 2 ? -(v + 1) / 2 : v / 2); v = 0; sh = 0; } }
   return NUMS;
 }
-const undelta = a => { if (typeof a === 'string') a = unpackNums(a); const o = new Float32Array(a.length); let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i] = x; o[i + 1] = y; } return o; };
+const undelta = a => { if (a instanceof Float32Array) return a; if (typeof a === 'string') a = unpackNums(a); const o = new Float32Array(a.length); let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i] = x; o[i + 1] = y; } return o; };
 const bbox = a => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < a.length; i += 2) { const x = a[i], y = a[i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; };
 const ck = (ix, iy) => (ix + 500) * 1000 + iy + 500;
 
@@ -478,12 +478,28 @@ class Chunks {
 }
 const addNamed = (map, n, a) => { if (!map.has(n)) map.set(n, []); map.get(n).push(a); };
 
-// detail tiles and businesses come packed: several 2.5 km tiles per file (see tools/city_build.py)
+// detail tiles and businesses come packed: several 2.5 km tiles per file (see tools/city_build.py).
+// tile-worker.js fetches and unpacks them off the main thread; if it cannot start, the page does it here.
+let PW = null, pwId = 0; const pwWait = new Map();
+function packWorker() {
+  if (PW !== null) return PW;
+  try {
+    PW = new Worker('tile-worker.js');
+    PW.onmessage = e => { const w = pwWait.get(e.data.id); if (!w) return; pwWait.delete(e.data.id); if (e.data.err) w[1](new Error(e.data.err)); else w[0](e.data.d); };
+    PW.onerror = () => { PW = false; for (const w of pwWait.values()) w[1](new Error('tile worker')); pwWait.clear(); };
+  } catch (e) { PW = false; }
+  return PW;
+}
+function getPacked(url, kind) {
+  const w = packWorker();
+  if (!w) return getJSON(url);
+  return new Promise((res, rej) => { const id = ++pwId; pwWait.set(id, [res, rej]); w.postMessage({id, url, kind}); });
+}
 const packs = new Map();
 function getPack(name) {
   let p = packs.get(name);
   if (p) packs.delete(name);
-  else { p = getJSON(D + 'data/' + name + '.json'); p.catch(() => packs.delete(name)); }
+  else { p = getPacked(D + 'data/' + name + '.json', name[0]); p.catch(() => packs.delete(name)); }
   packs.set(name, p);
   if (packs.size > 6) packs.delete(packs.keys().next().value);
   return p;
@@ -556,8 +572,21 @@ function indexPlaces() {
 }
 function indexTile(t, d) {
   t.L = {}; t.R = {}; t.named = new Map();
-  for (const k of ['build', 'sacred', 'green', 'cem', 'plaza', 'water']) if (d[k]) { const l = new Layer(1250); for (const g of d[k]) l.poly(g); t.L[k] = l; }
-  for (const r of d.road || []) { const a = undelta(r.p); (t.R[r.c] ||= new Layer(1250)).line(a); if (r.n != null) addNamed(t.named, d.names[r.n], a); }
+  for (const k of ['build', 'sacred', 'green', 'cem', 'plaza', 'water']) if (d[k]) {
+    const l = new Layer(1250), g = d[k];
+    if (g.xy) {   // flat arrays from tile-worker.js
+      for (let i = 0, r0 = 0; i < g.pe.length; r0 = g.pe[i++]) {
+        const rings = []; for (let j = r0; j < g.pe[i]; j++) rings.push(g.xy.subarray(j ? g.re[j - 1] : 0, g.re[j]));
+        l.poly(rings);
+      }
+    } else for (const p of g) l.poly(p);
+    t.L[k] = l;
+  }
+  const rd = d.road;
+  if (rd && rd.xy) for (let i = 0; i < rd.c.length; i++) {
+    const a = rd.xy.subarray(i ? rd.re[i - 1] : 0, rd.re[i]), c = rd.c[i];
+    (t.R[c] ||= new Layer(1250)).line(a); if (rd.n[i] >= 0) addNamed(t.named, d.names[rd.n[i]], a);
+  } else for (const r of rd || []) { const a = undelta(r.p); (t.R[r.c] ||= new Layer(1250)).line(a); if (r.n != null) addNamed(t.named, d.names[r.n], a); }
   t.lab = (d.lab || []).map(([n, mx, my, ang, len, c]) => ({n: d.names[n], mx, my, ang: ang / 1000, len, c}));
 }
 function wantTiles(vb) {
@@ -575,11 +604,26 @@ function wantTiles(vb) {
   if (ok.length > MAX_TILES) ok.sort((a, b) => a.used - b.used).slice(0, ok.length - MAX_TILES).forEach(t => { if (t.used < now) tiles.delete(t.key); });
   return vis;
 }
+// turning a tile's coordinates into canvas paths takes a few milliseconds a tile: do it in slices
+// between frames, nearest tiles first, so a burst of arrivals does not freeze a zoom
+const indexQ = []; let indexing = 0;
+function indexSome() {
+  indexing = 0;
+  const t0 = performance.now(), T = OV.tile;
+  indexQ.sort((a, b) => Math.hypot((a[0].i + .5) * T - V.cx, (a[0].j + .5) * T - V.cy) - Math.hypot((b[0].i + .5) * T - V.cx, (b[0].j + .5) * T - V.cy));
+  while (indexQ.length && performance.now() - t0 < 6) {
+    const [t, d] = indexQ.shift();
+    if (tiles.get(t.key) !== t || t.st !== 'loading') continue;   // gone meanwhile (city changed, tile dropped)
+    indexTile(t, d); t.st = 'ok'; mapGen++;
+  }
+  if (indexQ.length) indexing = requestAnimationFrame(indexSome);
+  req();
+}
 function pump() {
   while (loading < 4 && queue.length) {
     const t = queue.shift(); if (t.st !== 'want') continue;
     t.st = 'loading'; loading++;
-    getPack('t/' + OV.tiles[t.key]).then(d => { indexTile(t, d[t.key]); t.st = 'ok'; mapGen++; })
+    getPack('t/' + OV.tiles[t.key]).then(d => { indexQ.push([t, d[t.key]]); indexing ||= requestAnimationFrame(indexSome); })
       .catch(() => { t.st = 'want'; t.fail = (t.fail || 0) + 1; if (t.fail > 2) t.st = 'err'; })
       .finally(() => { loading--; pump(); req(); });
   }
@@ -1467,7 +1511,7 @@ async function fetchCity(base, label) {
 // forget everything of the city shown so far; loads still on the way land in objects no one reads any more
 function resetCity() {
   cancelAnimationFrame(anim?.raf); anim = null;
-  tiles.clear(); queue = []; packs.clear(); bizTiles.clear(); named.clear(); hits = [];
+  tiles.clear(); queue = []; indexQ.length = 0; packs.clear(); bizTiles.clear(); named.clear(); hits = [];
   for (const t of satTiles.values()) if (t.bmp) t.bmp.close();
   satTiles.clear(); low = null; lowBase = null; SNAP.ok = false; mapGen++; streetData = null; streetLoading = false;
   for (const k in lineBy) delete lineBy[k];

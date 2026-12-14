@@ -76,7 +76,7 @@ async function run(name, ctxOpts, theme) {
   await page.fill('#q', 'bagdat caddesi');
   await page.waitForSelector('[data-street]', { timeout: 20000 });
   await page.click('[data-street]');
-  await page.waitForTimeout(900); await tilesIdle(page);
+  await page.waitForTimeout(2200); await tilesIdle(page);   // a long hop flies for up to 1.7 s
   await page.screenshot({ path: `${out}/${name}-3-street.png` });
   await page.fill('#q', 'moda');
   assert(await page.$('[data-area]') !== null, `${name}: semt result for moda`);
