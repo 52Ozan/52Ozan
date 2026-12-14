@@ -230,6 +230,39 @@ ROUTES = [
      ["buyukada", "aya-yorgi-buyukada"]),
 ]
 
+ROUTES += [
+    ("fatih-camileri", "Laleli'den Yavuz Selim'e camiler",
+     "Laleli'nin barok camisinden Şehzade'ye, Fatih Camii'ne ve Haliç'e bakan Yavuz Selim tepesine.",
+     ["laleli", "sehzade", "fatih-camii", "yavuz-selim"]),
+    ("sur-kiyisi", "Sarayburnu'ndan Kumkapı'ya deniz surları",
+     "Sarayburnu'ndan başlayıp Marmara kıyısındaki surlar, Bukoleon kalıntıları ve Küçük Ayasofya üzerinden Kumkapı'ya.",
+     ["sarayburnu", "bukoleon", "kucuk-ayasofya", "kumkapi"]),
+    ("pera-muzeleri", "Pera müzeleri",
+     "Karaköy'den yokuş yukarı: SALT Galata, Mevlevihane, Pera Palas, Pera Müzesi ve Masumiyet Müzesi; dönüşte İstanbul Modern.",
+     ["salt-galata", "mevlevihane", "pera-palas", "pera-muzesi", "masumiyet", "istanbul-modern"]),
+    ("taksim-yildiz", "Taksim'den Yıldız'a parklar",
+     "Gezi Parkı'ndan Askeri Müze'ye, Maçka vadisinden Ihlamur Kasrı'na ve Yıldız Parkı'na yeşil bir yürüyüş.",
+     ["taksim", "gezi", "askeri-muze", "macka", "ihlamur", "yildiz-parki"]),
+    ("emirgan", "Rumeli Hisarı'ndan Emirgan'a",
+     "Hisardan Boğaz kıyısı boyunca Sakıp Sabancı Müzesi'ne ve Emirgan Korusu'na.",
+     ["rumeli-hisari", "sakip-sabanci", "emirgan"]),
+    ("uskudar-camileri", "Üsküdar'ın camileri",
+     "İskele meydanından Sinan'ın camilerine ve çinileriyle ünlü Çinili Camii'ye yokuş yukarı.",
+     ["semsi-pasa", "mihrimah-uskudar", "yeni-valide", "atik-valide", "cinili-cami"]),
+    ("camlica", "Çamlıca tepeleri",
+     "Küçük Çamlıca Korusu'ndan Büyük Çamlıca'ya; iki yakayı birlikte gören manzara.",
+     ["kucuk-camlica", "buyuk-camlica", "camlica-camii"]),
+    ("beylerbeyi-hisar", "Beylerbeyi'nden Anadolu Hisarı'na",
+     "Beylerbeyi Sarayı'ndan Çengelköy ve Kuleli üzerinden Küçüksu Kasrı'na ve Anadolu Hisarı'na Boğaz kıyısı.",
+     ["beylerbeyi", "kuleli", "kucuksu", "anadolu-hisari"]),
+    ("haydarpasa-selimiye", "Haydarpaşa'dan Karacaahmet'e",
+     "Gar binasından Selimiye Kışlası'na ve servili Karacaahmet Mezarlığı'na.",
+     ["haydarpasa", "selimiye", "karacaahmet"]),
+    ("heybeliada", "Heybeliada turu",
+     "İskeleden çamlar arasından Ümit Tepesi'ndeki Ruhban Okulu'na.",
+     ["heybeliada", "heybeliada-ruhban"]),
+]
+
 # Vapur iskeleleri: ad, yaklaşık lat, lon, hatlar — konumlar verideki iskelelere oturtulur.
 PIERS = [
     ("Eminönü", 41.0179, 28.9744, "Kadıköy, Üsküdar ve Boğaz turları"), ("Sirkeci", 41.0168, 28.9766, "Harem araba vapuru"),

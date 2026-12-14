@@ -18,6 +18,11 @@ async function run(name, ctxOpts, theme) {
   await page.waitForTimeout(400);
   assert(tileReq.length === 0, `${name}: no detail tiles at city view (${tileReq.length})`);
   await page.screenshot({ path: `${out}/${name}-1-start.png` });
+  const satReq = []; page.on('request', r => r.url().includes('/data/s/') && satReq.push(r.url()));
+  await page.click('#zsat'); await page.waitForTimeout(1500);
+  assert(satReq.length > 0 && (await page.getAttribute('#zsat', 'aria-pressed')) === 'true', `${name}: satellite tiles load (${satReq.length})`);
+  await page.screenshot({ path: `${out}/${name}-1b-sat.png` });
+  await page.click('#zsat');
   await page.fill('#q', 'kuzguncuk');
   assert((await firstRow(page)).startsWith('Kuzguncuk'), `${name}: search kuzguncuk`);
   await page.fill('#q', 'kiz kulesi');

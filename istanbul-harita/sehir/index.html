@@ -100,6 +100,7 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
 #zoom button{width:44px;height:44px;display:grid;place-items:center;color:var(--ink)}
 #zoom button+button{border-top:1px solid var(--line)}
 #zoom svg{width:20px;height:20px}
+#zoom button[aria-pressed=true]{color:var(--accent);background:var(--soft)}
 #scale{position:absolute;left:416px;bottom:20px;font-size:12px;font-weight:600;color:var(--label);z-index:2;pointer-events:none}
 #scale i{display:block;height:6px;border:2px solid var(--label);border-top:0;margin-top:2px}
 #attr{position:absolute;right:66px;bottom:6px;font-size:11px;color:var(--mute);z-index:2}
@@ -163,6 +164,7 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
       <button id="zin" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="zout" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
       <button id="zfit" aria-label="Şehir merkezini göster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="zsat" aria-label="Uydu görünümü" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></button>
     </div>
     <div id="scale"><span></span><i></i></div>
     <div id="attr">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps</div>
@@ -185,7 +187,7 @@ const BOLGE = ['Fatih', 'Beyoğlu', 'Beşiktaş', 'Şişli', 'Sarıyer', 'Eyüps
 
 let OV, P, W = 0, H = 0, dpr = 1, pal = {};
 const V = {cx: 0, cy: 0, s: .02};
-const S = {biz: true, bizCat: null, bizSel: null, focus: false, cats: new Set(), transit: true, sel: null, route: null, street: null, stop: null, line: null, tab: 'yerler', q: ''};
+const S = {sat: false, biz: true, bizCat: null, bizSel: null, focus: false, cats: new Set(), transit: true, sel: null, route: null, street: null, stop: null, line: null, tab: 'yerler', q: ''};
 let LN = null, PH = {}; const lineBy = {};
 const GLYPH = {
   cami: 'M12 3.5c-3.6 1.8-5.5 4.6-5.5 7.5h11c0-2.9-1.9-5.7-5.5-7.5zM5.5 12h13v7.5h-4.5v-3a2 2 0 0 0-4 0v3H5.5zM19.5 7h1.5v12.5h-1.5z',
@@ -280,7 +282,23 @@ class Layer {
 }
 const addNamed = (map, n, a) => { if (!map.has(n)) map.set(n, []); map.get(n).push(a); };
 
+const satTiles = new Map();
+function wantSat(k) {
+  let t = satTiles.get(k); if (t) return t;
+  t = {st: 'loading'}; satTiles.set(k, t);
+  fetch('data/s/' + k + '.jpg').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => createImageBitmap(b))
+    .then(bmp => { t.bmp = bmp; t.st = 'ok'; req(); }).catch(() => { t.st = 'err'; });
+  return t;
+}
+function drawSat(vb) {
+  const T = OV.tile, b = OV.sb, e = T / 200;
+  for (const k of tileKeys([Math.max(vb[0], b[0]), Math.max(vb[1], b[1]), Math.min(vb[2], b[2]), Math.min(vb[3], b[3])])) {
+    const t = wantSat(k); if (!t.bmp) continue;
+    const [i, j] = k.split('_').map(Number); ctx.drawImage(t.bmp, i * T - e, j * T - e, T + 2 * e, T + 2 * e);
+  }
+}
 function indexOverview() {
+  OV.sb = OV.bounds.slice();
   for (const k of ['land', 'water', 'green', 'cem', 'plaza']) { L[k] = new Layer(4000); for (const g of OV[k] || []) L[k].poly(g); }
   for (const k of ['wall', 'tram', 'train', 'ferry']) { L[k] = new Layer(4000); for (const g of OV[k] || []) L[k].line(undelta(g)); }
   L.area = new Path2D();
@@ -392,6 +410,7 @@ function resize() {
 function readPalette() {
   const cs = getComputedStyle(document.documentElement);
   for (const k of ['sea','land','build','edge','sacred','green','cem','plaza','road','case','major','majcase','mid','foot','tram','train','wall','ferry','label','halo','water','area','accent','bg','out','side','roof','sroof']) pal[k] = cs.getPropertyValue('--' + k).trim();
+  if (S.sat) Object.assign(pal, {label: '#ffffff', halo: 'rgba(0,0,0,.7)', area: '#f2f2f2', water: '#d6ebff', road: '#ffffff', mid: '#ffffff'});
 }
 const req = () => { if (!dirty) { dirty = true; requestAnimationFrame(() => draw()); } };
 
@@ -412,6 +431,7 @@ function draw() {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const fill = (lay, c) => { if (!lay) return; ctx.fillStyle = c; lay.each(vb, p => ctx.fill(p, 'evenodd')); };
   const stroke = (lay, c, w) => { if (!lay) return; ctx.strokeStyle = c; ctx.lineWidth = w / s; lay.each(vb, p => ctx.stroke(p)); };
+  if (S.sat) drawSat(vb); else {
   fill(L.land, pal.land);
   for (const [key, col] of [['green', pal.green], ['cem', pal.cem], ['plaza', pal.plaza]]) { fill(L[key], col); for (const t of ready) fill(t.L[key], col); }
   fill(L.water, pal.sea); for (const t of ready) fill(t.L.water, pal.sea);
@@ -427,19 +447,22 @@ function draw() {
       ctx.restore();
     }
   }
+  }
   ctx.setLineDash([5 / s, 5 / s]); stroke(L.ferry, pal.ferry, 1.2); ctx.setLineDash([]);
   const width = c => Math.max(ROAD[c][1], ROAD[c][0] * s);
   const layersOf = c => 'apst'.includes(c) ? [roadL[c]] : ready.map(t => t.R[c]);
   const order = ['f', 'x', 'v', 'r', 'z', 't', 's', 'p', 'a'];
   for (const c of order) {
-    if (s < ROAD_MIN[c] || c === 'f' || c === 'x') continue;
+    if (S.sat || s < ROAD_MIN[c] || c === 'f' || c === 'x') continue;
     if (s > (c === 'a' || c === 'p' ? 0 : c === 's' || c === 't' ? .1 : .35)) for (const l of layersOf(c)) stroke(l, c === 'a' || c === 'p' ? pal.majcase : pal.case, width(c) + 1.6);
   }
+  ctx.globalAlpha = S.sat ? .5 : 1;
   for (const c of order) {
     if (s < ROAD_MIN[c]) continue;
     if (c === 'f' || c === 'x') { ctx.setLineDash([3 / s, 2.5 / s]); for (const l of layersOf(c)) stroke(l, pal.foot, width(c)); ctx.setLineDash([]); continue; }
-    for (const l of layersOf(c)) stroke(l, pal[ROAD[c][2]], width(c));
+    for (const l of layersOf(c)) stroke(l, pal[ROAD[c][2]], width(c) * (S.sat ? .7 : 1));
   }
+  ctx.globalAlpha = 1;
   if (S.street) {
     ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(5, 16 * s) / s; ctx.globalAlpha = .55;
     const bb = S.street.bb, pad = 1200, inBB = a => { const b = bbox(a); return b[0] < bb[2] + pad && b[2] > bb[0] - pad && b[1] < bb[3] + pad && b[3] > bb[1] - pad; };
@@ -505,7 +528,7 @@ function draw() {
     const p = q.p, big = p === S.sel || routeSet.has(p.id) || p.o;
     if (!(p === S.sel || (big && s >= .015) || s >= .2)) continue;
     const f = `${p === S.sel ? 700 : 600} ${p === S.sel ? 16 : big ? 14 : 13}px ${FONT}`;
-    const lc = isDark() ? pal.label : P.cats[p.cat].renk, al = big ? 1 : Math.min(1, (s - .2) / .08);
+    const lc = (isDark() || S.sat) ? pal.label : P.cats[p.cat].renk, al = big ? 1 : Math.min(1, (s - .2) / .08);
     if (!lab(p.ad, q.x + q.r + 5, q.ly, f, lc, 'left', 3, al)) lab(p.ad, q.x - q.r - 5, q.ly, f, lc, 'right', 3, al);
   }
   for (const m of marks) if (s >= .3 || m.t === S.stop || onLine(m.t) || (m.t.kind === 'pier' && s >= .05)) {
@@ -529,7 +552,7 @@ function draw() {
       const sel = S.bizSel && S.bizSel.t === t && S.bizSel.i === i, r2 = sel ? 13 : rr;
       if (!take([x - r2, y - r2, x + r2, y + r2]) && !sel) return;
       const ref = {t, i}; bizMarks.push({x, y, r: r2, c, sel}); hits.push({x, y, r: r2 + 8, type: 'biz', ref});
-      if (sel || s >= .55) lab(t.n[i], x + r2 + 4, y, `${sel ? 700 : 500} ${sel ? 14 : 12}px ${FONT}`, isDark() ? pal.label : BIZ[c].renk, 'left', 3, sel ? 1 : Math.min(1, (s - .55) / .2));
+      if (sel || s >= .55) lab(t.n[i], x + r2 + 4, y, `${sel ? 700 : 500} ${sel ? 14 : 12}px ${FONT}`, (isDark() || S.sat) ? pal.label : BIZ[c].renk, 'left', 3, sel ? 1 : Math.min(1, (s - .55) / .2));
     };
     if (S.bizSel) add(S.bizSel.t, S.bizSel.i);
     let count = 0;
@@ -654,6 +677,8 @@ cv.addEventListener('keydown', e => {
 const vcx = () => { const i = insets(); return [(i.l + W - i.r) / 2, (i.t + H - i.b) / 2]; };
 $('#zin').onclick = () => fly({...zoomTarget(...vcx(), 1.8)}, 300);
 $('#zout').onclick = () => fly({...zoomTarget(...vcx(), 1 / 1.8)}, 300);
+const setSat = on => { S.sat = on; $('#zsat').setAttribute('aria-pressed', on); $('#attr').innerHTML = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps' + (on ? ' · Uydu: Copernicus Sentinel-2' : ''); readPalette(); req(); try { localStorage.setItem('istanbul-harita:uydu', on ? '1' : ''); } catch (e) {} };
+$('#zsat').onclick = () => setSat(!S.sat);
 $('#zfit').onclick = () => fly(fitView(FIT, 8, false));
 
 function onTap(x, y) {
@@ -689,7 +714,7 @@ const icon = c => `<span class="ico" style="background:${esc(P.cats[c].renk)}"><
 const SVG = {walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 3v3M7 12l3-4 4 1 3 3M11 15l-1-5"/></svg>', map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>', book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></svg>', check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>'};
 const poiRow = p => `<button class="row" data-poi="${esc(p.id)}">${PH[p.id] ? `<img class="th" data-src="img/k/${esc(p.id)}.jpg" alt="">` : icon(p.cat)}<span class="t">${esc(p.ad)}<small>${esc(p.donem)}</small></span>${visited.has(p.id) ? '<span class="ok">✓</span>' : ''}</button>`;
 const stopRow = (t, extra = '') => `<button class="row" data-stop="${P.stops.indexOf(t)}">${t.lines.length ? badge(t.lines[0]) : `<span class="tag">${esc(t.tag)}</span>`}<span class="t">${esc(t.ad)}<small>${esc(t.sub)}</small></span>${extra}</button>`;
-const foot = `<p class="foot">Harita verisi © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap katkıcıları</a> (ODbL), Overture Maps Foundation. Konumunuz gösterilmez; yürüme süreleri yaklaşık, ziyaretler hariçtir.</p>`;
+const foot = `<p class="foot">Harita verisi © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap katkıcıları</a> (ODbL), Overture Maps Foundation. Uydu görüntüsü: değiştirilmiş Copernicus Sentinel-2 verisi içerir (22 Temmuz 2025). Konumunuz gösterilmez; yürüme süreleri yaklaşık, ziyaretler hariçtir.</p>`;
 const nearestArea = (x, y) => { let b = null, bd = 1e12; for (const a of P.areas) if (a.s < 3) { const d = (a.x - x) ** 2 + (a.y - y) ** 2 - (a.s === 2 ? 4e6 : 0); if (d < bd) { bd = d; b = a; } } return b ? b.ad : ''; };
 
 // The viewer only allows images from blob:/data: URLs, so photos are fetched and shown as blobs.
@@ -940,6 +965,7 @@ readPalette();
     indexOverview(); indexPlaces(); indexLines(); await fontReady;
     resize(); setSheet('peek'); chips(); render();
     Object.assign(V, fitView(FIT, 8, false)); clampView();
+    try { if (localStorage.getItem('istanbul-harita:uydu') === '1') setSat(true); } catch (e) {}
     $('#load').classList.add('hide'); draw();
   } catch (err) {
     $('#load').textContent = 'Harita yüklenemedi. Sayfayı yenileyip tekrar deneyin.';
