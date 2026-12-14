@@ -56,3 +56,38 @@ def test_weather_compact_rounds_and_keeps_hours():
     w = compact(d, "2026-12-14T10:00+00:00")
     assert w["t"] == [7, 7] and w["f"] == [4, None] and w["start"] == "2026-12-14T00:00"
     assert w["days"] == [{"g": "2026-12-14", "hi": 9, "lo": 3, "c": 61}]
+
+
+def test_merge_packs(tmp_path):
+    import json
+    import merge_packs
+    d = tmp_path / "t"; d.mkdir()
+    # four one-tile packs in one 2x2 cell, one far away, and one too big to join anything
+    mapping = {"0_0": "a", "1_0": "b", "0_1": "c", "1_1": "d", "9_9": "e", "2_0": "big"}
+    for k, n in mapping.items():
+        (d / (n + ".json")).write_text(json.dumps({k: {"x": "y" * (5000 if n == "big" else 100)}}))
+    new = merge_packs.merge(str(d), mapping, 1000)
+    assert len({new[k] for k in ("0_0", "1_0", "0_1", "1_1")}) == 1
+    assert new["2_0"] == "big"
+    files = {p.stem for p in d.iterdir()}
+    assert files == set(new.values())
+    for k, n in new.items():   # every tile is still in the pack the mapping names
+        assert k in json.loads((d / (n + ".json")).read_text())
+
+
+def test_pack_nums():
+    import random
+    import merge_packs
+    a = [0, 1, -1, 15, -16, 16, 511, -512, 123456, -987654] + [random.randint(-3000, 3000) for _ in range(500)]
+    s = merge_packs.pack_nums(a)
+    assert set(s) <= set(merge_packs.B64) and merge_packs.unpack_nums(s) == a
+    assert len(merge_packs.pack_nums([3, -4, 7, 0])) == 4   # small deltas: one character each
+
+
+def test_encode_tile():
+    import merge_packs
+    t = {"build": [[[10, 20, 1, 0, 0, 1, -1, 0]]], "road": [{"c": "r", "p": [5, 5, 3, -2]}], "lab": [[0, 1, 2, 3, 4, 5]]}
+    e = merge_packs.encode_tile(t)
+    assert isinstance(e["build"][0][0], str) and merge_packs.unpack_nums(e["road"][0]["p"]) == [5, 5, 3, -2]
+    assert e["lab"] == [[0, 1, 2, 3, 4, 5]]
+    assert merge_packs.encode_tile(e) == e   # running twice changes nothing

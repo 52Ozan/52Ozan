@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>İstanbul gezi haritası</title>
-<meta name="claude:search" content="Bütün İstanbul ili (39 ilçe) için kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası; iOS gibi yuvarlak hatlı, buzlu cam saydamlığında paneller ve sol üstte hava durumuyla. Silivri'den Şile'ye iki yaka, Boğaz, Adalar ve Karadeniz kıyıları uydu görüntüsüyle görünür; yaklaştıkça sokaklar ve binalar yüklenir. Kategori renkleriyle işaretli 161 önemli yere dokununca kısa tarih kartı açılır; kategoriler sol üstteki üç nokta menüsünden süzülür; alttaki panel aşağı kaydırılarak gizlenebilir. Arama, 25 yürüyüş rotası, metro, tramvay, Marmaray istasyonları ve vapur iskeleleri içerir; raylı sistem hatları renkli çizgilerle, istasyonları sırayla listelenir. Google Maps benzeri, telefon dostu bir şehir haritası.">
+<title>İstanbul ve Londra gezi haritası</title>
+<meta name="claude:search" content="İstanbul ve Londra için tek sayfada kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası; alttaki paneldeki şehir adına dokununca açılan menüden iki şehir arasında sayfadan çıkmadan geçilir. İstanbul'un 39 ilçesi ve Büyük Londra'nın 33 ilçesi uydu görüntüsüyle görünür; yaklaştıkça sokaklar, binalar ve işletmeler yüklenir. iOS gibi yuvarlak hatlı, buzlu cam saydamlığında paneller ve sol üstte hava durumu. Önemli yerlere dokununca kısa tarih kartı açılır; kategoriler üç nokta menüsünden süzülür. Arama, yürüyüş rotaları, metro, tramvay, Marmaray, Londra metrosu (Tube), Elizabeth hattı, Overground ve DLR istasyonları, vapur ve Thames iskeleleri içerir. Telefon dostu şehir haritası.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Instrument+Sans:wght@500;600;700&family=Literata:ital,opsz,wght@1,7..72,500&display=swap" rel="stylesheet">
@@ -59,8 +59,8 @@ h1{font:700 28px/1.1 var(--serif);letter-spacing:-.02em;margin:0}
 #citym{position:absolute;left:12px;top:62px;z-index:5;min-width:240px;padding:8px;border-radius:20px;color:var(--ink);box-shadow:inset 0 0 0 .5px var(--rim),var(--lift);transform-origin:left top;transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.2)}
 #citym.glass{background:linear-gradient(var(--chip),var(--chip)),var(--chip)}
 #citym[hidden]{display:block;opacity:0;transform:scale(.94);pointer-events:none;visibility:hidden}
-#citym a,#citym span{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;border-radius:14px;font-size:17px;font-weight:600;color:var(--ink);text-decoration:none}
-#citym a:hover{background:var(--soft)}
+#citym button,#citym span{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;border-radius:14px;font-size:17px;font-weight:600;color:var(--ink);text-decoration:none}
+#citym button:hover,#citym button:focus-visible{background:var(--soft);outline:none}
 #citym small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
 #citym .ck{margin-left:auto;width:18px;height:18px;color:var(--accent)}
 .sub{color:var(--mute);font-size:14px;margin:3px 0 12px}
@@ -337,7 +337,9 @@ const fold = s => String(s).toLocaleLowerCase('tr').normalize('NFD').replace(/[�
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobile = () => innerWidth < 860;
 const UNIT = 0.5, TILE_MIN = .07, MAX_TILES = 48;
-let FIT = [-10000, -8800, 13400, 8800], CITY = {ad: 'İstanbul', cities: []};   // data/city.json fills these
+const FIT_ = [-10000, -8800, 13400, 8800];
+let FIT = FIT_, CITY = {ad: 'İstanbul', cities: []};   // data/city.json fills these
+let D = '', GEN = 0;   // D: the shown city's folder ('' = İstanbul, 'lon/' = Londra); GEN counts city switches
 const ROAD = {a:[36,2.2,'major'], p:[28,2,'major'], s:[22,1.7,'mid'], t:[18,1.4,'mid'], r:[14,.9,'road'], z:[12,1.1,'road'], v:[8,.7,'road'], f:[4,.8,'foot'], x:[4,.8,'foot']};
 const ROAD_MIN = {a:0, p:0, s:.02, t:.035, r:.07, z:.1, v:.3, f:.35, x:.35};
 let BOLGE = ['Fatih', 'Beyoğlu', 'Beşiktaş', 'Şişli', 'Sarıyer', 'Eyüpsultan', 'Zeytinburnu', 'Üsküdar', 'Beykoz', 'Kadıköy', 'Adalar'];
@@ -422,7 +424,17 @@ async function getJSON(url, label) {
   for (const p of parts) { b.set(p, o); o += p.length; }
   return JSON.parse(new TextDecoder().decode(b));
 }
-const undelta = a => { const o = new Float32Array(a.length); let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i] = x; o[i + 1] = y; } return o; };
+// detail tiles keep their numbers as text, 5 bits a character (tools/merge_packs.py pack_nums): one artifact
+// holds both cities and at most 256 MiB, and this takes about half the room of JSON number lists
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', B64I = new Uint8Array(128);
+for (let i = 0; i < 64; i++) B64I[B64.charCodeAt(i)] = i;
+const NUMS = [];
+function unpackNums(s) {
+  NUMS.length = 0; let v = 0, sh = 0;
+  for (let i = 0; i < s.length; i++) { const c = B64I[s.charCodeAt(i)]; v += (c & 31) * 2 ** sh; if (c & 32) sh += 5; else { NUMS.push(v % 2 ? -(v + 1) / 2 : v / 2); v = 0; sh = 0; } }
+  return NUMS;
+}
+const undelta = a => { if (typeof a === 'string') a = unpackNums(a); const o = new Float32Array(a.length); let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o[i] = x; o[i + 1] = y; } return o; };
 const bbox = a => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < a.length; i += 2) { const x = a[i], y = a[i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; };
 const ck = (ix, iy) => (ix + 500) * 1000 + iy + 500;
 
@@ -450,7 +462,7 @@ const packs = new Map();
 function getPack(name) {
   let p = packs.get(name);
   if (p) packs.delete(name);
-  else { p = getJSON('data/' + name + '.json'); p.catch(() => packs.delete(name)); }
+  else { p = getJSON(D + 'data/' + name + '.json'); p.catch(() => packs.delete(name)); }
   packs.set(name, p);
   if (packs.size > 6) packs.delete(packs.keys().next().value);
   return p;
@@ -461,7 +473,7 @@ let satFrame = 0;
 function wantSat(k) {
   let t = satTiles.get(k); if (t) { t.used = satFrame; return t; }
   t = {st: 'loading', used: satFrame}; satTiles.set(k, t);
-  fetch('data/' + k + '.jpg').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => createImageBitmap(b))
+  fetch(D + 'data/' + k + '.jpg').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => createImageBitmap(b))
     .then(bmp => { t.bmp = bmp; t.st = 'ok'; req(); }).catch(() => { t.st = 'err'; });
   return t;
 }
@@ -1019,7 +1031,12 @@ function renderWx() {
 $('#wx').addEventListener('click', e => { e.stopPropagation(); const p = $('#wxp'); p.hidden = !p.hidden; $('#wx').setAttribute('aria-expanded', !p.hidden); });
 document.addEventListener('pointerdown', e => { const p = $('#wxp'); if (!p.hidden && !p.contains(e.target) && !$('#wx').contains(e.target)) { p.hidden = true; $('#wx').setAttribute('aria-expanded', 'false'); } }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#wxp').hidden) { $('#wxp').hidden = true; $('#wx').setAttribute('aria-expanded', 'false'); $('#wx').focus(); } });
-getJSON('data/weather.json').then(d => { WX = d; renderWx(); setInterval(renderWx, 5 * 60 * 1000); }).catch(() => {});
+let wxTimer = 0;
+function loadWx() {
+  const g = GEN; WX = null; renderWx();
+  getJSON(D + 'data/weather.json').then(d => { if (g === GEN) { WX = d; renderWx(); } }).catch(() => {});
+  wxTimer ||= setInterval(renderWx, 5 * 60 * 1000);
+}
 
 const tmenu = $('#tmenu'), zline = $('#zline');
 function setShow(k, on, save = true) {
@@ -1181,7 +1198,8 @@ function stopCard(t) {
   ${t.lines.length ? `<h3>Hatlar</h3>` + t.lines.map(lineRow).join('') : ''}
   ${ps.length ? `<h3>Yürüme mesafesindeki yerler</h3>` + ps.map(([q, d]) => `<button class="row" data-poi="${esc(q.id)}">${dot(q.cat)}<span class="t">${esc(q.ad)}</span><span class="meta">${fmtM(d)}</span></button>`).join('') : ''}</div>`;
 }
-let TUR = {metro: 'Metro', tramvay: 'Tramvay', 'füniküler': 'Füniküler', 'banliyö': 'Marmaray ve banliyö'};
+const TUR_ = {metro: 'Metro', tramvay: 'Tramvay', 'füniküler': 'Füniküler', 'banliyö': 'Marmaray ve banliyö'};
+let TUR = TUR_;
 const lineRow = l => `<button class="row" data-line="${esc(l.ref)}">${badge(l)}<span class="t">${esc(l.ad)}<small>${esc(TUR[l.tur])} · ${l.stops.length} istasyon haritada</small></span></button>`;
 function lineList() {
   let h = `<p class="meta">Raylı sistem hatları. Bir hatta dokunun; haritada öne çıksın, istasyonları sırayla görünsün. Yer altından geçen kısımlar kesikli çizilir; renkler resmî renklere yakındır.</p>`;
@@ -1211,10 +1229,10 @@ function routeCard(r) {
 }
 function loadStreets() {
   if (streetData || streetLoading) return;
-  streetLoading = true;
-  getJSON('data/streets.json').then(d => { streetData = d.map(([n, x0, y0, x1, y1]) => ({n, bb: [x0, y0, x1, y1], key: fold(n)})); })
-    .catch(() => { streetLoading = false; })
-    .finally(() => { if (S.q && !S.sel && !S.stop) render(); });
+  streetLoading = true; const g = GEN;
+  getJSON(D + 'data/streets.json').then(d => { if (g !== GEN) return; streetData = d.map(([n, x0, y0, x1, y1]) => ({n, bb: [x0, y0, x1, y1], key: fold(n)})); })
+    .catch(() => { if (g === GEN) streetLoading = false; })
+    .finally(() => { if (g === GEN && S.q && !S.sel && !S.stop) render(); });
 }
 const bicon = c => `<span class="ico" style="background:${esc(BIZ[c].renk)}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${BIZ[c].g}"/></svg></span>`;
 function bizCard({t, i}) {
@@ -1364,9 +1382,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#cmenu').hidden
 function applyCity(c) {
   if (!c) return;
   CITY = c;
-  if (c.fit) FIT = c.fit;
-  if (c.satsea) SATSEA = c.satsea;
-  if (c.tur) TUR = c.tur;
+  FIT = c.fit || FIT_; SATSEA = c.satsea || SATSEA_; TUR = c.tur || TUR_;
   $('#cityn').textContent = c.ad;
   if (c.sub) $('.sub').textContent = c.sub;
   if (c.transit) {
@@ -1377,13 +1393,79 @@ function applyCity(c) {
   const others = (c.cities || []);
   $('#citym').innerHTML = others.map(o => o.id === c.id
     ? `<span aria-current="true">${esc(o.ad)}<small>${esc(o.sub || '')}</small><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`
-    : /^https:\/\//.test(o.url || '') ? `<a role="menuitem" href="${esc(o.url)}" target="_top">${esc(o.ad)}<small>${esc(o.sub || '')}</small></a>` : '').join('');
+    : o.base != null ? `<button type="button" role="menuitem" data-city="${esc(o.id)}">${esc(o.ad)}<small>${esc(o.sub || '')}</small></button>` : '').join('');
   $('#city').disabled = others.length < 2;
+  $('#cv').setAttribute('aria-label', `${c.ad} haritası: sürükleyerek gezin, tekerlek ya da iki parmakla yakınlaştırın`);
+  $('#zfit').setAttribute('aria-label', `Şehir merkezi ya da bütün ${c.ad}`); $('#zfit').title = `Şehir merkezi / bütün ${c.ad}`;
+  $('#wxp').setAttribute('aria-label', `${c.ad} hava durumu`);
 }
 const openCity = on => { $('#citym').hidden = !on; $('#city').setAttribute('aria-expanded', on); };
 $('#city').addEventListener('click', e => { e.stopPropagation(); openCity($('#citym').hidden); });
+$('#citym').addEventListener('click', e => { const b = e.target.closest('[data-city]'); if (!b) return; openCity(false); switchCity(b.dataset.city); });
 document.addEventListener('pointerdown', e => { if (!$('#citym').hidden && !$('#citym').contains(e.target) && !$('#city').contains(e.target)) openCity(false); }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#citym').hidden) { openCity(false); $('#city').focus(); } });
+
+// a city's files: data/ for İstanbul, lon/data/ for Londra (each city's data/city.json lists every city with its folder)
+async function fetchCity(base, label) {
+  const c = await getJSON(base + 'data/city.json');
+  const [ov, p, ln, ph, bz, st] = await Promise.all([getJSON(base + 'data/overview.json', label), getJSON(base + 'data/places.json'), getJSON(base + 'data/lines.json'),
+    getJSON(base + 'data/photos.json').catch(() => ({})), getJSON(base + 'data/biz.json').catch(() => ({})), getJSON(base + 'data/sat.json').catch(() => ({}))]);
+  return {base, c, ov, p, ln, ph, bz, st};
+}
+// forget everything of the city shown so far; loads still on the way land in objects no one reads any more
+function resetCity() {
+  cancelAnimationFrame(anim?.raf); anim = null;
+  tiles.clear(); queue = []; packs.clear(); bizTiles.clear(); named.clear(); hits = [];
+  for (const t of satTiles.values()) if (t.bmp) t.bmp.close();
+  satTiles.clear(); low = null; lowBase = null; streetData = null; streetLoading = false;
+  for (const k in lineBy) delete lineBy[k];
+  for (const k in L) delete L[k];
+  Object.assign(S, {sel: null, route: null, street: null, stop: null, line: null, q: '', bizCat: null, bizSel: null, focus: false, feat: null}); S.cats.clear();
+  $('#q').value = ''; $('#wxp').hidden = true;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+}
+function useCity(d) {
+  GEN++; D = d.base;
+  applyCity(d.c);
+  OV = d.ov; P = d.p; LN = d.ln; PH = d.ph;
+  BIZP = Array.isArray(d.bz) ? {} : d.bz;
+  for (const k in SAT) SAT[k] = new Set(d.st[k] || []);
+  indexOverview(); indexPlaces(); indexLines();
+  { // place groups: the city's own order first, then every other district that has places
+    const n = {}; for (const p of P.poi) n[p.bolge] = (n[p.bolge] || 0) + 1 + p.o;
+    BOLGE = [...new Set([...(CITY.bolge || []), ...Object.keys(n).sort((a, b) => n[b] - n[a])])].filter(b => n[b]); }
+  loadWx();
+  try { localStorage.setItem('istanbul-harita:sehir', CITY.id); } catch (e) {}
+}
+// show a city: the whole area first, then down to its centre (or to the place in the link)
+function startView(start) {
+  const target = fitView(FIT, 8, false);
+  if (reduce) Object.assign(V, target);
+  else Object.assign(V, fitView(OV.sb, 8, false));
+  clampView(); draw();
+  $('#load').classList.add('hide');
+  if (start) setTimeout(() => selectPoi(start), reduce ? 0 : 300);
+  else if (!reduce) setTimeout(() => fly(target, 3200), 700);
+}
+let switching = false;
+async function switchCity(id) {
+  const o = (CITY.cities || []).find(x => x.id === id);
+  if (!o || o.base == null || o.id === CITY.id || switching) return;
+  switching = true;
+  const ld = $('#load');
+  ld.querySelector('b').textContent = o.ad; ld.querySelector('.ls').textContent = o.sub || '';
+  $('#lb').style.width = '4%'; $('#lt').textContent = 'Harita yükleniyor…'; ld.classList.remove('hide');
+  try {
+    const d = await fetchCity(o.base, 'Harita yükleniyor…');
+    resetCity(); useCity(d);
+    if (mobile()) setSheet('peek');
+    chips(); render(); startView(null);
+  } catch (err) {
+    console.error(err);
+    $('#lt').textContent = 'Harita yüklenemedi. Tekrar deneyin.';
+    setTimeout(() => ld.classList.add('hide'), 1600);
+  } finally { switching = false; }
+}
 
 /* ---------- start ---------- */
 new ResizeObserver(() => { resize(); if (mobile()) setSheet(sheet); }).observe(box);
@@ -1392,19 +1474,20 @@ readPalette();
 (async () => {
   try {
     const fontReady = document.fonts ? Promise.race([Promise.all([document.fonts.load(`500 12px Inter`), document.fonts.load(`600 12px Inter`), document.fonts.load(`500 12px 'Instrument Sans'`), document.fonts.load(`600 13px 'Instrument Sans'`), document.fonts.load(`700 14px 'Instrument Sans'`), document.fonts.load(`italic 500 16px Literata`)]), new Promise(r => setTimeout(r, 2500))]) : null;
-    applyCity(await getJSON('data/city.json').catch(() => null));
-    [OV, P, LN, PH] = await Promise.all([getJSON('data/overview.json', 'Harita yükleniyor…'), getJSON('data/places.json'), getJSON('data/lines.json'), getJSON('data/photos.json').catch(() => ({}))]);
-    const [bz, st] = await Promise.all([getJSON('data/biz.json').catch(() => ({})), getJSON('data/sat.json').catch(() => ({}))]);
-    BIZP = Array.isArray(bz) ? {} : bz;
-    for (const k in SAT) SAT[k] = new Set(st[k] || []);
+    // the city shown last time, unless the link names a place of the first city
+    let base = '';
+    try {
+      const want = localStorage.getItem('istanbul-harita:sehir'), first = await getJSON('data/city.json');
+      const o = (first.cities || []).find(x => x.id === want && x.base != null);
+      if (o && o.id !== first.id && !location.hash.slice(1)) {
+        base = o.base; const ld = $('#load'); ld.querySelector('b').textContent = o.ad; ld.querySelector('.ls').textContent = o.sub || '';
+      }
+    } catch (e) {}
+    const d = await fetchCity(base, 'Harita yükleniyor…');
     $('#lt').textContent = 'Harita hazırlanıyor…'; $('#lb').style.width = '100%';
     await new Promise(r => setTimeout(r, 0));
-    indexOverview(); indexPlaces(); indexLines(); await fontReady;
-    { // place groups: the city's own order first, then every other district that has places
-      const n = {}; for (const p of P.poi) n[p.bolge] = (n[p.bolge] || 0) + 1 + p.o;
-      BOLGE = [...new Set([...(CITY.bolge || BOLGE), ...Object.keys(n).sort((a, b) => n[b] - n[a])])].filter(b => n[b]); }
+    useCity(d); await fontReady;
     resize(); setSheet('peek'); chips(); render();
-    const target = fitView(FIT, 8, false);
     let sat = true; try { sat = localStorage.getItem('istanbul-harita:uydu') !== '0'; } catch (e) {}
     setSat(sat);
     try {
@@ -1412,13 +1495,7 @@ readPalette();
       if (v) { for (const t of TYPES) if (typeof v[t] === 'boolean') setShow(t, v[t], false); }
       else if (localStorage.getItem('istanbul-harita:hatlar') === '0') for (const t of TYPES) if (t !== 'deniz') setShow(t, false, false);
     } catch (e) {}
-    const id = decodeURIComponent(location.hash.slice(1)), start = P.poiById[id];
-    if (reduce) Object.assign(V, target);
-    else Object.assign(V, fitView(OV.sb, 8, false));   // the whole province first, then down to the centre
-    clampView(); draw();
-    $('#load').classList.add('hide');
-    if (start) setTimeout(() => selectPoi(start), reduce ? 0 : 300);
-    else if (!reduce) setTimeout(() => fly(target, 3200), 700);
+    startView(P.poiById[decodeURIComponent(location.hash.slice(1))]);
   } catch (err) {
     $('#lt').textContent = 'Harita yüklenemedi. Sayfayı yenileyip tekrar deneyin.';
     console.error(err);
