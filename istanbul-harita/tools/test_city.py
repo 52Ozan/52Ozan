@@ -46,3 +46,13 @@ def test_pack_tiles_merges_light_blocks_and_splits_heavy_ones():
     for k, p in packs.items():
         groups.setdefault(p, []).append(sizes[k])
     assert all(sum(v) <= 1000 or len(v) == 1 for v in groups.values())
+
+def test_weather_compact_rounds_and_keeps_hours():
+    from weather import compact
+    d = {"hourly": {"time": ["2026-12-14T00:00", "2026-12-14T01:00"], "temperature_2m": [7.24, 6.6],
+                    "apparent_temperature": [4.1, None], "weather_code": [3, 61], "precipitation_probability": [10, 80],
+                    "wind_speed_10m": [12.4, 15.6], "is_day": [0, 0]},
+         "daily": {"time": ["2026-12-14"], "temperature_2m_max": [8.6], "temperature_2m_min": [3.2], "weather_code": [61]}}
+    w = compact(d, "2026-12-14T10:00+00:00")
+    assert w["t"] == [7, 7] and w["f"] == [4, None] and w["start"] == "2026-12-14T00:00"
+    assert w["days"] == [{"g": "2026-12-14", "hi": 9, "lo": 3, "c": 61}]

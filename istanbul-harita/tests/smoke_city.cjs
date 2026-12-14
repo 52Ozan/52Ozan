@@ -20,11 +20,17 @@ async function run(name, ctxOpts, theme) {
   assert(tileReq.length === 0, `${name}: no detail tiles at city view (${tileReq.length})`);
   await page.waitForTimeout(800);
   assert(satReq.length > 0, `${name}: satellite tiles requested on load (${satReq.length})`);
+  await page.waitForSelector('#wx:not([hidden])', {timeout: 10000}).catch(() => {});
+  assert(/\d°/.test(await page.textContent('#wx')), `${name}: weather badge shows a temperature`);
+  await page.click('#wx'); await page.waitForTimeout(300);
+  assert(await page.isVisible('#wxp .wxh'), `${name}: weather card opens with hours`);
+  await page.click('#wx'); await page.waitForTimeout(250);
   await page.screenshot({ path: `${out}/${name}-1-start.png` });
   await page.waitForTimeout(1000);
   assert((await page.getAttribute('#mode [data-m=sat]', 'aria-pressed')) === 'true', `${name}: opens in satellite view`);
   await page.screenshot({ path: `${out}/${name}-1b-sat.png` });
-  await page.click('#mode [data-m=map]'); await page.waitForTimeout(300);
+  if (await page.isVisible('#mode')) await page.click('#mode [data-m=map]'); else await page.click('#zsat');
+  await page.waitForTimeout(300);
   assert((await page.getAttribute('#mode [data-m=map]', 'aria-pressed')) === 'true', `${name}: switch to map view`);
   await page.fill('#q', 'kuzguncuk');
   assert((await firstRow(page)).startsWith('Kuzguncuk'), `${name}: search kuzguncuk`);
