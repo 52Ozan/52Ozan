@@ -20,14 +20,14 @@ set();m.addEventListener?.('change',set);new MutationObserver(set).observe(r,{at
 --accent:#1d4fa5;--accent-ink:#fff;--accent-soft:rgba(29,79,165,.09);--turq:#11857a;
 --shadow:0 1px 2px rgba(21,34,56,.08),0 6px 24px rgba(21,34,56,.12);--lift:0 1px 2px rgba(21,34,56,.1),0 12px 40px rgba(21,34,56,.16);
 --serif:Literata,Georgia,'Times New Roman',serif;--sans:'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
---sea:#a9d6f5;--land:#f3f1ec;--build:#e3e0da;--side:#d2cec6;--roof:#ebe9e5;--edge:#d6d2ca;--sacred:#efe2c8;--sroof:#f5ead6;--green:#c8e6b4;--cem:#d4e2ca;--plaza:#ebe9e4;
+--sea:#a3d1f2;--shallow:#c9e7fa;--deep:#93c3e8;--land:#f3f1ec;--build:#e3e0da;--side:#d2cec6;--roof:#ebe9e5;--edge:#d6d2ca;--sacred:#efe2c8;--sroof:#f5ead6;--green:#c8e6b4;--cem:#d4e2ca;--plaza:#ebe9e4;
 --road:#ffffff;--case:#d8d4cc;--major:#fbd57a;--majcase:#e3b24f;--mid:#ffffff;--foot:#b8b2a7;
 --tram:#d3263a;--train:#9a9fa6;--wall:#a87b4f;--ferry:#3d8fd6;--label:#2f3a4f;--halo:rgba(255,255,255,.95);--water:#2f6fae;--area:#5c6780;--out:#e6e4df}
 :root.dk{color-scheme:dark;
 --bg:#0f1828;--paper:#121c2e;--glass:rgba(18,28,46,.93);--ink:#edf1f8;--mute:#a0abc0;--faint:#77839a;--line:rgba(237,241,248,.1);--soft:rgba(237,241,248,.06);--soft2:rgba(237,241,248,.1);
 --accent:#8fb2ff;--accent-ink:#0f1828;--accent-soft:rgba(143,178,255,.13);--turq:#4cc7b7;
 --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px rgba(0,0,0,.45);--lift:0 1px 2px rgba(0,0,0,.35),0 14px 44px rgba(0,0,0,.55);
---sea:#1b3a55;--land:#242427;--build:#323236;--side:#2a2a2d;--roof:#3a3a3f;--edge:#444449;--sacred:#4a3f2e;--sroof:#584b37;--green:#22382a;--cem:#28352b;--plaza:#2c2c30;
+--sea:#183650;--shallow:#21496a;--deep:#132d44;--land:#242427;--build:#323236;--side:#2a2a2d;--roof:#3a3a3f;--edge:#444449;--sacred:#4a3f2e;--sroof:#584b37;--green:#22382a;--cem:#28352b;--plaza:#2c2c30;
 --road:#4a4a50;--case:#1b1b1d;--major:#8c6b2b;--majcase:#3b2c12;--mid:#4a4a50;--foot:#5e5e64;
 --tram:#ff5d6c;--train:#7d828a;--wall:#c08a55;--ferry:#5aa8e6;--label:#e6eaf2;--halo:rgba(15,24,40,.9);--water:#86b9e6;--area:#a0abc0;--out:#151517}
 *{box-sizing:border-box;min-width:0}
@@ -436,6 +436,18 @@ function drawSat(vb, s) {
 function indexOverview() {
   OV.sb = OV.bounds.slice();
   for (const k of ['land', 'water', 'green', 'cem', 'plaza']) { L[k] = new Layer(4000); for (const g of OV[k] || []) L[k].poly(g); }
+  // the coastline in short pieces, so the shallow-water bands are drawn only where they are on screen
+  L.coast = new Layer(4000);
+  for (const g of OV.land || []) for (const ring of g) {
+    const a = undelta(ring); let st = 0, x0 = a[0], y0 = a[1], x1 = x0, y1 = y0;
+    for (let i = 2; i <= a.length; i += 2) {
+      if (i < a.length) { const x = a[i], y = a[i + 1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      if (i === a.length || x1 - x0 > 3000 || y1 - y0 > 3000) {
+        const end = Math.min(i + 2, a.length); if (end - st >= 4) L.coast.line(a.subarray(st, end));
+        st = i; if (i < a.length) { x0 = x1 = a[i]; y0 = y1 = a[i + 1]; }
+      }
+    }
+  }
   for (const k of ['wall', 'tram', 'train', 'ferry']) { L[k] = new Layer(4000); for (const g of OV[k] || []) L[k].line(undelta(g)); }
   L.area = new Path2D();
   for (const r of OV.area) { const a = undelta(r); L.area.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) L.area.lineTo(a[i], a[i + 1]); L.area.closePath(); }
@@ -549,7 +561,7 @@ function resize() {
 }
 function readPalette() {
   const cs = getComputedStyle(document.documentElement);
-  for (const k of ['sea','land','build','edge','sacred','green','cem','plaza','road','case','major','majcase','mid','foot','tram','train','wall','ferry','label','halo','water','area','accent','bg','out','side','roof','sroof']) pal[k] = cs.getPropertyValue('--' + k).trim();
+  for (const k of ['sea','shallow','deep','land','build','edge','sacred','green','cem','plaza','road','case','major','majcase','mid','foot','tram','train','wall','ferry','label','halo','water','area','accent','bg','out','side','roof','sroof']) pal[k] = cs.getPropertyValue('--' + k).trim();
   if (S.sat) Object.assign(pal, {label: '#ffffff', halo: 'rgba(0,0,0,.7)', area: '#f2f2f2', water: '#d6ebff', road: '#ffffff', mid: '#ffffff'});
 }
 const req = () => { if (!dirty) { dirty = true; requestAnimationFrame(() => draw()); } };
@@ -557,7 +569,7 @@ const req = () => { if (!dirty) { dirty = true; requestAnimationFrame(() => draw
 /* ---------- drawing ---------- */
 let ctx = cv.getContext('2d'), low = null, lowBase = null;
 function lowPic() {
-  const key = [pal.land, pal.green, pal.sea, S.show.deniz].join();
+  const key = [pal.land, pal.green, pal.sea, pal.deep, S.show.deniz].join();
   if (low && low.key === key) return low;
   if (!lowBase) return null;
   const b = OV.sb, w = 3072, k = w / (b[2] - b[0]), c = document.createElement('canvas');
@@ -565,7 +577,7 @@ function lowPic() {
   const main = ctx; ctx = c.getContext('2d');
   try {
     ctx.setTransform(k, 0, 0, k, -b[0] * k, -b[1] * k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.fillStyle = pal.sea; ctx.fill(L.area); ctx.clip(L.area);
+    ctx.fillStyle = pal.deep; ctx.fill(L.area); ctx.clip(L.area);
     lowBase(b, k, [], false);
   } finally { ctx = main; }
   return low = {key, cv: c, b: [b[0], b[1], b[0] + c.width / k, b[1] + c.height / k]};
@@ -583,7 +595,7 @@ function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = pal.out; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(k, 0, 0, k * V.k, dpr * (W / 2 - V.cx * s), dpr * (H / 2 - V.cy * s * V.k));
-  ctx.save(); ctx.fillStyle = S.sat ? SATSEA : pal.sea; ctx.fill(L.area); ctx.clip(L.area);
+  ctx.save(); ctx.fillStyle = S.sat ? SATSEA : pal.deep; ctx.fill(L.area); ctx.clip(L.area);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const fill = (lay, c) => { if (!lay) return; ctx.fillStyle = c; lay.each(vb, p => ctx.fill(p, 'evenodd')); };
   const stroke = (lay, c, w) => { if (!lay) return; ctx.strokeStyle = c; ctx.lineWidth = w / s; lay.each(vb, p => ctx.stroke(p)); };
@@ -591,6 +603,13 @@ function draw() {
     const fill = (lay, c) => { if (!lay) return; ctx.fillStyle = c; lay.each(vb, p => ctx.fill(p, 'evenodd')); };
     const stroke = (lay, c, w) => { if (!lay) return; ctx.strokeStyle = c; ctx.lineWidth = w / s; lay.each(vb, p => ctx.stroke(p)); };
     if (S.sat) drawSat(vb, s); else {
+    // depth: open water a shade deeper, then softer bands toward the coast, sized on the ground
+    // (about 1.2 km and 180 m out), so the sea lightens into the shallows like on a chart
+    ctx.save(); ctx.lineJoin = 'round';
+    for (const [m, c, a] of [[2400, pal.sea, 1], [360, pal.shallow, .5]]) {
+      ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.lineWidth = Math.max(m, 2.5 / s); L.coast.each(vb, p => ctx.stroke(p));
+    }
+    ctx.restore();
     fill(L.land, pal.land);
     for (const [key, col] of [['green', pal.green], ['cem', pal.cem], ['plaza', pal.plaza]]) { fill(L[key], col); for (const t of ready) fill(t.L[key], col); }
     fill(L.water, pal.sea); for (const t of ready) fill(t.L.water, pal.sea);
