@@ -221,6 +221,23 @@ h3 .meta{font-weight:400;font-size:14px}
 #wx svg{width:26px;height:26px}
 #wxp{position:absolute;left:404px;top:64px;z-index:3;width:300px;padding:16px;border-radius:26px;color:var(--ink);transform-origin:left top;transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.2)}
 #wxp[hidden]{display:block;opacity:0;transform:scale(.94);pointer-events:none;visibility:hidden}
+/* a city's history notes: a round button after the weather, a small scrolling card under it */
+#hist{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+#hist[hidden]{display:none}
+#hist svg{width:23px;height:23px}
+#hist[aria-expanded=true]{background:var(--accent);color:#fff}
+#histp{position:absolute;left:404px;top:64px;z-index:3;width:350px;max-height:min(560px,calc(100% - 88px));overflow:auto;overscroll-behavior:contain;padding:16px 16px 10px;border-radius:26px;color:var(--ink);transform-origin:left top;transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.2)}
+#histp[hidden]{display:block;opacity:0;transform:scale(.94);pointer-events:none;visibility:hidden}
+#histp.glass{background:linear-gradient(var(--chip),var(--chip)),var(--chip)}
+.hh{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:.02em}
+.hh b{display:block;font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.01em;margin-top:1px}
+.hi{display:grid;grid-template-columns:4.9em minmax(0,1fr);gap:10px;padding:11px 0;border-top:.5px solid var(--line)}
+.hh+.hi{margin-top:10px}
+.hy{font-size:13px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.35;padding-top:1px}
+.hi b{display:block;font-size:15px;font-weight:650;line-height:1.3}
+.hi p{margin:3px 0 0;font-size:14px;line-height:1.42;color:var(--mute)}
+.hgo{margin-top:6px;padding:0;font-size:13px;font-weight:600;color:var(--accent)}
+.hgo:hover{text-decoration:underline}
 .wxn{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .wxn b{font-size:44px;font-weight:300;line-height:1;letter-spacing:-.02em}
 .wxn svg{width:46px;height:46px}
@@ -271,12 +288,13 @@ h3 .meta{font-weight:400;font-size:14px}
   #chips .chip.on{display:none}
   #zoom #zin,#zoom #zout{display:none}
   #wxp{left:12px;top:calc(62px + env(safe-area-inset-top));width:min(300px,calc(100% - 24px))}
+  #histp{left:12px;top:calc(62px + env(safe-area-inset-top));width:calc(100% - 24px);max-height:calc(100% - 96px - var(--sheet,150px) - env(safe-area-inset-top))}
   #tl{top:calc(64px + env(safe-area-inset-top))}
   #scale{left:16px;bottom:calc(var(--sheet,150px) + 24px)}
   #attr{display:none}
-  .sheetfull #zoom,.sheetfull #scale,.sheetfull #wxp{display:none}
+  .sheetfull #zoom,.sheetfull #scale,.sheetfull #wxp,.sheetfull #histp{display:none}
 }
-@media (prefers-reduced-motion:reduce){#panel,#wxp,#tmenu{transition:none}}
+@media (prefers-reduced-motion:reduce){#panel,#wxp,#histp,#tmenu{transition:none}}
 </style>
 </head>
 <body>
@@ -302,7 +320,7 @@ h3 .meta{font-weight:400;font-size:14px}
   </aside>
   <main id="mapbox">
     <canvas id="cv" tabindex="0" aria-label="İstanbul haritası: sürükleyerek gezin, tekerlek ya da iki parmakla yakınlaştırın"></canvas>
-    <div id="topl"><div id="chips"></div><button id="wx" class="glass" type="button" hidden aria-expanded="false" aria-controls="wxp" aria-label="Hava durumu"></button></div>
+    <div id="topl"><div id="chips"></div><button id="wx" class="glass" type="button" hidden aria-expanded="false" aria-controls="wxp" aria-label="Hava durumu"></button><button id="hist" class="glass" type="button" hidden aria-expanded="false" aria-controls="histp" aria-label="Şehrin tarihinden notlar" title="Tarihten notlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.4C9.6 4.8 6.6 4.6 4 5.5v13.2c2.6-.9 5.6-.7 8 .9 2.4-1.6 5.4-1.8 8-.9V5.5c-2.6-.9-5.6-.7-8 .9z"/><path d="M12 6.4v13.2"/></svg></button></div>
     <div id="cmenu" class="glass" role="menu" aria-label="Kategoriler ve katmanlar" hidden></div>
     <div id="zoom" class="glass">
       <button id="zin" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -325,6 +343,7 @@ h3 .meta{font-weight:400;font-size:14px}
     <div id="mode" class="glass" role="group" aria-label="Görünüm"><button data-m="map" aria-pressed="false">Harita</button><button data-m="sat" aria-pressed="true">Uydu</button></div>
     <div id="tl" class="glass" hidden>Bölge yükleniyor…</div>
     <div id="wxp" class="glass" role="dialog" aria-label="İstanbul hava durumu" hidden></div>
+    <div id="histp" class="glass" role="dialog" aria-label="Tarihten notlar" hidden></div>
     <div id="load"><div class="lw"><b>İstanbul</b><span class="ls">39 ilçesiyle bütün İstanbul</span><i><em id="lb"></em></i><span id="lt">Harita yükleniyor…</span></div></div>
   </main>
 </div>
@@ -1162,7 +1181,7 @@ function renderWx() {
     <div class="wxm">Hissedilen ${num(WX.f[i])}° · rüzgâr ${num(WX.w[i])} km/sa · yağış olasılığı %${num(WX.p[i])}</div>
     <div class="wxh">${hrs}</div>${days}<p class="wxf">Open-Meteo tahmini, ${at} tarihinde alındı.</p>`;
 }
-$('#wx').addEventListener('click', e => { e.stopPropagation(); const p = $('#wxp'); p.hidden = !p.hidden; $('#wx').setAttribute('aria-expanded', !p.hidden); });
+$('#wx').addEventListener('click', e => { e.stopPropagation(); const p = $('#wxp'); if (p.hidden) openHist(false); p.hidden = !p.hidden; $('#wx').setAttribute('aria-expanded', !p.hidden); });
 document.addEventListener('pointerdown', e => { const p = $('#wxp'); if (!p.hidden && !p.contains(e.target) && !$('#wx').contains(e.target)) { p.hidden = true; $('#wx').setAttribute('aria-expanded', 'false'); } }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#wxp').hidden) { $('#wxp').hidden = true; $('#wx').setAttribute('aria-expanded', 'false'); $('#wx').focus(); } });
 let wxTimer = 0;
@@ -1533,6 +1552,21 @@ function applyCity(c) {
   $('#zfit').setAttribute('aria-label', `Şehir merkezi ya da bütün ${c.ad}`); $('#zfit').title = `Şehir merkezi / bütün ${c.ad}`;
   $('#wxp').setAttribute('aria-label', `${c.ad} hava durumu`);
 }
+// the city's history notes (data/city.json “tarih”): year, title, a sentence or two, and the place on the map if there is one
+const openHist = on => {
+  if (on) { $('#wxp').hidden = true; $('#wx').setAttribute('aria-expanded', 'false'); openCity(false); if ($('#cmenu') && !$('#cmenu').hidden) openCmenu(false); if (mobile() && sheet !== 'peek') setSheet('peek'); $('#histp').scrollTop = 0; }
+  $('#histp').hidden = !on; $('#hist').setAttribute('aria-expanded', on);
+};
+function renderHist() {
+  const h = CITY.tarih || [];
+  $('#hist').hidden = !h.length; $('#hist').setAttribute('aria-label', `${CITY.ad} tarihinden notlar`);
+  $('#histp').setAttribute('aria-label', `${CITY.ad} tarihinden notlar`);
+  $('#histp').innerHTML = `<div class="hh">Tarihten notlar<b>${esc(CITY.ad)}</b></div>` + h.map(x => `<div class="hi"><span class="hy">${esc(x.y)}</span><div><b>${esc(x.t)}</b><p>${esc(x.d)}</p>${x.poi && P && P.poiById[x.poi] ? `<button type="button" class="hgo" data-poi="${esc(x.poi)}">Haritada gör ›</button>` : ''}</div></div>`).join('');
+}
+$('#hist').addEventListener('click', e => { e.stopPropagation(); openHist($('#histp').hidden); });
+$('#histp').addEventListener('click', e => { const b = e.target.closest('[data-poi]'); if (!b) return; const p = P.poiById[b.dataset.poi]; openHist(false); if (p) selectPoi(p); });
+document.addEventListener('pointerdown', e => { if (!$('#histp').hidden && !$('#histp').contains(e.target) && !$('#hist').contains(e.target)) openHist(false); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#histp').hidden) { openHist(false); $('#hist').focus(); } });
 const openCity = on => { $('#citym').hidden = !on; $('#city').setAttribute('aria-expanded', on); };
 $('#city').addEventListener('click', e => { e.stopPropagation(); openCity($('#citym').hidden); });
 $('#citym').addEventListener('click', e => { const b = e.target.closest('[data-city]'); if (!b) return; openCity(false); switchCity(b.dataset.city); });
@@ -1555,7 +1589,7 @@ function resetCity() {
   for (const k in lineBy) delete lineBy[k];
   for (const k in L) delete L[k];
   Object.assign(S, {sel: null, route: null, street: null, stop: null, line: null, q: '', bizCat: null, bizSel: null, focus: false, feat: null}); S.cats.clear();
-  $('#q').value = ''; $('#wxp').hidden = true;
+  $('#q').value = ''; $('#wxp').hidden = true; openHist(false);
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
 }
 function useCity(d) {
@@ -1564,7 +1598,7 @@ function useCity(d) {
   OV = d.ov; P = d.p; LN = d.ln; PH = d.ph;
   BIZP = Array.isArray(d.bz) ? {} : d.bz;
   for (const k in SAT) SAT[k] = new Set(d.st[k] || []);
-  indexOverview(); indexPlaces(); indexLines();
+  indexOverview(); indexPlaces(); indexLines(); renderHist();
   { // place groups: the city's own order first, then every other district that has places
     const n = {}; for (const p of P.poi) n[p.bolge] = (n[p.bolge] || 0) + 1 + p.o;
     BOLGE = [...new Set([...(CITY.bolge || []), ...Object.keys(n).sort((a, b) => n[b] - n[a])])].filter(b => n[b]); }
