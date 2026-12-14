@@ -102,6 +102,7 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
 #zoom svg{width:20px;height:20px}
 #zoom button[aria-pressed=true]{color:var(--accent);background:var(--soft)}
 #zoom #zsat{display:none}
+.t3{font-weight:700;font-size:14px;letter-spacing:-.02em}
 .sat #scale{color:#fff;text-shadow:0 1px 2px #000}.sat #scale i{border-color:#fff}
 #mode{position:absolute;right:12px;top:60px;z-index:2;display:flex;gap:2px;padding:3px;border-radius:12px;box-shadow:var(--shadow)}
 #mode button{height:34px;padding:0 14px;border-radius:9px;font-weight:600;font-size:14px}
@@ -198,6 +199,7 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
       <button id="zin" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="zout" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
       <button id="zfit" aria-label="Şehir merkezini göster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="z3d" aria-label="3B görünüm" aria-pressed="false"><span class="t3">3B</span></button>
       <button id="zsat" aria-label="Uydu görünümü" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></button>
     </div>
     <div id="scale"><span></span><i></i></div>
@@ -221,7 +223,7 @@ const ROAD_MIN = {a:0, p:0, s:.02, t:.035, r:.07, z:.1, v:.3, f:.35, x:.35};
 const BOLGE = ['Fatih', 'Beyoğlu', 'Beşiktaş', 'Şişli', 'Sarıyer', 'Eyüpsultan', 'Zeytinburnu', 'Üsküdar', 'Beykoz', 'Kadıköy', 'Adalar'];
 
 let OV, P, W = 0, H = 0, dpr = 1, pal = {};
-const V = {cx: 0, cy: 0, s: .02};
+const V = {cx: 0, cy: 0, s: .02, k: 1};   // k: vertical squash = cos(tilt) for the 3D view
 const S = {sat: false, biz: true, bizCat: null, bizSel: null, focus: false, cats: new Set(), transit: true, sel: null, route: null, street: null, stop: null, line: null, tab: 'yerler', q: ''};
 let LN = null, PH = {}; const lineBy = {};
 const GLYPH = {
@@ -411,16 +413,16 @@ function clampView() {
   V.s = Math.min(4, Math.max(.006, V.s));
   V.cx = Math.min(b[2], Math.max(b[0], V.cx)); V.cy = Math.min(b[3], Math.max(b[1], V.cy));
 }
-const toScreen = (x, y) => [(x - V.cx) * V.s + W / 2, (y - V.cy) * V.s + H / 2];
-const toMap = (px, py) => [(px - W / 2) / V.s + V.cx, (py - H / 2) / V.s + V.cy];
+const toScreen = (x, y) => [(x - V.cx) * V.s + W / 2, (y - V.cy) * V.s * V.k + H / 2];
+const toMap = (px, py) => [(px - W / 2) / V.s + V.cx, (py - H / 2) / (V.s * V.k) + V.cy];
 function viewFor(x, y, s) {
   const i = insets(), vx = (i.l + W - i.r) / 2, vy = (i.t + H - i.b) / 2;
-  return {cx: x + (W / 2 - vx) / s, cy: y + (H / 2 - vy) / s, s};
+  return {cx: x + (W / 2 - vx) / s, cy: y + (H / 2 - vy) / (s * V.k), s};
 }
 function fitView(bb, pad = 40, side = true) {
   const i = insets(); if (!side) i.r = 0;
   const w = Math.max(80, W - i.l - i.r - 2 * pad), h = Math.max(80, H - i.t - i.b - 2 * pad);
-  const s = Math.min(w / Math.max(1, bb[2] - bb[0]), h / Math.max(1, bb[3] - bb[1]));
+  const s = Math.min(w / Math.max(1, bb[2] - bb[0]), h / Math.max(1, (bb[3] - bb[1]) * V.k));
   return viewFor((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, Math.min(1.2, s));
 }
 let anim = null;
@@ -443,7 +445,7 @@ function fly(to, dur) {
 function zoomAt(px, py, f) {
   const [mx, my] = toMap(px, py);
   V.s *= f; clampView();
-  V.cx = mx - (px - W / 2) / V.s; V.cy = my - (py - H / 2) / V.s; clampView(); req();
+  V.cx = mx - (px - W / 2) / V.s; V.cy = my - (py - H / 2) / (V.s * V.k); clampView(); req();
 }
 function resize() {
   const r = box.getBoundingClientRect(); dpr = Math.min(3, devicePixelRatio || 1);
@@ -468,7 +470,7 @@ function draw() {
   $('#tl').hidden = !(s >= TILE_MIN && vt.some(t => t.st === 'want' || t.st === 'loading'));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = pal.out; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.setTransform(k, 0, 0, k, dpr * (W / 2 - V.cx * s), dpr * (H / 2 - V.cy * s));
+  ctx.setTransform(k, 0, 0, k * V.k, dpr * (W / 2 - V.cx * s), dpr * (H / 2 - V.cy * s * V.k));
   ctx.save(); ctx.fillStyle = pal.sea; ctx.fill(L.area); ctx.clip(L.area);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const fill = (lay, c) => { if (!lay) return; ctx.fillStyle = c; lay.each(vb, p => ctx.fill(p, 'evenodd')); };
@@ -481,12 +483,13 @@ function draw() {
   const ba = S.sat ? Math.max(0, Math.min(.92, (s - .2) / .25)) : 1;
   if (s > .07 && ba > 0) {
     ctx.globalAlpha = ba;
-    const h = s > .45 ? Math.min(9, (s - .45) * 9 + 2) : 0;
+    const tl = (1 - V.k) / .45, hf = s > .45 ? Math.min(9, (s - .45) * 9 + 2) : 0, ht = s > .22 ? Math.min(34, (s - .22) * 48 + 4) : 0;
+    const h = hf * (1 - tl) + ht * tl;
     if (!h) for (const t of ready) { fill(t.L.build, pal.build); fill(t.L.sacred, pal.sacred); }
     else {
       const st = Math.max(1, Math.ceil(h / 1.6));
       ctx.save();
-      for (let i = 0; i < st; i++) { for (const t of ready) { fill(t.L.build, pal.side); fill(t.L.sacred, pal.side); } ctx.translate(0, -h / st / s); }
+      for (let i = 0; i < st; i++) { for (const t of ready) { fill(t.L.build, pal.side); fill(t.L.sacred, pal.side); } ctx.translate(0, -h / st / (s * V.k)); }
       for (const t of ready) { fill(t.L.build, pal.roof); fill(t.L.sacred, pal.sroof); }
       if (s > .8) for (const t of ready) { stroke(t.L.build, pal.edge, .5); stroke(t.L.sacred, pal.edge, .5); }
       ctx.restore();
@@ -542,6 +545,15 @@ function draw() {
 
   /* screen space */
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (V.k < .995) {   // haze towards the horizon in the tilted view
+    const a = Math.min(1, (1 - V.k) / .45), g = ctx.createLinearGradient(0, 0, 0, H * .42), c = isDark() ? '12,18,30' : S.sat ? '200,220,240' : '232,238,246';
+    g.addColorStop(0, `rgba(${c},${.92 * a})`); g.addColorStop(.55, `rgba(${c},${.35 * a})`); g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * .42);
+  }
+  if (S.sat) {   // soft vignette makes the photo feel deeper
+    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.hypot(W, H) * .62);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
   hits = [];
   const placed = [];
   const take = r => { for (const q of placed) if (r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]) return false; placed.push(r); return true; };
@@ -591,21 +603,22 @@ function draw() {
     lab(a.ad, x, y, f, a.s === 3 ? pal.water : pal.area, 'center', a.s === 3 ? 0 : 3);
   }
   const bizMarks = [];
-  if ((S.biz || S.bizSel) && s >= .3) {
+  if ((S.biz || S.bizSel) && s >= .42) {
     const keys = tileKeys(vb); wantBiz(keys);
     const rr = s < .6 ? 8 : 10;
     const add = (t, i) => {
       const c = t.c[i], [x, y] = toScreen(t.p[2 * i], t.p[2 * i + 1]);
       if (!inView(x, y, 10)) return;
       const sel = S.bizSel && S.bizSel.t === t && S.bizSel.i === i, r2 = sel ? 13 : rr;
-      if (!take([x - r2, y - r2, x + r2, y + r2]) && !sel) return;
+      const gap = sel ? 0 : s < .8 ? 12 : 6;   // breathing room keeps the street view calm
+      if (!take([x - r2 - gap, y - r2 - gap, x + r2 + gap, y + r2 + gap]) && !sel) return;
       const ref = {t, i}; bizMarks.push({x, y, r: r2, c, sel}); hits.push({x, y, r: r2 + 8, type: 'biz', ref});
-      if (sel || s >= .55) lab(t.n[i], x + r2 + 4, y, `${sel ? 700 : 500} ${sel ? 14 : 12}px ${FONT}`, (isDark() || S.sat) ? pal.label : BIZ[c].renk, 'left', 3, sel ? 1 : Math.min(1, (s - .55) / .2));
+      if (sel || s >= .75) lab(t.n[i], x + r2 + 4, y, `${sel ? 700 : 500} ${sel ? 14 : 12}px ${FONT}`, (isDark() || S.sat) ? pal.label : BIZ[c].renk, 'left', 3, sel ? 1 : Math.min(1, (s - .75) / .2));
     };
     if (S.bizSel) add(S.bizSel.t, S.bizSel.i);
     let count = 0;
     if (S.biz) for (const k of keys) { const t = bizTiles.get(k); if (!t || t.st !== 'ok') continue;
-      for (let i = 0; i < t.n.length && count < 450; i++) { if (S.bizCat && t.c[i] !== S.bizCat) continue; const before = bizMarks.length; add(t, i); count += bizMarks.length - before; } }
+      for (let i = 0; i < t.n.length && count < (s < .8 ? 90 : 160); i++) { if (S.bizCat && t.c[i] !== S.bizCat) continue; const before = bizMarks.length; add(t, i); count += bizMarks.length - before; } }
   }
   if (s > .16) {
     const seen = new Map(), cand = [];
@@ -622,10 +635,11 @@ function draw() {
       if (w + 12 > r.len * s) continue;
       const prev = seen.get(r.n);
       if (prev && prev.some(([px, py]) => Math.hypot(px - x, py - y) < 260)) continue;
-      const c = Math.abs(Math.cos(r.ang)), sn = Math.abs(Math.sin(r.ang)), hw = (w * c + 12 * sn) / 2 + 2, hh = (w * sn + 12 * c) / 2 + 2;
+      let ang = Math.atan2(Math.sin(r.ang) * V.k, Math.cos(r.ang));
+      const c = Math.abs(Math.cos(ang)), sn = Math.abs(Math.sin(ang)), hw = (w * c + 12 * sn) / 2 + 2, hh = (w * sn + 12 * c) / 2 + 2;
       if (!take([x - hw, y - hh, x + hw, y + hh])) continue;
       if (!prev) seen.set(r.n, [[x, y]]); else prev.push([x, y]);
-      texts.push({txt: r.n, x, y, font: `500 12px ${FONT}`, color: pal.label, align: 'center', halo: 3, ang: r.ang, alpha: Math.min(1, (s - ('apst'.includes(r.c) ? .16 : .42)) / .1)});
+      texts.push({txt: r.n, x, y, font: `500 12px ${FONT}`, color: pal.label, align: 'center', halo: 3, ang, alpha: Math.min(1, (s - ('apst'.includes(r.c) ? .16 : .42)) / .1)});
     }
   }
   for (const m of marks) {
@@ -694,10 +708,10 @@ cv.addEventListener('pointermove', e => {
   if (ptrs.size >= 2 && pinch) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
     V.s = pinch.s * d / pinch.d; clampView();
-    V.cx = pinch.m[0] - (mx - W / 2) / V.s; V.cy = pinch.m[1] - (my - H / 2) / V.s; clampView(); req();
+    V.cx = pinch.m[0] - (mx - W / 2) / V.s; V.cy = pinch.m[1] - (my - H / 2) / (V.s * V.k); clampView(); req();
   } else if (pan) {
     const dx = e.offsetX - pan[0], dy = e.offsetY - pan[1], now = performance.now();
-    V.cx -= dx / V.s; V.cy -= dy / V.s; clampView(); req();
+    V.cx -= dx / V.s; V.cy -= dy / (V.s * V.k); clampView(); req();
     const dt = Math.max(1, now - vel[2]); vel = [dx / dt, dy / dt, now];
     pan = [e.offsetX, e.offsetY];
     if (tap && Math.hypot(e.offsetX - tap.x, e.offsetY - tap.y) > 7) tap = null;
@@ -713,14 +727,14 @@ const up = e => {
   tap = null;
   let [vx, vy] = vel; if (reduce || performance.now() - vel[2] > 80 || Math.hypot(vx, vy) < .25) return;
   let last = performance.now();
-  const go = now => { const dt = now - last; last = now; V.cx -= vx * dt / V.s; V.cy -= vy * dt / V.s; clampView(); draw(); vx *= .92; vy *= .92; if (Math.hypot(vx, vy) > .02) inert = requestAnimationFrame(go); };
+  const go = now => { const dt = now - last; last = now; V.cx -= vx * dt / V.s; V.cy -= vy * dt / (V.s * V.k); clampView(); draw(); vx *= .92; vy *= .92; if (Math.hypot(vx, vy) > .02) inert = requestAnimationFrame(go); };
   inert = requestAnimationFrame(go);
 };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0022))); }, {passive: false});
 let lastTap = 0;
 cv.addEventListener('dblclick', e => { e.preventDefault(); fly({...zoomTarget(e.offsetX, e.offsetY, 2)}, 300); });
-function zoomTarget(px, py, f) { const [mx, my] = toMap(px, py), s = Math.min(4, V.s * f); return {cx: mx - (px - W / 2) / s, cy: my - (py - H / 2) / s, s}; }
+function zoomTarget(px, py, f) { const [mx, my] = toMap(px, py), s = Math.min(4, V.s * f); return {cx: mx - (px - W / 2) / s, cy: my - (py - H / 2) / (s * V.k), s}; }
 cv.addEventListener('keydown', e => {
   const d = 90 / V.s, m = {ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d]}[e.key];
   if (m) { V.cx += m[0]; V.cy += m[1]; clampView(); req(); e.preventDefault(); }
@@ -732,6 +746,16 @@ $('#zin').onclick = () => fly({...zoomTarget(...vcx(), 1.8)}, 300);
 $('#zout').onclick = () => fly({...zoomTarget(...vcx(), 1 / 1.8)}, 300);
 const setSat = on => { S.sat = on; document.documentElement.classList.toggle('sat', on); $('#zsat').setAttribute('aria-pressed', on); for (const b of document.querySelectorAll('#mode button')) b.setAttribute('aria-pressed', (b.dataset.m === 'sat') === on); $('#attr').innerHTML = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps' + (on ? ' · Uydu: Copernicus Sentinel-2' : ''); readPalette(); req(); try { localStorage.setItem('istanbul-harita:uydu', on ? '1' : '0'); } catch (e) {} };
 $('#zsat').onclick = () => setSat(!S.sat);
+let tiltRaf = 0;
+function setTilt(on) {
+  $('#z3d').setAttribute('aria-pressed', on);
+  const k0 = V.k, k1 = on ? .55 : 1, t0 = performance.now(), dur = reduce ? 0 : 750;
+  cancelAnimationFrame(tiltRaf);
+  const step = now => { const f = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - (1 - f) ** 3; V.k = k0 + (k1 - k0) * e; clampView(); draw(); if (f < 1) tiltRaf = requestAnimationFrame(step); };
+  tiltRaf = requestAnimationFrame(step);
+  if (on && V.s < .3) { const [cx, cy] = toMap(...vcx()); fly(viewFor(cx, cy, .38), 1100); }
+}
+$('#z3d').onclick = () => setTilt(V.k > .99);
 addEventListener('hashchange', () => { const p = P && P.poiById[decodeURIComponent(location.hash.slice(1))]; if (p && p !== S.sel) selectPoi(p); });
 $('#mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSat(b.dataset.m === 'sat'); });
 $('#zfit').onclick = () => fly(fitView(FIT, 8, false));

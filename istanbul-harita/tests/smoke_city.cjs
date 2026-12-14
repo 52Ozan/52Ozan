@@ -84,6 +84,10 @@ async function run(name, ctxOpts, theme) {
   for (let i = 0; i < 2; i++) { await page.click('#zin'); await page.waitForTimeout(400); }
   await tilesIdle(page);
   await page.screenshot({ path: `${out}/${name}-5-zoom.png` });
+  await page.click('#z3d'); await page.waitForTimeout(1200);
+  assert((await page.getAttribute('#z3d', 'aria-pressed')) === 'true', `${name}: 3D tilt on`);
+  await page.screenshot({ path: `${out}/${name}-6-3d.png` });
+  await page.click('#z3d'); await page.waitForTimeout(900);
   // rail lines
   await page.fill('#q', ''); await page.click('#t-hatlar');
   await page.click('[data-line=M2]'); await page.waitForTimeout(900);
