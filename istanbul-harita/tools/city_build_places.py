@@ -11,8 +11,8 @@ from collections import defaultdict
 import build_map as bm
 import city_build as cb
 import cities
-if cities.NAME == "london":
-    import london_places as cp
+if cities.NAME in ("london", "paris"):
+    cp = __import__(cities.NAME + "_places")
     class yp:   # no Historic Peninsula set outside İstanbul
         POI, AREAS = [], []
 else:

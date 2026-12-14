@@ -17,6 +17,8 @@ CITIES = {
                  "weather": (41.01, 28.97)},
     "london": {"origin": (-0.1276, 51.5072), "area": {"counties": LONDON_BOROUGHS}, "tz": "Europe/London",
                "weather": (51.507, -0.128)},
+    "paris": {"origin": (2.3488, 48.8530), "area": {"counties": ["Paris"]}, "tz": "Europe/Paris",
+              "weather": (48.857, 2.352)},
 }
 
 NAME = os.environ.get("MAP_CITY", "istanbul")

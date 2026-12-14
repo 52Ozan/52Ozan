@@ -43,27 +43,58 @@ LONDON = [
     ("Lioness", "Overground: Lioness", "banliyö", "#f0a91d", ("Camden to Watford Junction",)),
     ("Tram", "London Trams", "tramvay", "#84b817", ("London Trams",)),
 ]
+# Paris (MAP_CITY=paris): Métro by number, RER by letter (B, C, D and E partly by the name of the
+# railway line they run on), trams; colours close to Île-de-France Mobilités', not guaranteed identical
+PARIS = [
+    ("1", "Métro 1", "metro", "#ffcd00", ("Métro 1",)), ("2", "Métro 2", "metro", "#003ca6", ("Métro 2",)),
+    ("3", "Métro 3", "metro", "#837902", ("Métro 3",)), ("3bis", "Métro 3bis", "metro", "#6ec4e8", ("Métro 3bis",)),
+    ("4", "Métro 4", "metro", "#cf009e", ("Métro 4",)), ("5", "Métro 5", "metro", "#ff7e2e", ("Métro 5",)),
+    ("6", "Métro 6", "metro", "#6eca97", ("Métro 6",)), ("7", "Métro 7", "metro", "#fa9aba", ("Métro 7",)),
+    ("7bis", "Métro 7bis", "metro", "#6eca97", ("Métro 7bis",)), ("8", "Métro 8", "metro", "#e19bdf", ("Métro 8",)),
+    ("9", "Métro 9", "metro", "#b6bd00", ("Métro 9",)), ("10", "Métro 10", "metro", "#c9910d", ("Métro 10",)),
+    ("11", "Métro 11", "metro", "#704b1c", ("Métro 11", "Prolongement de la ligne 11")), ("12", "Métro 12", "metro", "#007852", ("Métro 12",)),
+    ("13", "Métro 13", "metro", "#6ec4e8", ("Métro 13",)), ("14", "Métro 14", "metro", "#62259d", ("Métro 14", "Prolongement de la ligne 14")),
+    ("A", "RER A", "banliyö", "#e3051c", ("RER A",)), ("B", "RER B", "banliyö", "#5291ce", ("RER B", "Ligne de Sceaux")),
+    ("C", "RER C", "banliyö", "#ffce00", ("RER C", "Ligne des Invalides à Versailles-Rive-Gauche", "Ligne de Quai-d'Orsay à Paris-Austerlitz",
+                                          "Ligne d'Ermont - Eaubonne à Champ-de-Mars")),
+    ("D", "RER D", "banliyö", "#00814f", ("RER D", "Ligne de Paris-Nord à Paris-Gare-de-Lyon")),
+    ("E", "RER E", "banliyö", "#c04191", ("RER E", "Ligne de Paris-Est à Pont-Cardinet (EOLE)")),
+    ("T1", "Tramvay T1", "tramvay", "#0064b0", ("Tram T1",)), ("T2", "Tramvay T2", "tramvay", "#c04191", ("Tram T2",)),
+    ("T3a", "Tramvay T3a", "tramvay", "#ff7e2e", ("Tram T3a",)), ("T3b", "Tramvay T3b", "tramvay", "#00814f", ("Tram T3b",)),
+    ("T6", "Tramvay T6", "tramvay", "#e3051c", ("Tram T6",)), ("T9", "Tramvay T9", "tramvay", "#5291ce", ("Tram T9",)),
+    ("Funi", "Montmartre füniküleri", "füniküler", "#8b6d5c", ("Funiculaire",)),
+]
 LON = cities.NAME == "london"
-if LON:
-    COLORS = {r: c for r, _, _, c, _ in LONDON}
-    NAMES = {r: n for r, n, _, _, _ in LONDON}
-    KIND = lambda r: next(k for x, _, k, _, _ in LONDON if x == r)
+PAR = cities.NAME == "paris"
+SPEC = LONDON if LON else PARIS if PAR else None
+if SPEC:
+    COLORS = {r: c for r, _, _, c, _ in SPEC}
+    NAMES = {r: n for r, n, _, _, _ in SPEC}
+    KIND = lambda r: next(k for x, _, k, _, _ in SPEC if x == r)
     KINDS = ["metro", "banliyö", "tramvay", "füniküler"]
 
 
 def refs_of(name):
     """Line refs a segment name belongs to: London by name prefix (shared track can be two lines), else line_ref."""
-    if not LON:
+    if not SPEC:
         r = line_ref(name)
         return ["M1A", "M1B"] if r == "M1" else [r] if r else []
     if not name:
         return []
+    if PAR:   # "Métro 1" is not "Métro 10", "Métro 3" is not "Métro 3bis"
+        return [r for r, _, _, _, keys in PARIS if any(re.match(re.escape(k) + r"(?![0-9A-Za-z])", name) for k in keys)]
     return [r for r, _, _, _, keys in LONDON if any(name.startswith(k) for k in keys)
             and not (r == "Circle" and name.startswith("Circle and Hammersmith") and False)]
 
 
 def station_name(n):
-    """London station names without 'Underground Station' and the like."""
+    """London station names without 'Underground Station' and the like; Paris names without
+    '(Métro 6)', '(RER)' and the 'Paris-' of the big stations, so the variants of one station meet."""
+    if PAR:
+        n = re.sub(r"\s*\([^)]*\)\s*$", "", n.replace("\u2014", "-").replace("\u2013", "-"))
+        n = re.sub(r"^Paris[- ](?=Gare|Saint-Lazare|Austerlitz|Nord|Est|Montparnasse|Bercy|Lyon)", "", n)
+        n = re.sub(r"\s+RER$", "", n)
+        return re.sub(r"\s+-\s+", " - ", n).strip()
     if not LON:
         return n
     n = re.sub(r"\s*\((?:[^)]*(?:line|Line|DLR|Elizabeth|Overground)[^)]*)\)", "", n)
@@ -78,6 +109,8 @@ def allowed(kind, ref):
     """Which lines a station of this kind can serve."""
     if LON:
         return (kind == "tram") == (ref == "Tram")
+    if PAR:
+        return (kind == "tram") == (KIND(ref) == "tramvay")
     if kind == "tram":
         return ref.startswith("T")
     if kind == "subway":
@@ -221,8 +254,11 @@ def build(wide, places_path):
     for r in rows:
         r["g"] = shapely.from_wkb(r["geometry"])
         r["ref"] = tuple(refs_of((r["names"] or {}).get("primary"))) or None
+        if PAR and not r["ref"] and r["class"] == "funicular":
+            r["ref"] = ("Funi",)
     key = lambda c: (round(c[0], 5), round(c[1], 5))
-    tube = lambda r: not LON or (r["class"] == "subway" and all(KIND(x) == "metro" for x in r["ref"] or ()))
+    tube = lambda r: not SPEC or (r["class"] == "subway" and all(KIND(x) == "metro" for x in r["ref"] or ())) or (
+        PAR and r["class"] == "tram" and all(KIND(x) == "tramvay" for x in r["ref"] or ()))
     for _ in range(8):   # unnamed pieces take the line of the named piece they touch (London: Tube tracks only)
         ends = defaultdict(set)
         for r in rows:
@@ -256,13 +292,13 @@ def build(wide, places_path):
     # stations, by kind, grouped by name
     refs = sorted(raw_geoms)
     trees = {ref: STRtree(raw_geoms[ref]) for ref in refs}
-    is_tram = (lambda ref: ref == "Tram") if LON else (lambda ref: ref.startswith("T"))
+    is_tram = (lambda ref: ref == "Tram") if LON else (lambda ref: KIND(ref) == "tramvay") if PAR else (lambda ref: ref.startswith("T"))
     tram_geoms = [g for ref in refs if is_tram(ref) for g in raw_geoms[ref]]
     tram_tree = STRtree(tram_geoms)
     all_geoms = [g for ref in refs for g in raw_geoms[ref]]
     all_tree = STRtree(all_geoms)
     known = None
-    if LON:   # names of real stations: a stop point on the track counts only under one of these names
+    if SPEC:   # names of real stations: a stop point on the track counts only under one of these names
         known = {fold(station_name(n)) for r in pq.read_table(os.path.join(wide, "rail_infra.parquet")).to_pylist()
                  if r["class"] in ("subway_station", "railway_station") and (n := (r.get("names") or {}).get("primary"))}
         pp = os.path.join(wide, "place.parquet")
@@ -279,6 +315,15 @@ def build(wide, places_path):
             cand.append(("subway", n, g))
         elif r["class"] == "railway_station":
             cand.append(("railway", n, g))
+        elif PAR and r["class"] == "stop_position":
+            # Paris: only stop points on a track say which line stops where (bus stops sit beside the tram
+            # tracks on the boulevards, and the RER A tunnel runs under Métro 1)
+            if any(tram_geoms[i].distance(g) < 3 * deg for i in tram_tree.query(g.buffer(6 * deg))):
+                cand.append(("tram", n, g, True))
+            elif fold(station_name(n)) in known and any(all_geoms[i].distance(g) < 3 * deg for i in all_tree.query(g.buffer(6 * deg))):
+                cand.append(("railway", n, g, True))
+        elif PAR:
+            continue
         elif r["class"] in ("platform", "stop_position"):
             if any(tram_geoms[i].distance(g) < 30 * deg for i in tram_tree.query(g.buffer(40 * deg))):
                 cand.append(("tram", n, g))
@@ -292,19 +337,33 @@ def build(wide, places_path):
         precise = len(c) > 3   # a stop point on the track: it says which line stops here
         n = station_name(n)
         x, y = bm.project(g.x, g.y)
+        fn = fold(n)
         for gr in groups:
-            same = ((gr["kind"] == "tram") == (kind == "tram")) if LON else gr["kind"] == kind
-            if same and gr["f"] == fold(n) and math.dist((gr["x"], gr["y"]), (x, y)) < 1200:
-                gr["pts"].append(g); gr["exact"] += [g] if precise else []; break
+            same = ((gr["kind"] == "tram") == (kind == "tram")) if SPEC else gr["kind"] == kind
+            # Paris: "Châtelet" and "Châtelet - Les Halles", "Austerlitz" and "Gare d'Austerlitz" are one station
+            near_name = gr["f"] == fn or (PAR and min(len(fn), len(gr["f"])) >= 5 and (fn in gr["f"] or gr["f"] in fn)
+                                          and math.dist((gr["x"], gr["y"]), (x, y)) < 800)
+            if same and near_name and math.dist((gr["x"], gr["y"]), (x, y)) < 1200:
+                gr["pts"].append(g); gr["exact"] += [g] if precise else []; gr["names"].append((not precise, n)); break
         else:
-            groups.append({"kind": kind, "f": fold(n), "ad": n, "x": x, "y": y, "pts": [g], "exact": [g] if precise else []})
+            groups.append({"kind": kind, "f": fn, "ad": n, "x": x, "y": y, "pts": [g], "exact": [g] if precise else [],
+                           "names": [(not precise, n)]})
+    if PAR:   # the name to show: a station's own name before a stop point's, the longer, the one with accents
+        for gr in groups:
+            gr["ad"] = max(gr["names"], key=lambda t: (t[0], len(t[1]), sum(ord(ch) > 127 for ch in t[1])))[1]
     stations = []
     for gr in groups:
         hats = set()
-        exact = LON and bool(gr["exact"])
+        exact = bool(SPEC) and bool(gr["exact"])
         for g in (gr["exact"] if exact else gr["pts"]):
+            if PAR and exact:
+                dist = {ref: min((raw_geoms[ref][i].distance(g) for i in trees[ref].query(g.buffer(9 * deg))), default=1e9) / deg
+                        for ref in refs if allowed(gr["kind"], ref)}
+                m = min(dist.values(), default=1e9)
+                hats |= {ref for ref, d in dist.items() if d < 8 and d <= m + .5}
+                continue
             for ref in refs:
-                near = 8 if exact else 60 if LON else 120
+                near = 8 if exact else 60 if SPEC else 120
                 if allowed(gr["kind"], ref) and any(raw_geoms[ref][i].distance(g) < near * deg
                                                     for i in trees[ref].query(g.buffer((near + 10) * deg))):
                     hats.add(ref)

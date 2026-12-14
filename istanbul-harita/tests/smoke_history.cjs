@@ -27,6 +27,12 @@ const [url = 'http://127.0.0.1:8766/', out = '.'] = process.argv.slice(2);
     await p.click('#hist'); await p.waitForTimeout(350);
     ok((await p.textContent('#histp .hh b')) === 'Londra' && (await p.$$('#histp .hi')).length === 13, name + ' London has its own notes');
     await p.screenshot({path: `${out}/hist-${name}-lon.png`});
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    await p.click('#city'); await p.waitForTimeout(300); await p.click('#citym [data-city="paris"]');
+    await p.waitForSelector('#load.hide', {state: 'attached', timeout: 60000}); await p.waitForTimeout(3500);
+    await p.click('#hist'); await p.waitForTimeout(350);
+    ok((await p.textContent('#histp .hh b')) === 'Paris' && (await p.$$('#histp .hi')).length === 14, name + ' Paris has its own notes');
+    await p.screenshot({path: `${out}/hist-${name}-par.png`});
     ok(errs.length === 0, name + ' no errors ' + errs.slice(0, 3).join(' | '));
     await ctx.close();
   }

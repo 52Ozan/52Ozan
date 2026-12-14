@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>İstanbul ve Londra gezi haritası</title>
-<meta name="claude:search" content="İstanbul ve Londra için tek sayfada kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası; alttaki paneldeki şehir adına dokununca açılan menüden iki şehir arasında sayfadan çıkmadan geçilir. İstanbul'un 39 ilçesi ve Büyük Londra'nın 33 ilçesi uydu görüntüsüyle görünür; yaklaştıkça sokaklar, binalar ve işletmeler yüklenir. iOS gibi yuvarlak hatlı, buzlu cam saydamlığında paneller ve sol üstte hava durumu. Önemli yerlere dokununca kısa tarih kartı açılır; kategoriler üç nokta menüsünden süzülür. Arama, yürüyüş rotaları, metro, tramvay, Marmaray, Londra metrosu (Tube), Elizabeth hattı, Overground ve DLR istasyonları, vapur ve Thames iskeleleri içerir. Telefon dostu şehir haritası.">
+<title>İstanbul, Londra ve Paris gezi haritası</title>
+<meta name="claude:search" content="İstanbul, Londra ve Paris için tek sayfada kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası; alttaki paneldeki şehir adına dokununca açılan menüden şehirler arasında sayfadan çıkmadan geçilir. İstanbul'un 39 ilçesi, Büyük Londra'nın 33 ilçesi ve Paris'in 20 bölgesi uydu görüntüsüyle görünür; yaklaştıkça sokaklar, binalar ve işletmeler yüklenir. iOS gibi yuvarlak hatlı, buzlu cam saydamlığında paneller, sol üstte hava durumu ve her şehrin tarihinden notlar. Önemli yerlere dokununca kısa tarih kartı açılır. Arama, yürüyüş rotaları, metro, tramvay, Marmaray, Londra metrosu (Tube), Elizabeth hattı, Paris Métro ve RER hatları, vapur, Thames ve Seine iskeleleri içerir. Telefon dostu şehir haritası.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Instrument+Sans:wght@500;600;700&family=Literata:ital,opsz,wght@1,7..72,500&display=swap" rel="stylesheet">
@@ -946,7 +946,7 @@ function draw() {
   if (S.transit || S.stop || S.line) for (const t of P.stops) {
     if (!S.transit && t !== S.stop && !onLine(t)) continue;
     if (t !== S.stop && !onLine(t) && !(t.kind === 'pier' ? S.show.deniz : t.lines.length ? t.lines.some(l => S.show[l.tur]) : S.show.metro || S.show.tramvay)) continue;
-    const min = t.kind === 'pier' ? .02 : t.kind === 'rail' ? .05 : .08;
+    const min = t.kind === 'pier' ? .02 : t.kind === 'rail' ? (CITY.stopMin || .05) : (CITY.stopMin || .08);   // dense networks (Paris) start closer in
     if (s < min && t !== S.stop && !onLine(t)) continue;
     const [x, y] = toScreen(t.x, t.y); if (!inView(x, y)) continue;
     marks.push({t, x, y}); hits.push({x, y, r: 16, type: 'stop', ref: t});
@@ -1017,7 +1017,7 @@ function draw() {
     const t = m.t; ctx.lineWidth = 2;
     const lc = t.lines.length ? t.lines[0].renk : null;
     if (t.kind === 'tram') { ctx.fillStyle = pal.bg; ctx.strokeStyle = lc || pal.tram; ctx.beginPath(); ctx.arc(m.x, m.y, 5.5, 0, 7); ctx.fill(); ctx.stroke(); }
-    else if (t.kind === 'rail') { const c = lc || '#c8102e', tur = t.lines.length ? t.lines[0].tur : 'metro'; ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(m.x - 8, m.y - 8, 16, 16, 4) : ctx.rect(m.x - 8, m.y - 8, 16, 16); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = ink(c); ctx.font = `700 11px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(tur === 'metro' ? 'M' : tur === 'füniküler' ? 'F' : 'B', m.x, m.y + .5); }
+    else if (t.kind === 'rail') { const c = lc || '#c8102e', tur = t.lines.length ? t.lines[0].tur : 'metro'; ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(m.x - 8, m.y - 8, 16, 16, 4) : ctx.rect(m.x - 8, m.y - 8, 16, 16); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = ink(c); ctx.font = `700 11px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText((CITY.transit && CITY.transit[tur] && CITY.transit[tur][3]) || (tur === 'metro' ? 'M' : tur === 'füniküler' ? 'F' : 'B'), m.x, m.y + .5); }
     else { ctx.fillStyle = pal.ferry; ctx.beginPath(); ctx.arc(m.x, m.y, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(m.x - 5, m.y + 1); ctx.lineTo(m.x + 5, m.y + 1); ctx.lineTo(m.x + 3, m.y + 4); ctx.lineTo(m.x - 3, m.y + 4); ctx.closePath(); ctx.moveTo(m.x - 1, m.y + 1); ctx.lineTo(m.x - 1, m.y - 5); ctx.lineTo(m.x + 3, m.y - 1); ctx.stroke(); }
     if (t === S.stop) { ctx.strokeStyle = pal.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(m.x, m.y, 14, 0, 7); ctx.stroke(); }
   }
