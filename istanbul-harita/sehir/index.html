@@ -108,6 +108,15 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
 #tl[hidden]{display:none}
 #load{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:var(--land);font-weight:600;color:var(--mute);text-align:center;padding:20px}
 #load.hide{display:none}
+.rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px -16px 6px;padding:2px 16px 8px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.gcard{flex:none;width:190px;scroll-snap-align:start;border-radius:14px;overflow:hidden;background:var(--soft);text-align:left;display:flex;flex-direction:column}
+.gcard img,.gph{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--soft)}
+.gph{opacity:.85}
+.gt{padding:8px 10px 10px;line-height:1.25;font-size:14px}.gt b{font-weight:600;display:block}.gt small{color:var(--mute);font-size:12px}
+.qgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 4px}
+.qbtn{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:8px 2px;border-radius:12px}
+.qbtn:hover{background:var(--soft)}.qbtn .ico{width:40px;height:40px}.qbtn .ico svg{width:21px;height:21px}
 @media (max-width:859px){
   #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:var(--sheet,150px);border-radius:16px 16px 0 0;box-shadow:0 -2px 20px rgba(0,0,0,.16);transition:height .25s ease;padding-bottom:env(safe-area-inset-bottom)}
   #panel.drag{transition:none}
@@ -176,7 +185,7 @@ const BOLGE = ['Fatih', 'Beyoğlu', 'Beşiktaş', 'Şişli', 'Sarıyer', 'Eyüps
 
 let OV, P, W = 0, H = 0, dpr = 1, pal = {};
 const V = {cx: 0, cy: 0, s: .02};
-const S = {cats: new Set(), transit: true, sel: null, route: null, street: null, stop: null, line: null, tab: 'yerler', q: ''};
+const S = {biz: true, bizCat: null, bizSel: null, focus: false, cats: new Set(), transit: true, sel: null, route: null, street: null, stop: null, line: null, tab: 'yerler', q: ''};
 let LN = null, PH = {}; const lineBy = {};
 const GLYPH = {
   cami: 'M12 3.5c-3.6 1.8-5.5 4.6-5.5 7.5h11c0-2.9-1.9-5.7-5.5-7.5zM5.5 12h13v7.5h-4.5v-3a2 2 0 0 0-4 0v3H5.5zM19.5 7h1.5v12.5h-1.5z',
@@ -192,6 +201,39 @@ const GLYPH = {
 };
 const GP = Object.fromEntries(Object.entries(GLYPH).map(([k, v]) => [k, new Path2D(v)]));
 const isDark = () => document.documentElement.classList.contains('dk');
+const BIZ = {
+  r: {ad: 'Restoran', cog: 'restoranlar', renk: '#f08a24', g: 'M6.5 2.5h1.2v5h1v-5h1.2v5h1v-5h1.2v6.2c0 1-.7 1.8-1.7 2V21.5H8.2V10.7c-1-.2-1.7-1-1.7-2zM15.5 2.5c1.8 0 3 2 3 5.5v4h-1.7v9.5h-2.2V2.5z', kw: ['restoran', 'lokanta', 'yemek', 'kebap', 'kebapci', 'balik', 'doner', 'pide', 'kofte']},
+  k: {ad: 'Kafe', cog: 'kafeler', renk: '#a1662f', g: 'M4 8h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zm12 1.5h1.5a2.5 2.5 0 0 1 0 5H16v-1.8h1.5a.7.7 0 0 0 0-1.4H16zM4 19.5h13V21H4z', kw: ['kafe', 'kahve', 'cafe', 'kahveci', 'pastane', 'tatli', 'firin', 'cay']},
+  b: {ad: 'Bar ve meyhane', cog: 'barlar ve meyhaneler', renk: '#9b51e0', g: 'M5 3.5h14l-6 7.5v7h3.5v2H7.5v-2H11v-7z', kw: ['bar', 'meyhane', 'pub', 'gece', 'muzik']},
+  m: {ad: 'Market', cog: 'marketler', renk: '#1b9e88', g: 'M3 9h18l-2 10.5H5zm4.5-1L11 3.5l1.2.9L9.3 8zm9 0L13 4.4l1.2-.9L17.6 8z', kw: ['market', 'bakkal', 'supermarket', 'sarkuteri', 'manav']},
+  s: {ad: 'Mağaza', cog: 'mağazalar', renk: '#e0559a', g: 'M6.5 8h11l1.2 13H5.3zM9.3 8V6.8a2.7 2.7 0 0 1 5.4 0V8h-1.6V6.8a1.1 1.1 0 0 0-2.2 0V8z', kw: ['magaza', 'alisveris', 'avm', 'giyim', 'kitapci', 'hediyelik']},
+  o: {ad: 'Otel', cog: 'oteller', renk: '#5e5ce6', g: 'M3 6h2v7h14a2 2 0 0 1 2 2v4h-2v-2H5v2H3zm4.5 2.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM11 9h6a2 2 0 0 1 2 2v1H11z', kw: ['otel', 'hotel', 'konaklama', 'pansiyon', 'hostel']},
+  e: {ad: 'Eczane', cog: 'eczaneler', renk: '#e5383b', g: 'M9.5 3.5h5v6h6v5h-6v6h-5v-6h-6v-5h6z', kw: ['eczane', 'ilac']},
+  h: {ad: 'Hastane', cog: 'hastaneler', renk: '#c81d25', g: 'M6 3.5h3v7h6v-7h3v17h-3v-7H9v7H6z', kw: ['hastane', 'acil', 'saglik']},
+  a: {ad: 'ATM ve banka', cog: 'ATM ve bankalar', renk: '#2f9e44', g: 'M2.5 6.5h19v11h-19zm9.5 2.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', kw: ['atm', 'banka', 'bankamatik', 'para']},
+  i: {ad: 'İbadet yeri', cog: 'ibadet yerleri', renk: '#0e7c86', g: GLYPH.cami, kw: ['mescit', 'ibadet', 'cami', 'kilise', 'sinagog']},
+  g: {ad: 'Müze ve galeri', cog: 'müze ve galeriler', renk: '#c22a4e', g: GLYPH.muze, kw: ['galeri', 'sergi', 'muze']},
+};
+for (const k in BIZ) BIZ[k].p = new Path2D(BIZ[k].g);
+const bizCatFor = q => { if (q.length < 3) return null; for (const k in BIZ) if (BIZ[k].kw.some(w => w.startsWith(q) || q.startsWith(w))) return k; return null; };
+const bizTiles = new Map(); let BIZKEYS = new Set(), bizLoading = 0;
+function tileKeys(vb) { const T = OV.tile, out = []; for (let i = Math.floor(vb[0] / T); i <= Math.floor(vb[2] / T); i++) for (let j = Math.floor(vb[1] / T); j <= Math.floor(vb[3] / T); j++) out.push(i + '_' + j); return out; }
+function wantBiz(keys, done) {
+  let pending = 0;
+  for (const k of keys) {
+    if (!BIZKEYS.has(k)) continue;
+    let t = bizTiles.get(k);
+    if (t && t.st === 'ok') continue;
+    pending++;
+    if (t) { if (done) t.cbs.push(done); continue; }
+    t = {key: k, st: 'loading', cbs: done ? [done] : []}; bizTiles.set(k, t);
+    getJSON('data/p/' + k + '.json').then(d => { t.n = d.n; t.c = d.c; t.p = d.p; t.st = 'ok'; t.keys = d.n.map(fold); })
+      .catch(() => { bizTiles.delete(k); }).finally(() => { req(); const cb = t.cbs; t.cbs = []; cb.forEach(f => f()); });
+  }
+  return pending;
+}
+const unproj = (x, y) => { const kx = Math.cos(OV.origin[1] * Math.PI / 180) * 111320; return [(OV.origin[1] - y * UNIT / 110574).toFixed(5), (OV.origin[0] + x * UNIT / kx).toFixed(5)]; };
+function drawGlyph(path, x, y, z) { ctx.save(); ctx.translate(x - z / 2, y - z / 2); ctx.scale(z / 24, z / 24); ctx.fillStyle = '#fff'; ctx.fill(path, 'evenodd'); ctx.restore(); }
 const L = {}, roadL = {}, named = new Map(), tiles = new Map();
 let hits = [], dirty = true, loading = 0, queue = [], streetData = null, streetLoading = false;
 let visited = new Set();
@@ -457,14 +499,14 @@ function draw() {
   }
   const texts = [];
   ctx.textBaseline = 'middle';
-  const lab = (txt, x, y, font, color, align = 'left', halo = 3) => { ctx.font = font; const w = ctx.measureText(txt).width; const h = parseInt(font.match(/(\d+)px/)[1]) + 2; const xs = align === 'left' ? x : align === 'center' ? x - w / 2 : x - w; if (!take([xs - 2, y - h / 2, xs + w + 2, y + h / 2])) return false; texts.push({txt, x, y, font, color, align, halo}); return true; };
+  const lab = (txt, x, y, font, color, align = 'left', halo = 3, alpha = 1) => { ctx.font = font; const w = ctx.measureText(txt).width; const h = parseInt(font.match(/(\d+)px/)[1]) + 2; const xs = align === 'left' ? x : align === 'center' ? x - w / 2 : x - w; if (!take([xs - 2, y - h / 2, xs + w + 2, y + h / 2])) return false; texts.push({txt, x, y, font, color, align, halo, alpha}); return true; };
   const pinOrder = [...pins].sort((a, b) => (b.p === S.sel) - (a.p === S.sel) || routeSet.has(b.p.id) - routeSet.has(a.p.id) || b.p.o - a.p.o);
   for (const q of pinOrder) {
     const p = q.p, big = p === S.sel || routeSet.has(p.id) || p.o;
     if (!(p === S.sel || (big && s >= .015) || s >= .2)) continue;
     const f = `${p === S.sel ? 700 : 600} ${p === S.sel ? 16 : big ? 14 : 13}px ${FONT}`;
-    const lc = isDark() ? pal.label : P.cats[p.cat].renk;
-    if (!lab(p.ad, q.x + q.r + 5, q.ly, f, lc)) lab(p.ad, q.x - q.r - 5, q.ly, f, lc, 'right');
+    const lc = isDark() ? pal.label : P.cats[p.cat].renk, al = big ? 1 : Math.min(1, (s - .2) / .08);
+    if (!lab(p.ad, q.x + q.r + 5, q.ly, f, lc, 'left', 3, al)) lab(p.ad, q.x - q.r - 5, q.ly, f, lc, 'right', 3, al);
   }
   for (const m of marks) if (s >= .3 || m.t === S.stop || onLine(m.t) || (m.t.kind === 'pier' && s >= .05)) {
     const t = m.t, c = t.kind === 'pier' ? pal.ferry : t.kind === 'tram' ? pal.tram : pal.label;
@@ -476,6 +518,23 @@ function draw() {
     const [x, y] = toScreen(a.x, a.y); if (!inView(x, y, 100)) continue;
     const f = a.s === 3 ? `italic 500 ${s < .05 ? 15 : 17}px ${FONT}` : a.s === 2 ? `600 ${s < .05 ? 14 : 16}px ${FONT}` : `500 13px ${FONT}`;
     lab(a.ad, x, y, f, a.s === 3 ? pal.water : pal.area, 'center', a.s === 3 ? 0 : 3);
+  }
+  const bizMarks = [];
+  if ((S.biz || S.bizSel) && s >= .3) {
+    const keys = tileKeys(vb); wantBiz(keys);
+    const rr = s < .6 ? 8 : 10;
+    const add = (t, i) => {
+      const c = t.c[i], [x, y] = toScreen(t.p[2 * i], t.p[2 * i + 1]);
+      if (!inView(x, y, 10)) return;
+      const sel = S.bizSel && S.bizSel.t === t && S.bizSel.i === i, r2 = sel ? 13 : rr;
+      if (!take([x - r2, y - r2, x + r2, y + r2]) && !sel) return;
+      const ref = {t, i}; bizMarks.push({x, y, r: r2, c, sel}); hits.push({x, y, r: r2 + 8, type: 'biz', ref});
+      if (sel || s >= .55) lab(t.n[i], x + r2 + 4, y, `${sel ? 700 : 500} ${sel ? 14 : 12}px ${FONT}`, isDark() ? pal.label : BIZ[c].renk, 'left', 3, sel ? 1 : Math.min(1, (s - .55) / .2));
+    };
+    if (S.bizSel) add(S.bizSel.t, S.bizSel.i);
+    let count = 0;
+    if (S.biz) for (const k of keys) { const t = bizTiles.get(k); if (!t || t.st !== 'ok') continue;
+      for (let i = 0; i < t.n.length && count < 450; i++) { if (S.bizCat && t.c[i] !== S.bizCat) continue; const before = bizMarks.length; add(t, i); count += bizMarks.length - before; } }
   }
   if (s > .16) {
     const seen = new Map(), cand = [];
@@ -495,7 +554,7 @@ function draw() {
       const c = Math.abs(Math.cos(r.ang)), sn = Math.abs(Math.sin(r.ang)), hw = (w * c + 12 * sn) / 2 + 2, hh = (w * sn + 12 * c) / 2 + 2;
       if (!take([x - hw, y - hh, x + hw, y + hh])) continue;
       if (!prev) seen.set(r.n, [[x, y]]); else prev.push([x, y]);
-      texts.push({txt: r.n, x, y, font: `500 12px ${FONT}`, color: pal.label, align: 'center', halo: 3, ang: r.ang});
+      texts.push({txt: r.n, x, y, font: `500 12px ${FONT}`, color: pal.label, align: 'center', halo: 3, ang: r.ang, alpha: Math.min(1, (s - ('apst'.includes(r.c) ? .16 : .42)) / .1)});
     }
   }
   for (const m of marks) {
@@ -506,13 +565,22 @@ function draw() {
     else { ctx.fillStyle = pal.ferry; ctx.beginPath(); ctx.arc(m.x, m.y, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(m.x - 5, m.y + 1); ctx.lineTo(m.x + 5, m.y + 1); ctx.lineTo(m.x + 3, m.y + 4); ctx.lineTo(m.x - 3, m.y + 4); ctx.closePath(); ctx.moveTo(m.x - 1, m.y + 1); ctx.lineTo(m.x - 1, m.y - 5); ctx.lineTo(m.x + 3, m.y - 1); ctx.stroke(); }
     if (t === S.stop) { ctx.strokeStyle = pal.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(m.x, m.y, 14, 0, 7); ctx.stroke(); }
   }
+  for (const m of bizMarks) {
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.22)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fillStyle = BIZ[m.c].renk; ctx.fill(); ctx.restore();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    drawGlyph(BIZ[m.c].p, m.x, m.y, m.r * 1.25);
+    if (m.sel) { ctx.strokeStyle = pal.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 4, 0, 7); ctx.stroke(); }
+  }
   for (const t of texts) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, t.alpha ?? 1));
     ctx.font = t.font; ctx.textAlign = t.align;
     if (t.ang) { ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(t.ang); }
     const x = t.ang ? 0 : t.x, y = t.ang ? 0 : t.y;
     if (t.halo) { ctx.strokeStyle = pal.halo; ctx.lineWidth = t.halo; ctx.strokeText(t.txt, x, y); }
     ctx.fillStyle = t.color; ctx.fillText(t.txt, x, y);
     if (t.ang) ctx.restore();
+    ctx.globalAlpha = 1;
   }
   const glyph = (cat, x, y, z) => { ctx.save(); ctx.translate(x - z / 2, y - z / 2); ctx.scale(z / 24, z / 24); ctx.fillStyle = '#fff'; ctx.fill(GP[cat] || GP.diger, 'evenodd'); ctx.restore(); };
   for (const q of pins) {
@@ -594,8 +662,8 @@ function onTap(x, y) {
   lastTap = now;
   let best = null, bd = 1e9;
   for (const h of hits) { const d = Math.hypot(h.x - x, h.y - y); if (d < h.r && d < bd + (h.type === 'poi' ? 6 : 0)) { best = h; bd = d; } }
-  if (!best) { if (S.sel || S.stop) { S.sel = null; S.stop = null; render(); req(); } return; }
-  if (best.type === 'poi') selectPoi(best.ref, false); else selectStop(best.ref, false);
+  if (!best) { if (S.sel || S.stop || S.bizSel) { S.sel = null; S.stop = null; S.bizSel = null; render(); req(); } return; }
+  if (best.type === 'poi') selectPoi(best.ref, false); else if (best.type === 'biz') selectBiz(best.ref); else selectStop(best.ref, false);
 }
 
 /* ---------- sheet (phone) ---------- */
@@ -609,7 +677,7 @@ root.style.setProperty('--sheet', '150px');
   const g = $('#grab');
   g.addEventListener('pointerdown', e => { if (!mobile() || e.target.closest('input,button')) return; d = {y: e.clientY, h: panel.getBoundingClientRect().height, moved: false}; g.setPointerCapture(e.pointerId); panel.classList.add('drag'); });
   g.addEventListener('pointermove', e => { if (!d) return; const h = Math.max(sheetH('peek'), Math.min(sheetH('full'), d.h - (e.clientY - d.y))); if (Math.abs(e.clientY - d.y) > 4) d.moved = true; root.style.setProperty('--sheet', h + 'px'); });
-  const end = e => { if (!d) return; panel.classList.remove('drag'); const h = panel.getBoundingClientRect().height; if (!d.moved) setSheet(sheet === 'peek' ? 'half' : 'peek'); else { const c = ['peek', 'half', 'full'].map(s => [s, Math.abs(sheetH(s) - h)]).sort((a, b) => a[1] - b[1])[0][0]; setSheet(c); } d = null; };
+  const end = e => { if (!d) return; panel.classList.remove('drag'); const h = panel.getBoundingClientRect().height; if (!d.moved) setSheet(sheet === 'peek' ? 'half' : sheet === 'half' ? 'full' : 'half'); else { const c = ['peek', 'half', 'full'].map(s => [s, Math.abs(sheetH(s) - h)]).sort((a, b) => a[1] - b[1])[0][0]; setSheet(c); } d = null; };
   g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
 }
 
@@ -639,9 +707,11 @@ function render() {
   $('#t-rotalar').setAttribute('aria-selected', S.tab === 'rotalar');
   $('#t-hatlar').setAttribute('aria-selected', S.tab === 'hatlar');
   $('#qx').classList.toggle('on', !!S.q);
-  panel.classList.toggle('detail', !!(S.sel || S.stop || (S.tab === 'rotalar' && S.route && !S.q) || (S.tab === 'hatlar' && S.line && !S.q)));
+  panel.classList.toggle('detail', !!(S.sel || S.stop || S.bizSel || (S.tab === 'rotalar' && S.route && !S.q) || (S.tab === 'hatlar' && S.line && !S.q)));
   let h = '';
-  if (S.sel) h = card(S.sel);
+  if (S.bizSel) h = bizCard(S.bizSel);
+  else if (S.sel) h = card(S.sel);
+  else if (S.focus && !S.q) h = suggestions();
   else if (S.stop) h = stopCard(S.stop);
   else if (S.q) h = results();
   else if (S.tab === 'hatlar') h = S.line ? lineCard(S.line) : lineList();
@@ -654,7 +724,7 @@ function render() {
 function placeList() {
   const list = P.poi.filter(p => S.cats.size === 0 || S.cats.has(p.cat));
   const n = P.poi.filter(p => visited.has(p.id)).length;
-  let h = `<p class="meta">${P.poi.length} yer · ${n} tanesine gittiniz${S.cats.size ? ' · filtre açık' : ''}. Haritayı sürükleyin, bir yere dokunun; yaklaştıkça sokaklar yüklenir.</p>`;
+  let h = (S.cats.size ? '' : `<div class="grp">Rehberler</div>` + guides()) + `<p class="meta">${P.poi.length} yer · ${n} tanesine gittiniz${S.cats.size ? ' · filtre açık' : ''}. Haritayı sürükleyin, bir yere dokunun; yaklaştıkça sokaklar yüklenir.</p>`;
   for (const b of BOLGE) {
     const ps = list.filter(p => p.bolge === b).sort((a, c) => c.o - a.o || a.ad.localeCompare(c.ad, 'tr'));
     if (!ps.length) continue;
@@ -729,6 +799,36 @@ function loadStreets() {
     .catch(() => { streetLoading = false; })
     .finally(() => { if (S.q && !S.sel && !S.stop) render(); });
 }
+const bicon = c => `<span class="ico" style="background:${esc(BIZ[c].renk)}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${BIZ[c].g}"/></svg></span>`;
+function bizCard({t, i}) {
+  const c = t.c[i], b = BIZ[c], x = t.p[2 * i], y = t.p[2 * i + 1], [la, lo] = unproj(x, y), n = t.n[i], semt = nearestArea(x, y);
+  const st = P.stops.map(q => [q, Math.hypot(q.x - x, q.y - y) * UNIT]).sort((a, d) => a[1] - d[1]).slice(0, 2);
+  const ps = P.poi.map(q => [q, Math.hypot(q.x - x, q.y - y) * UNIT]).filter(z => z[1] < 600).sort((a, d) => a[1] - d[1]).slice(0, 3);
+  return `<div class="card"><button class="back" data-act="close">← ${S.q ? 'Sonuçlar' : 'Geri'}</button>
+  <div class="kat">${bicon(c)}${esc(b.ad)} · ${esc(semt)}</div>
+  <h2>${esc(n)}</h2>
+  <div class="acts">
+    <a class="btn pri" href="https://maps.apple.com/?daddr=${la},${lo}&amp;dirflg=w">${SVG.walk}Yol tarifi</a>
+    <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(n + ' ' + semt + ' İstanbul')}">${SVG.map}Google'da aç</a>
+  </div>
+  <div class="box"><div><b>Tür</b><span>${esc(b.ad)}</span></div><div><b>Semt</b><span>${esc(semt)}</span></div></div>
+  <p class="meta">Açılış saatleri, telefon ve yorumlar için Google'da açın. Bilgiler OpenStreetMap ve Overture Maps kayıtlarından alındı; güncel olmayabilir.</p>
+  <h3>En yakın duraklar <span class="meta">(kuş uçuşu)</span></h3>${st.map(([q, d]) => stopRow(q, `<span class="meta">${fmtM(d)}</span>`)).join('')}
+  ${ps.length ? `<h3>Yakındaki yerler</h3>` + ps.map(([q, d]) => poiRow(q).replace('</span></button>', `</span><span class="meta">${fmtM(d)}</span></button>`)).join('') : ''}</div>`;
+}
+function suggestions() {
+  let son = []; try { son = JSON.parse(localStorage.getItem('istanbul-harita:son') || '[]'); } catch (e) {}
+  const quick = ['k:Kahve', 'r:Restoran', 'e:Eczane', 'm:Market', 'a:ATM', 'o:Otel', 'b:Bar', 'h:Hastane'];
+  return `<div class="grp">Yakında bul</div><div class="qgrid">${quick.map(x => { const [c, ad] = x.split(':'); return `<button class="qbtn" data-q="${esc(ad.toLocaleLowerCase('tr'))}">${bicon(c)}<span>${esc(ad)}</span></button>`; }).join('')}</div>` +
+    (son.length ? `<div class="grp">Son aramalar</div>` + son.map(q => `<button class="row" data-q="${esc(q)}"><span class="ico" style="background:var(--soft);color:var(--mute)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><span class="t">${esc(q)}</span></button>`).join('') : '') +
+    `<div class="grp">Rehberler</div>` + guides();
+}
+function guides() {
+  const rc = r => { const ph = r.stops.find(id => PH[id]); return `<button class="gcard" data-route="${esc(r.id)}">${ph ? `<img data-src="img/${esc(ph)}.jpg" alt="">` : `<span class="gph" style="background:${esc(P.cats[P.poiById[r.stops[0]].cat].renk)}"></span>`}<span class="gt"><b>${esc(r.ad)}</b><small>${fmtM(r.m)} · yaklaşık ${r.dk} dk yürüyüş</small></span></button>`; };
+  const pc = p => `<button class="gcard" data-poi="${esc(p.id)}"><img data-src="img/${esc(p.id)}.jpg" alt=""><span class="gt"><b>${esc(p.ad)}</b><small>${esc(P.cats[p.cat].ad)} · ${esc(p.bolge)}</small></span></button>`;
+  const best = P.poi.filter(p => PH[p.id]);
+  return `<div class="rail">${P.routes.map(rc).join('')}</div>` + (best.length ? `<div class="grp">Öne çıkanlar</div><div class="rail">${best.map(pc).join('')}</div>` : '');
+}
 function results() {
   const q = fold(S.q);
   if (!q) return '';
@@ -737,21 +837,36 @@ function results() {
   const ps = top(P.poi, 12), ar = top(P.areas.filter(a => a.s < 3), 6, a => a.ad.length), ss = top(P.stops, 8), ls = top(LN.lines, 6, l => l.ref.length);
   if (q.length >= 3) loadStreets();
   const st = streetData ? top(streetData, 14, x => x.n.length) : [];
-  if (!ps.length && !ar.length && !ss.length && !st.length && !ls.length) return `<p class="meta">${streetData || q.length < 3 ? `“${esc(S.q)}” için sonuç yok. Türkçe karakter yazmanız gerekmez; örneğin “kuzguncuk”.` : 'Sokaklar yükleniyor…'}</p>`;
+  const [cx, cy] = toMap(...vcx()), around = tileKeys([cx - 3000, cy - 3000, cx + 3000, cy + 3000]);
+  const bcat = bizCatFor(q), bw = (bcat || q.length >= 3) ? wantBiz(around, () => { if (S.q && fold(S.q) === q && !S.sel && !S.bizSel && !S.stop) render(); }) : 0;
+  const bitems = [];
+  if (bcat || q.length >= 3) for (const k of around) { const t = bizTiles.get(k); if (!t || t.st !== 'ok') continue;
+    for (let i = 0; i < t.n.length; i++) if (bcat ? t.c[i] === bcat : t.keys[i].includes(q)) bitems.push({t, i, d: Math.hypot(t.p[2 * i] - cx, t.p[2 * i + 1] - cy) * UNIT}); }
+  bitems.sort((a, b) => a.d - b.d);
+  const brow = x => `<button class="row" data-biz="${esc(x.t.key)}:${x.i}">${bicon(x.t.c[x.i])}<span class="t">${esc(x.t.n[x.i])}<small>${esc(BIZ[x.t.c[x.i]].ad)} · ${fmtM(x.d)}</small></span></button>`;
+  const bizHtml = bitems.length ? `<div class="grp">${bcat ? 'Yakındaki ' + esc(BIZ[bcat].cog) : 'İşletmeler (yakında)'}</div>` + bitems.slice(0, bcat ? 15 : 8).map(brow).join('') : (bw ? `<p class="meta">Yakındaki işletmeler yükleniyor…</p>` : '');
+  if (bcat) return bizHtml + (ps.length ? `<div class="grp">Yerler</div>` + ps.map(poiRow).join('') : '');
+  if (!ps.length && !ar.length && !ss.length && !st.length && !ls.length && !bitems.length) return `<p class="meta">${streetData || q.length < 3 ? `“${esc(S.q)}” için sonuç yok. Türkçe karakter yazmanız gerekmez; örneğin “kuzguncuk”.` : 'Sokaklar yükleniyor…'}</p>`;
   return (ls.length ? `<div class="grp">Hatlar</div>` + ls.map(lineRow).join('') : '') +
-    (ps.length ? `<div class="grp">Yerler</div>` + ps.map(poiRow).join('') : '') +
+    (ps.length ? `<div class="grp">Yerler</div>` + ps.map(poiRow).join('') : '') + bizHtml +
     (ar.length ? `<div class="grp">Semt ve ilçeler</div>` + ar.map(a => `<button class="row" data-area="${P.areas.indexOf(a)}"><span class="tag">${a.k === 'ilçe' ? 'İlçe' : 'Semt'}</span><span class="t">${esc(a.ad)}</span></button>`).join('') : '') +
     (ss.length ? `<div class="grp">Durak ve iskeleler</div>` + ss.map(t => stopRow(t)).join('') : '') +
     (st.length ? `<div class="grp">Sokak ve caddeler</div>` + st.map(x => `<button class="row" data-street="${streetData.indexOf(x)}"><span class="tag">Yol</span><span class="t">${esc(x.n)}<small>${esc(nearestArea((x.bb[0] + x.bb[2]) / 2, (x.bb[1] + x.bb[3]) / 2))}</small></span></button>`).join('') : (q.length >= 3 && !streetData ? `<p class="meta">Sokaklar yükleniyor…</p>` : ''));
 }
 
+function remember() { if (!S.q) return; try { const a = JSON.parse(localStorage.getItem('istanbul-harita:son') || '[]').filter(x => x !== S.q); a.unshift(S.q); localStorage.setItem('istanbul-harita:son', JSON.stringify(a.slice(0, 6))); } catch (e) {} }
+function selectBiz(ref) {
+  remember(); S.bizSel = ref; S.sel = null; S.stop = null; S.street = null; render(); req();
+  if (mobile()) setSheet('half');
+  requestAnimationFrame(() => fly(viewFor(ref.t.p[2 * ref.i], ref.t.p[2 * ref.i + 1], Math.max(V.s, .7))));
+}
 function selectPoi(p) {
-  S.sel = p; S.stop = null; S.street = null; render();
+  remember(); S.sel = p; S.stop = null; S.street = null; S.bizSel = null; render();
   if (mobile()) setSheet('half');
   requestAnimationFrame(() => fly(viewFor(p.x, p.y, Math.max(V.s, .45))));
 }
 function selectStop(t) {
-  S.stop = t; S.sel = null; S.street = null; render();
+  remember(); S.stop = t; S.sel = null; S.street = null; S.bizSel = null; render();
   if (mobile()) setSheet('half');
   requestAnimationFrame(() => fly(viewFor(t.x, t.y, Math.max(V.s, .45))));
 }
@@ -767,7 +882,8 @@ function showRoute(r) {
 }
 body.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.poi) selectPoi(P.poiById[b.dataset.poi]);
+  if (b.dataset.biz) { const [k, i] = b.dataset.biz.split(':'); const t = bizTiles.get(k); if (t && t.st === 'ok') selectBiz({t, i: +i}); }
+  else if (b.dataset.poi) selectPoi(P.poiById[b.dataset.poi]);
   else if (b.dataset.stop) selectStop(P.stops[+b.dataset.stop]);
   else if (b.dataset.line) showLine(lineBy[b.dataset.line]);
   else if (b.dataset.route) { S.q = ''; $('#q').value = ''; showRoute(P.routes.find(r => r.id === b.dataset.route)); }
@@ -777,7 +893,8 @@ body.addEventListener('click', e => {
     if (mobile()) setSheet('peek');
     requestAnimationFrame(() => fly(fitView([x.bb[0] - 300, x.bb[1] - 300, x.bb[2] + 300, x.bb[3] + 300], 50))); req();
   }
-  else if (b.dataset.act === 'close') { S.sel = null; S.stop = null; render(); req(); }
+  else if (b.dataset.act === 'close') { S.sel = null; S.stop = null; S.bizSel = null; render(); req(); }
+  else if (b.dataset.q) { $('#q').value = b.dataset.q; S.q = b.dataset.q; S.bizCat = bizCatFor(fold(S.q)); render(); req(); }
   else if (b.dataset.act === 'visit') { const id = S.sel.id; visited.has(id) ? visited.delete(id) : visited.add(id); saveVisited(); render(); req(); }
   else if (b.dataset.act === 'routes' || b.dataset.act === 'noroute') { S.route = null; render(); req(); }
   else if (b.dataset.act === 'lines' || b.dataset.act === 'noline') { S.line = null; render(); req(); }
@@ -787,21 +904,23 @@ body.addEventListener('click', e => {
 $('#t-yerler').onclick = () => { S.tab = 'yerler'; S.sel = null; S.stop = null; S.q = ''; $('#q').value = ''; render(); req(); if (mobile() && sheet === 'peek') setSheet('half'); };
 $('#t-hatlar').onclick = () => { S.tab = 'hatlar'; S.sel = null; S.stop = null; S.q = ''; $('#q').value = ''; render(); req(); if (mobile() && sheet === 'peek') setSheet('half'); };
 $('#t-rotalar').onclick = () => { S.tab = 'rotalar'; S.sel = null; S.stop = null; S.q = ''; $('#q').value = ''; render(); req(); if (mobile() && sheet === 'peek') setSheet('half'); };
-$('#q').addEventListener('input', e => { S.q = e.target.value.trim(); S.sel = null; S.stop = null; render(); req(); });
-$('#q').addEventListener('focus', () => { if (mobile()) setSheet('full'); });
+$('#q').addEventListener('input', e => { S.q = e.target.value.trim(); S.sel = null; S.stop = null; S.bizSel = null; S.bizCat = bizCatFor(fold(S.q)); render(); req(); });
+$('#q').addEventListener('focus', () => { S.focus = true; if (!S.q && !S.sel && !S.stop && !S.bizSel) render(); if (mobile()) setSheet('full'); });
+$('#q').addEventListener('blur', () => setTimeout(() => { S.focus = false; if (!S.q && !S.sel && !S.stop && !S.bizSel) render(); }, 250));
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = body.querySelector('[data-poi],[data-area],[data-stop],[data-street]'); if (b) { b.click(); e.target.blur(); } } });
-$('#qx').onclick = () => { S.q = ''; $('#q').value = ''; S.street = null; render(); req(); $('#q').focus(); };
+$('#qx').onclick = () => { S.q = ''; $('#q').value = ''; S.street = null; S.bizCat = null; render(); req(); $('#q').focus(); };
 
 function chips() {
   const all = S.cats.size === 0;
   $('#chips').innerHTML = `<button class="chip glass" data-c="" aria-pressed="${all}">Tümü</button>` +
     Object.entries(P.cats).map(([k, c]) => `<button class="chip glass" data-c="${esc(k)}" aria-pressed="${S.cats.has(k)}">${icon(k)}${esc(c.ad)}</button>`).join('') +
-    `<button class="chip glass" data-c="#t" aria-pressed="${S.transit}">Ulaşım</button>`;
+    `<button class="chip glass" data-c="#t" aria-pressed="${S.transit}">Ulaşım</button><button class="chip glass" data-c="#b" aria-pressed="${S.biz}">İşletmeler</button>`;
 }
 $('#chips').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   const c = b.dataset.c;
-  if (c === '#t') S.transit = !S.transit;
+  if (c === '#b') S.biz = !S.biz;
+  else if (c === '#t') S.transit = !S.transit;
   else if (!c) S.cats.clear();
   else S.cats.has(c) ? S.cats.delete(c) : S.cats.add(c);
   chips(); if (!S.sel && !S.stop && !S.q && S.tab === 'yerler') render(); req();
@@ -815,6 +934,7 @@ readPalette();
   try {
     const fontReady = document.fonts ? Promise.race([document.fonts.load(`500 12px Inter`), new Promise(r => setTimeout(r, 2500))]) : null;
     [OV, P, LN, PH] = await Promise.all([getJSON('data/overview.json', 'Harita yükleniyor…'), getJSON('data/places.json'), getJSON('data/lines.json'), getJSON('data/photos.json').catch(() => ({}))]);
+    BIZKEYS = new Set(await getJSON('data/biz.json').catch(() => []));
     $('#load').textContent = 'Harita hazırlanıyor…';
     await new Promise(r => setTimeout(r, 0));
     indexOverview(); indexPlaces(); indexLines(); await fontReady;

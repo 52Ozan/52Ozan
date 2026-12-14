@@ -36,8 +36,18 @@ async function run(name, ctxOpts, theme) {
   } else console.log('note', name, 'no photo for this place');
   assert(tileReq.length > 0 && tileReq.length <= 12, `${name}: tiles loaded for the place (${tileReq.length})`);
   await page.screenshot({ path: `${out}/${name}-2-card.png` });
-  // street search with lazy index
+  // businesses: category search near the selected place, business card
   await page.click('[data-act=close]');
+  await page.fill('#q', 'eczane');
+  await page.waitForSelector('[data-biz]', { timeout: 20000 });
+  assert((await page.textContent('#body .grp')).includes('eczane'), `${name}: nearby pharmacies listed`);
+  await page.click('[data-biz]'); await page.waitForTimeout(900);
+  assert((await page.textContent('#body .kat')).includes('Eczane'), `${name}: business card opens`);
+  assert(await page.$('#body a[href*="google.com/maps/search"]') !== null, `${name}: business Google link`);
+  await page.screenshot({ path: `${out}/${name}-2b-biz.png` });
+  await page.click('[data-act=close]'); await page.fill('#q', ''); await page.focus('#q'); await page.waitForTimeout(300);
+  assert(await page.$('.qbtn') !== null, `${name}: suggestions when search is focused`);
+  // street search with lazy index
   await page.fill('#q', 'bagdat caddesi');
   await page.waitForSelector('[data-street]', { timeout: 20000 });
   await page.click('[data-street]');
