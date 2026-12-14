@@ -624,6 +624,11 @@ function lowPic() {
   return low = {key, cv: c, b: [b[0], b[1], b[0] + c.width / k, b[1] + c.height / k]};
 }
 const FONT = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif", SERIF = FONT;
+// map names (districts, neighbourhoods, places, stops, water): one setting, w = weight shift, k = size factor,
+// caps = district names in spaced capitals as on old atlases
+const LBL = {font: FONT, water: SERIF, w: 0, k: 1, caps: false};
+const lf = (w, px, it) => `${it ? 'italic ' : ''}${Math.min(900, w + LBL.w)} ${Math.round(px * LBL.k)}px ${it ? LBL.water : LBL.font}`;
+const capsName = t => LBL.caps ? t.toLocaleUpperCase('tr').split('').join('\u200a') : t;
 function draw() {
   dirty = false;
   const busy = performance.now() - lastMove < 160;
@@ -773,20 +778,20 @@ function draw() {
   for (const q of pinOrder) {
     const p = q.p, big = p === S.sel || routeSet.has(p.id) || p.o;
     if (!(p === S.sel || (big && s >= .015) || s >= .2)) continue;
-    const f = `${p === S.sel ? 700 : 600} ${p === S.sel ? 16 : big ? 14 : 13}px ${FONT}`;
+    const f = lf(p === S.sel ? 700 : 600, p === S.sel ? 16 : big ? 14 : 13);
     const lc = (isDark() || S.sat) ? pal.label : P.cats[p.cat].renk, al = big ? 1 : Math.min(1, (s - .2) / .08);
     if (!lab(p.ad, q.x + q.r + 5, q.ly, f, lc, 'left', 3, al)) lab(p.ad, q.x - q.r - 5, q.ly, f, lc, 'right', 3, al);
   }
   for (const m of marks) if (s >= .3 || m.t === S.stop || onLine(m.t) || (m.t.kind === 'pier' && s >= .05)) {
     const t = m.t, c = t.kind === 'pier' ? pal.ferry : t.kind === 'tram' ? pal.tram : pal.label;
-    lab(t.ad, m.x, m.y + 16, `500 12px ${FONT}`, c, 'center');
+    lab(t.ad, m.x, m.y + 16, lf(500, 12), c, 'center');
   }
   for (const a of P.areas) {
     const ok = a.s === 3 ? s < .5 && (s > .004 || a.ad.length > 10 || /Deniz/.test(a.ad)) : a.k === 'ilçe' ? s > .0016 && s < .35 : a.s === 2 ? s > .012 && s < .35 : s > .1 && s < .9;
     if (!ok) continue;
     const [x, y] = toScreen(a.x, a.y); if (!inView(x, y, 100)) continue;
-    const f = a.s === 3 ? `italic 500 ${s < .05 ? 15 : 17}px ${SERIF}` : a.s === 2 ? `600 ${s < .05 ? 14 : 16}px ${FONT}` : `500 13px ${FONT}`;
-    lab(a.ad, x, y, f, a.s === 3 ? pal.water : pal.area, 'center', a.s === 3 ? 0 : 3);
+    const f = a.s === 3 ? lf(500, s < .05 ? 15 : 17, true) : a.s === 2 ? lf(600, s < .05 ? 14 : 16) : lf(500, 13);
+    lab(a.k === 'ilçe' ? capsName(a.ad) : a.ad, x, y, f, a.s === 3 ? pal.water : pal.area, 'center', a.s === 3 ? 0 : 3);
   }
   const bizMarks = [];
   if ((S.biz || S.bizSel) && s >= .42) {
