@@ -87,7 +87,7 @@ async function run(name, ctxOpts, theme) {
   await page.click('[data-act=routes]'); await page.click('#t-yerler');
   await page.fill('#q', 'galata kulesi'); await page.click('#body .row');
   await page.waitForTimeout(700);
-  for (let i = 0; i < 2; i++) { await page.click('#zin'); await page.waitForTimeout(400); }
+  for (let i = 0; i < 2; i++) { if (await page.isVisible('#zin')) await page.click('#zin'); else { await page.focus('#cv'); await page.keyboard.press('+'); } await page.waitForTimeout(400); }
   await tilesIdle(page);
   await page.screenshot({ path: `${out}/${name}-5-zoom.png` });
   await page.click('#zline'); await page.waitForTimeout(250);

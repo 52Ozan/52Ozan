@@ -17,7 +17,7 @@ set();m.addEventListener?.('change',set);new MutationObserver(set).observe(r,{at
 /* iOS gibi: yuvarlak hatlar, buzlu cam saydamlığı, sistem yazı tipi. Uydu görünümünde koyu cam. */
 :root{color-scheme:light;
 --bg:#f2f2f7;--paper:rgba(246,246,249,.72);--glass:rgba(246,246,249,.72);--ink:#1c1c1e;--mute:#6c6c70;--faint:#8e8e93;--line:rgba(60,60,67,.13);--soft:rgba(118,118,128,.12);--soft2:rgba(118,118,128,.2);--card:rgba(255,255,255,.62);
---accent:#007aff;--accent-ink:#fff;--accent-soft:rgba(0,122,255,.12);--turq:#30b0a0;--rim:rgba(255,255,255,.6);
+--accent:#007aff;--accent-ink:#fff;--accent-soft:rgba(0,122,255,.12);--turq:#30b0a0;--rim:rgba(255,255,255,.6);--chip:rgba(250,250,252,.92);
 --shadow:0 6px 24px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.08);--lift:0 12px 44px rgba(0,0,0,.2),0 2px 6px rgba(0,0,0,.08);
 --serif:-apple-system,BlinkMacSystemFont,'SF Pro Display','Inter',system-ui,sans-serif;--sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',system-ui,sans-serif;
 --sea:#aacde6;--shallow:#c8def0;--deep:#9dc2df;--land:#f3f1ec;--build:#e3e0da;--side:#d2cec6;--roof:#ebe9e5;--edge:#d6d2ca;--sacred:#efe2c8;--sroof:#f5ead6;--green:#c8e6b4;--cem:#d4e2ca;--plaza:#ebe9e4;
@@ -25,13 +25,13 @@ set();m.addEventListener?.('change',set);new MutationObserver(set).observe(r,{at
 --tram:#d3263a;--train:#9a9fa6;--wall:#a87b4f;--ferry:#3d8fd6;--label:#2f3a4f;--halo:rgba(255,255,255,.95);--water:#2f6fae;--area:#5c6780;--out:#e6e4df}
 :root.dk{color-scheme:dark;
 --bg:#000;--paper:rgba(36,36,40,.62);--glass:rgba(36,36,40,.62);--ink:#f5f5f7;--mute:#aeaeb2;--faint:#8e8e93;--line:rgba(255,255,255,.1);--soft:rgba(255,255,255,.08);--soft2:rgba(255,255,255,.14);--card:rgba(255,255,255,.07);
---accent:#0a84ff;--accent-ink:#fff;--accent-soft:rgba(10,132,255,.18);--turq:#40c8b6;--rim:rgba(255,255,255,.14);
+--accent:#0a84ff;--accent-ink:#fff;--accent-soft:rgba(10,132,255,.18);--turq:#40c8b6;--rim:rgba(255,255,255,.14);--chip:rgba(44,44,48,.9);
 --shadow:0 6px 24px rgba(0,0,0,.45);--lift:0 14px 48px rgba(0,0,0,.55);
 --sea:#183650;--shallow:#21496a;--deep:#132d44;--land:#242427;--build:#323236;--side:#2a2a2d;--roof:#3a3a3f;--edge:#444449;--sacred:#4a3f2e;--sroof:#584b37;--green:#22382a;--cem:#28352b;--plaza:#2c2c30;
 --road:#4a4a50;--case:#1b1b1d;--major:#8c6b2b;--majcase:#3b2c12;--mid:#4a4a50;--foot:#5e5e64;
 --tram:#ff5d6c;--train:#7d828a;--wall:#c08a55;--ferry:#5aa8e6;--label:#e6eaf2;--halo:rgba(15,24,40,.9);--water:#86b9e6;--area:#a0abc0;--out:#151517}
 /* over the satellite picture the glass turns dark, as in Apple Maps */
-:root.sat #panel,:root.sat .glass{--paper:rgba(34,36,40,.62);--glass:rgba(34,36,40,.62);--ink:#f5f5f7;--mute:#c7c7cc;--faint:#98989d;--line:rgba(255,255,255,.12);--soft:rgba(255,255,255,.1);--soft2:rgba(255,255,255,.17);--card:rgba(255,255,255,.08);--accent:#409cff;--accent-soft:rgba(64,156,255,.2);--rim:rgba(255,255,255,.16);color:var(--ink)}
+:root.sat #panel,:root.sat .glass{--paper:rgba(34,36,40,.62);--glass:rgba(34,36,40,.62);--ink:#f5f5f7;--mute:#c7c7cc;--faint:#98989d;--line:rgba(255,255,255,.12);--soft:rgba(255,255,255,.1);--soft2:rgba(255,255,255,.17);--card:rgba(255,255,255,.08);--accent:#409cff;--accent-soft:rgba(64,156,255,.2);--rim:rgba(255,255,255,.16);--chip:rgba(44,46,50,.88);color:var(--ink)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--land);color:var(--ink);font:16px/1.45 var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
@@ -42,7 +42,9 @@ a{color:var(--accent)}
 #mapbox{position:absolute;inset:0;background:var(--sea)}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
 #cv.drag{cursor:grabbing}
-.glass,#panel{background:var(--glass);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);box-shadow:inset 0 0 0 .5px var(--rim),var(--shadow)}
+/* glass: one light blur on few layers only, since every map frame makes the browser blur again */
+.glass,#panel{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 0 0 .5px var(--rim),var(--shadow)}
+.chip.glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--chip)}
 
 /* panel: a floating sheet of glass */
 #panel{position:absolute;left:12px;top:12px;bottom:12px;width:380px;border-radius:30px;box-shadow:inset 0 0 0 .5px var(--rim),var(--lift);display:flex;flex-direction:column;z-index:3;overflow:hidden;color:var(--ink)}
@@ -231,8 +233,8 @@ h3 .meta{font-weight:400;font-size:14px}
   .card h2{font-size:26px}
   #chips{left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;top:0}
   #zoom{right:12px;bottom:calc(var(--sheet,150px) + 22px)}
-  #zoom #zsat{display:grid}
-  #mode{display:none}
+  #mode{top:calc(64px + env(safe-area-inset-top));right:12px}
+  #zoom #zin,#zoom #zout{display:none}
   #wx{left:12px;top:calc(64px + env(safe-area-inset-top))}
   #wxp{left:12px;top:calc(116px + env(safe-area-inset-top));width:min(300px,calc(100% - 24px))}
   #tl{top:calc(118px + env(safe-area-inset-top))}
