@@ -95,11 +95,32 @@ BCN_STATIONS = {
            "Poblenou", "Selva de Mar", "El Maresme | Fòrum", "Besòs Mar", "Besòs", "La Pau"],
     "L11": ["Trinitat Nova", "Casa de l'Aigua", "Torre Baró | Vallbona", "Ciutat Meridiana", "Can Cuiàs"],
 }
+# New York (MAP_CITY=newyork): the subway by its trunk lines (the data names tracks, not services), with
+# the services each carries in Manhattan and the MTA's trunk colours; PATH and the commuter railways
+NEWYORK = [
+    ("123", "Metro 1 2 3 (Broadway–7th Avenue)", "metro", "#ee352e", ("IRT Broadway–Seventh Avenue Line", "IRT Lenox Avenue Line")),
+    ("456", "Metro 4 5 6 (Lexington Avenue)", "metro", "#00933c", ("IRT Lexington Avenue Line", "IRT Jerome Avenue Line", "IRT Pelham Line",
+                                                                  "IRT Eastern Parkway Line", "IRT White Plains Road Line")),
+    ("7", "Metro 7 (Flushing)", "metro", "#b933ad", ("IRT Flushing Line",)),
+    ("S", "Metro S (42. Cadde mekiği)", "metro", "#808183", ("IRT 42nd Street Line",)),
+    ("ACE", "Metro A C E (8th Avenue)", "metro", "#0039a6", ("IND Eighth Avenue Line", "IND Fulton Street Line")),
+    ("BDFM", "Metro B D F M (6th Avenue)", "metro", "#ff6319", ("IND Sixth Avenue Line", "IND 63rd Street Line", "IND Concourse Line",
+                                                              "IND Culver Line")),
+    ("NQRW", "Metro N Q R W (Broadway)", "metro", "#fccc0a", ("BMT Broadway Line", "BMT Astoria Line", "BMT Brighton Line",
+                                                            "BMT Fourth Avenue Line", "BMT 63rd Street Line", "IND Second Avenue Line")),
+    ("JZ", "Metro J Z (Nassau Street)", "metro", "#996633", ("BMT Nassau Street Line", "BMT Jamaica Line")),
+    ("L", "Metro L (14th Street–Canarsie)", "metro", "#a7a9ac", ("BMT Canarsie Line",)),
+    ("PATH", "PATH (New Jersey)", "banliyö", "#0f5a9c", ("PATH", "Newark - World Trade Center")),
+    ("MNR", "Metro-North (Grand Central)", "banliyö", "#1d4f91", ("Hudson Line", "Harlem Line", "Grand Central Terminal")),
+    ("PENN", "Penn Station ve LIRR (Amtrak, NJ Transit, Long Island)", "banliyö", "#6a5b9a",
+     ("New York Terminal District", "Northeast Corridor", "LIRR Main Line", "Grand Central Branch", "Empire Connection")),
+]
 LON = cities.NAME == "london"
 PAR = cities.NAME == "paris"
 BCN = cities.NAME == "barcelona"
-SPEC = LONDON if LON else PARIS if PAR else BARCELONA if BCN else None
-ONTRACK = PAR or BCN   # stations from stop points on the track, name variants merged
+NYC = cities.NAME == "newyork"
+SPEC = LONDON if LON else PARIS if PAR else BARCELONA if BCN else NEWYORK if NYC else None
+ONTRACK = PAR or BCN or NYC   # stations from stop points on the track, name variants merged
 if SPEC:
     COLORS = {r: c for r, _, _, c, _ in SPEC}
     NAMES = {r: n for r, n, _, _, _ in SPEC}
@@ -114,7 +135,7 @@ def refs_of(name):
         return ["M1A", "M1B"] if r == "M1" else [r] if r else []
     if not name:
         return []
-    if PAR or BCN:   # "Métro 1" is not "Métro 10", "L1" is not "L10"
+    if PAR or BCN or NYC:   # "Métro 1" is not "Métro 10", "L1" is not "L10"
         return [r for r, _, _, _, keys in SPEC if any(re.match(re.escape(k) + r"(?![0-9A-Za-z])", name) for k in keys)]
     return [r for r, _, _, _, keys in LONDON if any(name.startswith(k) for k in keys)
             and not (r == "Circle" and name.startswith("Circle and Hammersmith") and False)]
@@ -123,6 +144,9 @@ def refs_of(name):
 def station_name(n):
     """London station names without 'Underground Station' and the like; Paris names without
     '(Métro 6)', '(RER)' and the 'Paris-' of the big stations, so the variants of one station meet."""
+    if NYC:   # "Times Square–42nd Street" and "Times Square - 42nd Street" are one name
+        n = re.sub(r"\s*\((?:[^)]*(?:Line|Lines|line))\)\s*$", "", n.replace("\u2013", "-").replace("\u2014", "-"))
+        return re.sub(r"\s*-\s*", "-", n).strip()
     if BCN:
         n = re.sub(r"^Barcelona\s*-\s*", "", n.replace("\u2013", "-"))
         return re.sub(r"\s+-\s+", " - ", n).strip()
@@ -145,7 +169,7 @@ def allowed(kind, ref):
     """Which lines a station of this kind can serve."""
     if LON:
         return (kind == "tram") == (ref == "Tram")
-    if PAR or BCN:
+    if PAR or BCN or NYC:
         return (kind == "tram") == (KIND(ref) == "tramvay")
     if kind == "tram":
         return ref.startswith("T")
@@ -292,6 +316,22 @@ def build(wide, places_path):
         r["ref"] = tuple(refs_of((r["names"] or {}).get("primary"))) or None
         if PAR and not r["ref"] and r["class"] == "funicular":
             r["ref"] = ("Funi",)
+    if NYC:   # the station throats of Grand Central and Penn Station: dozens of short yard tracks that draw as a
+        # dark blot; the long running tracks through the tunnels stay
+        yard = ("Grand Central Terminal", "New York Terminal District")
+        rows = [r for r in rows if (r["names"] or {}).get("primary") not in yard or r["g"].length * bm.KY >= 250]
+        # and the commuter railways' bundles of parallel tracks thinned to a line or two: a track is left out
+        # when most of it runs within about 15 m of a longer track of its line already kept
+        kept, keep = defaultdict(list), []
+        for r in sorted(rows, key=lambda r: -r["g"].length):
+            ref = r["ref"][0] if r["ref"] and len(r["ref"]) == 1 and KIND(r["ref"][0]) == "banliyö" else None
+            if ref in ("MNR", "PENN"):
+                near = [k for k in kept[ref] if k.distance(r["g"]) < 0.00015]
+                if near and r["g"].intersection(shapely.union_all(near).buffer(0.00015)).length > 0.6 * r["g"].length:
+                    continue
+                kept[ref].append(r["g"])
+            keep.append(r)
+        rows = keep
     if BCN:   # unnamed metro tunnels: vote by the stations they pass
         own = {}
         for ref, names in BCN_STATIONS.items():

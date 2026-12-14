@@ -39,6 +39,12 @@ const [url = 'http://127.0.0.1:8766/', out = '.'] = process.argv.slice(2);
     await p.click('#hist'); await p.waitForTimeout(350);
     ok((await p.textContent('#histp .hh b')) === 'Barselona' && (await p.$$('#histp .hi')).length === 14, name + ' Barcelona has its own notes');
     await p.screenshot({path: `${out}/hist-${name}-bcn.png`});
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    await p.click('#city'); await p.waitForTimeout(300); await p.click('#citym [data-city="newyork"]');
+    await p.waitForSelector('#load.hide', {state: 'attached', timeout: 60000}); await p.waitForTimeout(3500);
+    await p.click('#hist'); await p.waitForTimeout(350);
+    ok((await p.textContent('#histp .hh b')) === 'New York' && (await p.$$('#histp .hi')).length === 14, name + ' New York has its own notes');
+    await p.screenshot({path: `${out}/hist-${name}-nyc.png`});
     ok(errs.length === 0, name + ' no errors ' + errs.slice(0, 3).join(' | '));
     await ctx.close();
   }

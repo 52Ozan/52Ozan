@@ -66,6 +66,13 @@ def province(raw):
                                      if r["subtype"] == "country" and r["is_land"] and (r["names"] or {}).get("primary") == spec["country"]])
         area = shapely.union_all([land, reach.difference(country)]).buffer(0.0005).buffer(-0.0005)
         return area.simplify(0.0002), land.simplify(0.0002)
+    if "county" in spec:   # a county whose outline takes in its waters (Manhattan): that is the area, its land
+        # is the part on the country's land
+        area = next(shapely.from_wkb(r["geometry"]) for r in rows if r["subtype"] == "county" and r["is_land"]
+                    and (r["names"] or {}).get("primary") == spec["county"])
+        country = shapely.union_all([shapely.clip_by_rect(shapely.from_wkb(r["geometry"]), *area.buffer(0.01).bounds) for r in rows
+                                     if r["subtype"] == "country" and r["is_land"] and (r["names"] or {}).get("primary") == spec["country"]])
+        return area.simplify(0.0002), area.intersection(country).simplify(0.0002)
     if "counties" in spec:   # a city made of districts and no sea of its own: the union is both
         u = shapely.union_all([shapely.from_wkb(r["geometry"]) for r in rows if r["subtype"] == "county" and r["is_land"]
                                and (r["names"] or {}).get("primary") in spec["counties"]])
