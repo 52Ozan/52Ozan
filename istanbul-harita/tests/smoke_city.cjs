@@ -84,6 +84,9 @@ async function run(name, ctxOpts, theme) {
   for (let i = 0; i < 2; i++) { await page.click('#zin'); await page.waitForTimeout(400); }
   await tilesIdle(page);
   await page.screenshot({ path: `${out}/${name}-5-zoom.png` });
+  await page.click('#zline'); await page.waitForTimeout(200);
+  assert((await page.getAttribute('#zline', 'aria-pressed')) === 'false', `${name}: rail lines can be hidden`);
+  await page.click('#zline');
   await page.click('#z3d'); await page.waitForTimeout(1200);
   assert((await page.getAttribute('#z3d', 'aria-pressed')) === 'true', `${name}: 3D tilt on`);
   await page.screenshot({ path: `${out}/${name}-6-3d.png` });
