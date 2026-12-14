@@ -619,11 +619,21 @@ const fmtM = m => m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocale
 const dot = c => `<span class="dot" style="background:${esc(P.cats[c].renk)};color:${esc(P.cats[c].renk)}"></span>`;
 const icon = c => `<span class="ico" style="background:${esc(P.cats[c].renk)}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${GLYPH[c] || GLYPH.diger}"/></svg></span>`;
 const SVG = {walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 3v3M7 12l3-4 4 1 3 3M11 15l-1-5"/></svg>', map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>', book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></svg>', check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>'};
-const poiRow = p => `<button class="row" data-poi="${esc(p.id)}">${PH[p.id] ? `<img class="th" src="img/k/${esc(p.id)}.jpg" alt="" loading="lazy">` : icon(p.cat)}<span class="t">${esc(p.ad)}<small>${esc(p.donem)}</small></span>${visited.has(p.id) ? '<span class="ok">✓</span>' : ''}</button>`;
+const poiRow = p => `<button class="row" data-poi="${esc(p.id)}">${PH[p.id] ? `<img class="th" data-src="img/k/${esc(p.id)}.jpg" alt="">` : icon(p.cat)}<span class="t">${esc(p.ad)}<small>${esc(p.donem)}</small></span>${visited.has(p.id) ? '<span class="ok">✓</span>' : ''}</button>`;
 const stopRow = (t, extra = '') => `<button class="row" data-stop="${P.stops.indexOf(t)}">${t.lines.length ? badge(t.lines[0]) : `<span class="tag">${esc(t.tag)}</span>`}<span class="t">${esc(t.ad)}<small>${esc(t.sub)}</small></span>${extra}</button>`;
 const foot = `<p class="foot">Harita verisi © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap katkıcıları</a> (ODbL), Overture Maps Foundation. Konumunuz gösterilmez; yürüme süreleri yaklaşık, ziyaretler hariçtir.</p>`;
 const nearestArea = (x, y) => { let b = null, bd = 1e12; for (const a of P.areas) if (a.s < 3) { const d = (a.x - x) ** 2 + (a.y - y) ** 2 - (a.s === 2 ? 4e6 : 0); if (d < bd) { bd = d; b = a; } } return b ? b.ad : ''; };
 
+// The viewer only allows images from blob:/data: URLs, so photos are fetched and shown as blobs.
+const blobs = new Map();
+const imgIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { imgIO.unobserve(e.target); showImg(e.target); } }), {root: body, rootMargin: '300px'}) : null;
+function showImg(el) {
+  const u = el.dataset.src; if (!u) return;
+  let pr = blobs.get(u);
+  if (!pr) { pr = fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => URL.createObjectURL(b)); blobs.set(u, pr); pr.catch(() => blobs.delete(u)); }
+  pr.then(src => { el.src = src; }).catch(() => { const h = el.closest('.hero'); if (h) h.remove(); });
+}
+function loadImgs() { for (const el of body.querySelectorAll('img[data-src]')) { if (imgIO && el.classList.contains('th')) imgIO.observe(el); else showImg(el); } }
 function render() {
   $('#t-yerler').setAttribute('aria-selected', S.tab === 'yerler');
   $('#t-rotalar').setAttribute('aria-selected', S.tab === 'rotalar');
@@ -639,6 +649,7 @@ function render() {
   else h = placeList();
   body.innerHTML = h + foot;
   body.scrollTop = 0;
+  loadImgs();
 }
 function placeList() {
   const list = P.poi.filter(p => S.cats.size === 0 || S.cats.has(p.cat));
@@ -659,7 +670,7 @@ function nearby(p) {
 function card(p) {
   const {st, ps} = nearby(p), rs = P.routes.filter(r => r.stops.includes(p.id)), c = P.cats[p.cat], f = PH[p.id], v = visited.has(p.id);
   return `<div class="card"><button class="back" data-act="close">← ${S.q ? 'Sonuçlar' : 'Listeye dön'}</button>
-  ${f ? `<div class="hero"><img src="img/${esc(p.id)}.jpg" alt="${esc(p.ad)}"><span class="cr">Fotoğraf: ${esc(f.author)} · ${esc(f.license)} · <a href="${esc(f.page)}">Wikimedia Commons</a></span></div>` : ''}
+  ${f ? `<div class="hero"><img data-src="img/${esc(p.id)}.jpg" alt="${esc(p.ad)}"><span class="cr">Fotoğraf: ${esc(f.author)} · ${esc(f.license)} · <a href="${esc(f.page)}">Wikimedia Commons</a></span></div>` : ''}
   <div class="kat">${icon(p.cat)}${esc(c.ad)} · ${esc(p.bolge)}</div>
   <h2>${esc(p.ad)}</h2>
   <div class="acts">

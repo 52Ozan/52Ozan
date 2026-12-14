@@ -9,7 +9,7 @@ Stage 1: Commons category -> page image (Wikidata P18 shown by the category info
 import html, io, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 UA = "istanbul-gezi-haritasi/1.0 (static map build; one request at a time)"
-GAP = 3.0
+GAP = 1.5
 _last = [0.0]
 
 CATS = {
