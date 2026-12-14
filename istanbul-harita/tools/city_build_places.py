@@ -10,8 +10,14 @@ from collections import defaultdict
 
 import build_map as bm
 import city_build as cb
-import city_places as cp
-import places as yp
+import cities
+if cities.NAME == "london":
+    import london_places as cp
+    class yp:   # no Historic Peninsula set outside İstanbul
+        POI, AREAS = [], []
+else:
+    import city_places as cp
+    import places as yp
 from build_places import walk_graph, route, _simplify, WALKABLE, largest_component
 
 

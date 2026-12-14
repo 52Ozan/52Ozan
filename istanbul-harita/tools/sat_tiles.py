@@ -169,8 +169,8 @@ def build(overview, out, scene=SCENE, px=PX, sharpen=False, block=BLOCK, keep=No
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a[0] == "merge":
-        print(merge(a[1], a[2]))
+    if a[0] == "merge":   # merge OVERVIEW_JSON OUT_TIF [SCENE ...]  (first valid pixel wins, in this order)
+        print(merge(a[1], a[2], a[3:] or SCENES))
     elif a[0] == "dist":   # dist LAND_WKB OUT_NPZ LON0 LAT0 LON1 LAT1
         import shapely
         d, lo0, la1, step = coast_distance(shapely.from_wkb(open(a[1], "rb").read()), tuple(map(float, a[3:7])))

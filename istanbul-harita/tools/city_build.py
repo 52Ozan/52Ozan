@@ -12,8 +12,9 @@ import json, math, os, sys
 from collections import defaultdict
 
 import build_map as bm
+import cities
 
-ORIGIN = (28.98, 41.02)
+ORIGIN = cities.CITY["origin"]   # MAP_CITY picks the city (tools/cities.py)
 BBOX = (28.84, 40.84, 29.15, 41.19)   # overall bounds
 AREAS = [(28.84, 40.84, 29.12, 41.19), (29.12, 40.84, 29.15, 40.89)]  # city + Büyükada strip
 TILE = 5000          # 2.5 km
@@ -49,14 +50,21 @@ def pack_tiles(sizes, limit=PACK_LIMIT, top=PACK_TOP):
 
 
 def province(raw):
-    """(area polygon with its waters, land-only polygon) of İstanbul, or None."""
+    """(map area polygon, land-only polygon) of the city (cities.CITY["area"]), or None."""
     import shapely, pyarrow.parquet as pq
     p = os.path.join(raw, "division_area.parquet")
     if not os.path.exists(p):
         return None
     sea = land = None
-    for r in pq.read_table(p, columns=["geometry", "subtype", "names", "is_land", "is_territorial"]).to_pylist():
-        if r["subtype"] == "region" and (r["names"] or {}).get("primary") == "İstanbul":
+    spec = cities.CITY["area"]
+    rows = pq.read_table(p, columns=["geometry", "subtype", "names", "is_land", "is_territorial"]).to_pylist()
+    if "counties" in spec:   # a city made of districts and no sea of its own: the union is both
+        u = shapely.union_all([shapely.from_wkb(r["geometry"]) for r in rows if r["subtype"] == "county" and r["is_land"]
+                               and (r["names"] or {}).get("primary") in spec["counties"]])
+        area = u.buffer(0.008).buffer(-0.008)   # close the river between boroughs whose edges stop at the banks
+        return area.simplify(0.0002), u.simplify(0.0002)
+    for r in rows:
+        if r["subtype"] == "region" and (r["names"] or {}).get("primary") == spec["region"]:
             g = shapely.from_wkb(r["geometry"])
             if r["is_land"]:
                 land = g

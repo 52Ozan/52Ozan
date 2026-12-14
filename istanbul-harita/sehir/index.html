@@ -51,6 +51,18 @@ a{color:var(--accent)}
 #grab{padding:18px 18px 4px;flex:none}
 #handle{display:none}
 h1{font:700 28px/1.1 var(--serif);letter-spacing:-.02em;margin:0}
+#city{font:inherit;letter-spacing:inherit;display:inline-flex;align-items:center;gap:6px;min-height:44px;border-radius:12px;padding:0 6px;margin-left:-6px}
+#city:hover{background:var(--soft)}
+#city svg{width:20px;height:20px;color:var(--faint);transition:transform .2s}
+#city[aria-expanded=true] svg{transform:rotate(180deg)}
+#grab{position:relative}
+#citym{position:absolute;left:12px;top:62px;z-index:5;min-width:240px;padding:8px;border-radius:20px;color:var(--ink);box-shadow:inset 0 0 0 .5px var(--rim),var(--lift);transform-origin:left top;transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.2)}
+#citym.glass{background:linear-gradient(var(--chip),var(--chip)),var(--chip)}
+#citym[hidden]{display:block;opacity:0;transform:scale(.94);pointer-events:none;visibility:hidden}
+#citym a,#citym span{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 10px;border-radius:14px;font-size:17px;font-weight:600;color:var(--ink);text-decoration:none}
+#citym a:hover{background:var(--soft)}
+#citym small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+#citym .ck{margin-left:auto;width:18px;height:18px;color:var(--accent)}
 .sub{color:var(--mute);font-size:14px;margin:3px 0 12px}
 .search{position:relative}
 .search svg{position:absolute;left:13px;top:50%;translate:0 -50%;width:19px;height:19px;color:var(--faint);pointer-events:none}
@@ -272,7 +284,8 @@ h3 .meta{font-weight:400;font-size:14px}
   <aside id="panel" class="glass" aria-label="Yerler ve rotalar">
     <div id="grab">
       <div id="handle" role="button" tabindex="0" aria-label="Paneli gizle ya da göster"></div>
-      <h1>İstanbul</h1>
+      <h1><button id="city" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="citym"><span id="cityn">İstanbul</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
+      <div id="citym" class="glass" role="menu" aria-label="Şehir seç" hidden></div>
       <p class="sub">39 ilçesiyle bütün İstanbul gezi haritası</p>
       <div class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -323,10 +336,11 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const fold = s => String(s).toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9]/g, '');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobile = () => innerWidth < 860;
-const UNIT = 0.5, FIT = [-10000, -8800, 13400, 8800], TILE_MIN = .07, MAX_TILES = 48;
+const UNIT = 0.5, TILE_MIN = .07, MAX_TILES = 48;
+let FIT = [-10000, -8800, 13400, 8800], CITY = {ad: 'İstanbul', cities: []};   // data/city.json fills these
 const ROAD = {a:[36,2.2,'major'], p:[28,2,'major'], s:[22,1.7,'mid'], t:[18,1.4,'mid'], r:[14,.9,'road'], z:[12,1.1,'road'], v:[8,.7,'road'], f:[4,.8,'foot'], x:[4,.8,'foot']};
 const ROAD_MIN = {a:0, p:0, s:.02, t:.035, r:.07, z:.1, v:.3, f:.35, x:.35};
-const BOLGE = ['Fatih', 'Beyoğlu', 'Beşiktaş', 'Şişli', 'Sarıyer', 'Eyüpsultan', 'Zeytinburnu', 'Üsküdar', 'Beykoz', 'Kadıköy', 'Adalar'];
+let BOLGE = ['Fatih', 'Beyoğlu', 'Beşiktaş', 'Şişli', 'Sarıyer', 'Eyüpsultan', 'Zeytinburnu', 'Üsküdar', 'Beykoz', 'Kadıköy', 'Adalar'];
 
 let OV, P, W = 0, H = 0, dpr = 1, pal = {};
 const V = {cx: 0, cy: 0, s: .02, k: 1};   // k: vertical squash = cos(tilt) for the 3D view
@@ -441,7 +455,8 @@ function getPack(name) {
   if (packs.size > 6) packs.delete(packs.keys().next().value);
   return p;
 }
-const satTiles = new Map(), SAT = {s0: new Set(), s: new Set(), s2: new Set()}, SATSEA = '#243646';
+const satTiles = new Map(), SAT = {s0: new Set(), s: new Set(), s2: new Set()}, SATSEA_ = '#243646';
+let SATSEA = SATSEA_;
 let satFrame = 0;
 function wantSat(k) {
   let t = satTiles.get(k); if (t) { t.used = satFrame; return t; }
@@ -997,7 +1012,7 @@ function renderWx() {
     return `<div class="wxd"><span>${k ? DAYN[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()] : 'Bugün'}</span>${wxIcon(d.c, 1)}<i>${num(d.lo)}° / ${num(d.hi)}°</i></div>`;
   }).join('');
   const at = new Date(WX.at).toLocaleString('tr-TR', {timeZone: WX.tz, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
-  p.innerHTML = `<div class="wxn"><div><div class="wxs">İstanbul</div><b>${num(T)}°</b><div class="wxs">${wxText(C)}</div></div>${wxIcon(C, D)}</div>
+  p.innerHTML = `<div class="wxn"><div><div class="wxs">${esc(CITY.ad)}</div><b>${num(T)}°</b><div class="wxs">${wxText(C)}</div></div>${wxIcon(C, D)}</div>
     <div class="wxm">Hissedilen ${num(WX.f[i])}° · rüzgâr ${num(WX.w[i])} km/sa · yağış olasılığı %${num(WX.p[i])}</div>
     <div class="wxh">${hrs}</div>${days}<p class="wxf">Open-Meteo tahmini, ${at} tarihinde alındı.</p>`;
 }
@@ -1113,7 +1128,7 @@ function render() {
 function placeList() {
   const list = P.poi.filter(p => S.cats.size === 0 || S.cats.has(p.cat));
   const n = P.poi.filter(p => visited.has(p.id)).length;
-  const SHORT = {cami: 'Camiler', bizans: 'Bizans', kilise: 'Kiliseler', saray: 'Saraylar', carsi: 'Çarşılar', sur: 'Surlar', muze: 'Müzeler', manzara: 'Manzara', park: 'Parklar', diger: 'Diğer'};
+  const SHORT = {...{cami: 'Camiler', bizans: 'Bizans', kilise: 'Kiliseler', saray: 'Saraylar', carsi: 'Çarşılar', sur: 'Surlar', muze: 'Müzeler', manzara: 'Manzara', park: 'Parklar', diger: 'Diğer'}, ...(CITY.short || {})};
   let h = '';
   if (S.cats.size === 1) { const c = [...S.cats][0]; h += `<div class="fhead"><b>${icon(c)} ${esc(P.cats[c].ad)}</b><button class="back" data-act="allcats">Tümü</button></div>`; }
   else if (!S.cats.size) {
@@ -1166,7 +1181,7 @@ function stopCard(t) {
   ${t.lines.length ? `<h3>Hatlar</h3>` + t.lines.map(lineRow).join('') : ''}
   ${ps.length ? `<h3>Yürüme mesafesindeki yerler</h3>` + ps.map(([q, d]) => `<button class="row" data-poi="${esc(q.id)}">${dot(q.cat)}<span class="t">${esc(q.ad)}</span><span class="meta">${fmtM(d)}</span></button>`).join('') : ''}</div>`;
 }
-const TUR = {metro: 'Metro', tramvay: 'Tramvay', 'füniküler': 'Füniküler', 'banliyö': 'Marmaray ve banliyö'};
+let TUR = {metro: 'Metro', tramvay: 'Tramvay', 'füniküler': 'Füniküler', 'banliyö': 'Marmaray ve banliyö'};
 const lineRow = l => `<button class="row" data-line="${esc(l.ref)}">${badge(l)}<span class="t">${esc(l.ad)}<small>${esc(TUR[l.tur])} · ${l.stops.length} istasyon haritada</small></span></button>`;
 function lineList() {
   let h = `<p class="meta">Raylı sistem hatları. Bir hatta dokunun; haritada öne çıksın, istasyonları sırayla görünsün. Yer altından geçen kısımlar kesikli çizilir; renkler resmî renklere yakındır.</p>`;
@@ -1211,7 +1226,7 @@ function bizCard({t, i}) {
   <h2>${esc(n)}</h2>
   <div class="acts">
     <a class="btn pri" href="https://maps.apple.com/?daddr=${la},${lo}&amp;dirflg=w">${SVG.walk}Yol tarifi</a>
-    <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(n + ' ' + semt + ' İstanbul')}">${SVG.map}Google'da aç</a>
+    <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(n + ' ' + semt + ' ' + CITY.ad)}">${SVG.map}Google'da aç</a>
   </div>
   <div class="box"><div><b>Tür</b><span>${esc(b.ad)}</span></div><div><b>Semt</b><span>${esc(semt)}</span></div></div>
   <p class="meta">Açılış saatleri, telefon ve yorumlar için Google'da açın. Bilgiler OpenStreetMap ve Overture Maps kayıtlarından alındı; güncel olmayabilir.</p>
@@ -1345,6 +1360,31 @@ $('#cmenu').addEventListener('click', e => { e.stopPropagation(); const b = e.ta
 document.addEventListener('pointerdown', e => { if (!$('#cmenu').hidden && !$('#cmenu').contains(e.target) && !$('#chips').contains(e.target)) openCmenu(false); }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#cmenu').hidden) { openCmenu(false); $('#cmore')?.focus(); } });
 
+/* ---------- city ---------- */
+function applyCity(c) {
+  if (!c) return;
+  CITY = c;
+  if (c.fit) FIT = c.fit;
+  if (c.satsea) SATSEA = c.satsea;
+  if (c.tur) TUR = c.tur;
+  $('#cityn').textContent = c.ad;
+  if (c.sub) $('.sub').textContent = c.sub;
+  if (c.transit) {
+    tmenu.querySelectorAll('.tr').forEach(b => { const t = c.transit[b.dataset.k]; if (!t) { b.hidden = true; return; } b.hidden = false;
+      const ic = b.querySelector('.ic'); ic.style.background = t[2]; if (t[3]) ic.textContent = t[3];
+      const n = b.querySelector('.n'); n.firstChild.textContent = t[0]; n.querySelector('small').textContent = t[1]; });
+  }
+  const others = (c.cities || []);
+  $('#citym').innerHTML = others.map(o => o.id === c.id
+    ? `<span aria-current="true">${esc(o.ad)}<small>${esc(o.sub || '')}</small><svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`
+    : /^https:\/\//.test(o.url || '') ? `<a role="menuitem" href="${esc(o.url)}" target="_top">${esc(o.ad)}<small>${esc(o.sub || '')}</small></a>` : '').join('');
+  $('#city').disabled = others.length < 2;
+}
+const openCity = on => { $('#citym').hidden = !on; $('#city').setAttribute('aria-expanded', on); };
+$('#city').addEventListener('click', e => { e.stopPropagation(); openCity($('#citym').hidden); });
+document.addEventListener('pointerdown', e => { if (!$('#citym').hidden && !$('#citym').contains(e.target) && !$('#city').contains(e.target)) openCity(false); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#citym').hidden) { openCity(false); $('#city').focus(); } });
+
 /* ---------- start ---------- */
 new ResizeObserver(() => { resize(); if (mobile()) setSheet(sheet); }).observe(box);
 new MutationObserver(() => { readPalette(); req(); }).observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
@@ -1352,6 +1392,7 @@ readPalette();
 (async () => {
   try {
     const fontReady = document.fonts ? Promise.race([Promise.all([document.fonts.load(`500 12px Inter`), document.fonts.load(`600 12px Inter`), document.fonts.load(`500 12px 'Instrument Sans'`), document.fonts.load(`600 13px 'Instrument Sans'`), document.fonts.load(`700 14px 'Instrument Sans'`), document.fonts.load(`italic 500 16px Literata`)]), new Promise(r => setTimeout(r, 2500))]) : null;
+    applyCity(await getJSON('data/city.json').catch(() => null));
     [OV, P, LN, PH] = await Promise.all([getJSON('data/overview.json', 'Harita yükleniyor…'), getJSON('data/places.json'), getJSON('data/lines.json'), getJSON('data/photos.json').catch(() => ({}))]);
     const [bz, st] = await Promise.all([getJSON('data/biz.json').catch(() => ({})), getJSON('data/sat.json').catch(() => ({}))]);
     BIZP = Array.isArray(bz) ? {} : bz;
@@ -1359,6 +1400,9 @@ readPalette();
     $('#lt').textContent = 'Harita hazırlanıyor…'; $('#lb').style.width = '100%';
     await new Promise(r => setTimeout(r, 0));
     indexOverview(); indexPlaces(); indexLines(); await fontReady;
+    { // place groups: the city's own order first, then every other district that has places
+      const n = {}; for (const p of P.poi) n[p.bolge] = (n[p.bolge] || 0) + 1 + p.o;
+      BOLGE = [...new Set([...(CITY.bolge || BOLGE), ...Object.keys(n).sort((a, b) => n[b] - n[a])])].filter(b => n[b]); }
     resize(); setSheet('peek'); chips(); render();
     const target = fitView(FIT, 8, false);
     let sat = true; try { sat = localStorage.getItem('istanbul-harita:uydu') !== '0'; } catch (e) {}
