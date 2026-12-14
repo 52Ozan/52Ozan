@@ -401,7 +401,7 @@ function wantBiz(keys, done) {
 }
 const unproj = (x, y) => { const kx = Math.cos(OV.origin[1] * Math.PI / 180) * 111320; return [(OV.origin[1] - y * UNIT / 110574).toFixed(5), (OV.origin[0] + x * UNIT / kx).toFixed(5)]; };
 function drawGlyph(path, x, y, z) { ctx.save(); ctx.translate(x - z / 2, y - z / 2); ctx.scale(z / 24, z / 24); ctx.fillStyle = '#fff'; ctx.fill(path, 'evenodd'); ctx.restore(); }
-const L = {}, roadL = {}, named = new Map(), tiles = new Map();
+const L = {}, roadL = {}, roadLo = {}, named = new Map(), tiles = new Map();
 let hits = [], dirty = true, loading = 0, queue = [], streetData = null, streetLoading = false;
 let visited = new Set();
 try { visited = new Set(JSON.parse(localStorage.getItem('istanbul-harita:gittim') || '[]')); } catch (e) {}
@@ -476,6 +476,26 @@ class Chunks {
   // the pieces on screen as one path, so a see-through stroke does not darken where pieces meet
   path(vb, pad = 0) { let p = null; this.each(vb, c => { (p ||= new Path2D()).addPath(c); }, pad); return p; }
 }
+// Douglas-Peucker: the points of a line that matter at tolerance tol (map units), for the far views,
+// where every bend of every main road used to be stroked though it was smaller than a pixel
+function simplify(a, tol) {
+  const n = a.length / 2;
+  if (n < 3) return a;
+  const keep = new Uint8Array(n), st = [0, n - 1], t2 = tol * tol; keep[0] = keep[n - 1] = 1;
+  while (st.length) {
+    const j = st.pop(), i = st.pop(), ax = a[2 * i], ay = a[2 * i + 1], dx = a[2 * j] - ax, dy = a[2 * j + 1] - ay, L2 = dx * dx + dy * dy;
+    let best = -1, bd = t2;
+    for (let q = i + 1; q < j; q++) {
+      const px = a[2 * q] - ax, py = a[2 * q + 1] - ay, u = L2 ? Math.max(0, Math.min(1, (px * dx + py * dy) / L2)) : 0, ex = px - u * dx, ey = py - u * dy, d = ex * ex + ey * ey;
+      if (d > bd) { bd = d; best = q; }
+    }
+    if (best > 0) { keep[best] = 1; st.push(i, best, best, j); }
+  }
+  let m = 0; for (let q = 0; q < n; q++) m += keep[q];
+  const o = new Float32Array(2 * m); let w = 0;
+  for (let q = 0; q < n; q++) if (keep[q]) { o[w++] = a[2 * q]; o[w++] = a[2 * q + 1]; }
+  return o;
+}
 const addNamed = (map, n, a) => { if (!map.has(n)) map.set(n, []); map.get(n).push(a); };
 
 // detail tiles and businesses come packed: several 2.5 km tiles per file (see tools/city_build.py).
@@ -542,22 +562,25 @@ function indexOverview() {
   OV.sb = OV.bounds.slice();
   for (const k of ['land', 'water', 'green', 'cem', 'plaza']) { L[k] = new Layer(4000); for (const g of OV[k] || []) L[k].poly(g); }
   // the coastline in short pieces, so the shallow-water bands are drawn only where they are on screen
-  L.coast = new Layer(4000);
+  L.coast = new Layer(4000); L.coastLo = new Layer(4000);
   for (const g of OV.land || []) for (const ring of g) {
-    const a = undelta(ring); let st = 0, x0 = a[0], y0 = a[1], x1 = x0, y1 = y0;
+    const a0 = undelta(ring);
+    for (const [lay, a] of [[L.coast, a0], [L.coastLo, simplify(a0, 30)]]) {
+    let st = 0, x0 = a[0], y0 = a[1], x1 = x0, y1 = y0;
     for (let i = 2; i <= a.length; i += 2) {
       if (i < a.length) { const x = a[i], y = a[i + 1]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       if (i === a.length || x1 - x0 > 3000 || y1 - y0 > 3000) {
-        const end = Math.min(i + 2, a.length); if (end - st >= 4) L.coast.line(a.subarray(st, end));
+        const end = Math.min(i + 2, a.length); if (end - st >= 4) lay.line(a.subarray(st, end));
         st = i; if (i < a.length) { x0 = x1 = a[i]; y0 = y1 = a[i + 1]; }
       }
+    }
     }
   }
   for (const k of ['wall', 'tram', 'train', 'ferry']) { L[k] = new Chunks(); for (const g of OV[k] || []) L[k].add(undelta(g)); }
   L.area = new Path2D();
   for (const r of OV.area) { const a = undelta(r); L.area.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) L.area.lineTo(a[i], a[i + 1]); L.area.closePath(); }
-  for (const c of 'apst') roadL[c] = new Layer(4000);
-  for (const r of OV.road) { const a = undelta(r.p); roadL[r.c].line(a); if (r.n != null) addNamed(named, OV.names[r.n], a); }
+  for (const c of 'apst') { roadL[c] = new Layer(4000); roadLo[c] = new Layer(4000); }
+  for (const r of OV.road) { const a = undelta(r.p); roadL[r.c].line(a); roadLo[r.c].line(simplify(a, 14)); if (r.n != null) addNamed(named, OV.names[r.n], a); }
 }
 function indexPlaces() {
   P.routes.forEach(r => { r.pts = undelta(r.p); r.bb = bbox(r.pts); r.len = 0; for (let i = 2; i < r.pts.length; i += 2) r.len += Math.hypot(r.pts[i] - r.pts[i - 2], r.pts[i + 1] - r.pts[i - 1]); });
@@ -702,7 +725,7 @@ const req = () => { if (!dirty) { dirty = true; requestAnimationFrame(() => draw
 /* ---------- drawing ---------- */
 let ctx = cv.getContext('2d'), low = null, lowBase = null;
 const SNAP = {cv: document.createElement('canvas'), ok: false};
-let mapGen = 0;   // goes up when map data arrives (detail tiles, satellite pictures)
+let mapGen = 0, lastS = 0;   // goes up when map data arrives (detail tiles, satellite pictures)
 function lowPic() {
   const key = [pal.land, pal.green, pal.sea, pal.deep, S.show.deniz].join();
   if (low && low.key === key) return low;
@@ -737,8 +760,8 @@ function draw() {
   const vt = s >= TILE_MIN ? wantTiles([vbS[0] - 300, vbS[1] - 300, vbS[2] + 300, vbS[3] + 300]) : [];
   const ready = vt.filter(t => t.st === 'ok' && t.i * OV.tile < x1 + 300 && (t.i + 1) * OV.tile > x0 - 300 && t.j * OV.tile < y1 + 300 && (t.j + 1) * OV.tile > y0 - 300);
   $('#tl').hidden = !(s >= TILE_MIN && vt.some(t => (t.st === 'want' || t.st === 'loading') && t.i * OV.tile < x1 && (t.i + 1) * OV.tile > x0 && t.j * OV.tile < y1 && (t.j + 1) * OV.tile > y0));
-  const paint = (vb, Wv, Hv, ready) => {
-  const [x0, y0, x1, y1] = vb;
+  const paint = (vb, Wv, Hv, ready, s) => {   // s: the scale to draw at (ahead of the view while zooming in)
+  const [x0, y0, x1, y1] = vb, k = s * dpr;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = pal.out; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.setTransform(k, 0, 0, k * V.k, dpr * (Wv / 2 - V.cx * s), dpr * (Hv / 2 - V.cy * s * V.k));
@@ -755,15 +778,15 @@ function draw() {
     // (about 1.2 km and 180 m out), so the sea lightens into the shallows like on a chart
     ctx.save(); ctx.lineJoin = 'round';
     for (const [m, c, a] of [[2400, pal.sea, 1], [360, pal.shallow, .5]]) {
-      ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.lineWidth = Math.max(m, 2.5 / s); L.coast.each(vb, p => ctx.stroke(p));
+      ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.lineWidth = Math.max(m, 2.5 / s); (m > 1000 || s < .06 ? L.coastLo : L.coast).each(vb, p => ctx.stroke(p));
     }
     ctx.restore();
     fill(L.land, pal.land);
     for (const [key, col] of [['green', pal.green], ['cem', pal.cem], ['plaza', pal.plaza]]) { fill(L[key], col); for (const t of ready) fill(t.L[key], col); }
     fill(L.water, pal.sea); for (const t of ready) fill(t.L.water, pal.sea);
     }
-    const ba = S.sat ? Math.max(0, Math.min(.92, (s - .2) / .25)) : 1;
-    if (s > .07 && ba > 0) {
+    const ba = S.sat ? Math.max(0, Math.min(.92, (s - .2) / .25)) : Math.max(0, Math.min(1, (s - .12) / .04));
+    if (ba > 0) {
       ctx.globalAlpha = ba;
       const tl = (1 - V.k) / .45, hf = s > .45 ? Math.min(9, (s - .45) * 9 + 2) : 0, ht = s > .22 ? Math.min(34, (s - .22) * 48 + 4) : 0;
       const h = hf * (1 - tl) + ht * tl;
@@ -780,7 +803,7 @@ function draw() {
     }
     if (S.show.deniz) dashed(L.ferry, pal.ferry, 1.2, [5 / s, 5 / s], vb, s);
     const width = c => Math.max(ROAD[c][1], ROAD[c][0] * s);
-    const layersOf = c => 'apst'.includes(c) ? [roadL[c]] : ready.map(t => t.R[c]);
+    const layersOf = c => 'apst'.includes(c) ? [(s < .06 ? roadLo : roadL)[c]] : ready.map(t => t.R[c]);
     const order = ['f', 'x', 'v', 'r', 'z', 't', 's', 'p', 'a'];
     for (const c of order) {
       if (S.sat || s < ROAD_MIN[c] || c === 'f' || c === 'x') continue;
@@ -819,12 +842,27 @@ function draw() {
   const r = SNAP.ok ? s / SNAP.s : 0;
   const covers = SNAP.ok && r < 1.7 && x0 >= SNAP.vb[0] && x1 <= SNAP.vb[2] && y0 >= SNAP.vb[1] && y1 <= SNAP.vb[3];
   const same = SNAP.ok && Math.abs(r - 1) < 1e-9 && Math.abs(SNAP.cx - V.cx) * s < .2 && Math.abs(SNAP.cy - V.cy) * s * V.k < .2;
-  if (!(SNAP.ok && SNAP.key === key && (busy ? covers : same && !SNAP.busy && SNAP.gen === mapGen))) {
-    const c = SNAP.cv, cw = Math.round(Ws * dpr), ch = Math.round(Hs * dpr);
+  const zoomIn = busy && s > lastS * 1.0005; lastS = s;
+  let fresh = !(SNAP.ok && SNAP.key === key && (busy ? covers : same && !SNAP.busy && SNAP.gen === mapGen));
+  // still, with only new data in (tiles arriving one after another): redraw at most every 300 ms
+  // while more is on its way, so a gesture started meanwhile does not land on a long frame
+  if (fresh && !busy && SNAP.ok && SNAP.key === key && same && !SNAP.busy && (loading || indexQ.length)) {
+    const wait = 300 - (performance.now() - SNAP.t);
+    if (wait > 0) { fresh = false; clearTimeout(SNAP.later); SNAP.later = setTimeout(req, wait + 5); }
+  }
+  if (fresh) {
+    // zooming in: draw ahead, 1.4 times closer than now and only the screen's own area, so the
+    // picture stays sharp (shown a little smaller) and lasts 2.4 times the zoom before the next redraw
+    let ps = s, pW = Ws, pH = Hs, pvb = vbS;
+    if (zoomIn) {
+      const m = 1.12, L = 1.4; ps = s * L; pW = W * m * L; pH = H * m * L;
+      pvb = [V.cx - W * m / 2 / s, V.cy - H * m / 2 / (s * V.k), V.cx + W * m / 2 / s, V.cy + H * m / 2 / (s * V.k)];
+    }
+    const c = SNAP.cv, cw = Math.round(pW * dpr), ch = Math.round(pH * dpr);
     if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
     const main = ctx; ctx = SNAP.ctx ||= c.getContext('2d');
-    try { paint(vbS, Ws, Hs, vt.filter(t => t.st === 'ok')); } finally { ctx = main; }
-    Object.assign(SNAP, {ok: true, key, gen: mapGen, busy, cx: V.cx, cy: V.cy, s, vb: vbS, Ws, Hs});
+    try { paint(pvb, pW, pH, vt.filter(t => t.st === 'ok'), ps); } finally { ctx = main; }
+    Object.assign(SNAP, {ok: true, key, gen: mapGen, busy, cx: V.cx, cy: V.cy, s: ps, vb: pvb, Ws: pW, Hs: pH, t: performance.now()});
   }
   { // the picture, shifted and scaled to the view
     const r = s / SNAP.s;
