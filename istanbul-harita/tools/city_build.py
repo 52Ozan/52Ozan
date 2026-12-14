@@ -1,7 +1,12 @@
-"""Build the city map: data/overview.json, data/t/{i}_{j}.json tiles, data/streets.json.
+"""Build the map of the whole province: data/overview.json, packed detail tiles
+data/t/{pack}.json, data/streets.json.
 
 Usage: python3 city_build.py RAW_DIR OUT_DIR
+The area is İstanbul's province polygon with its waters (division_area.parquet in RAW_DIR);
+without that file the old city-centre boxes are used.
 Same encoding as build_map: integers in 0.5 m units from ORIGIN, rings/lines delta-encoded.
+Detail tiles are 2.5 km squares; neighbouring tiles are packed into one file (quadtree,
+at most PACK_LIMIT bytes) so the whole province stays within the artifact's file limit.
 """
 import json, math, os, sys
 from collections import defaultdict
@@ -12,7 +17,52 @@ ORIGIN = (28.98, 41.02)
 BBOX = (28.84, 40.84, 29.15, 41.19)   # overall bounds
 AREAS = [(28.84, 40.84, 29.12, 41.19), (29.12, 40.84, 29.15, 40.89)]  # city + Büyükada strip
 TILE = 5000          # 2.5 km
-BIG = 20000.0        # m²: parks larger than this go to the overview
+BIG = 50000.0        # m²: parks larger than this go to the overview
+PACK_LIMIT = 1_400_000
+PACK_TOP = 8         # tiles per side of the largest pack
+
+
+def pack_tiles(sizes, limit=PACK_LIMIT, top=PACK_TOP):
+    """sizes: {(i, j): bytes} -> {(i, j): pack name}. Quadtree from top x top blocks; a block is
+    split in four while its tiles weigh more than `limit` (single tiles are never split)."""
+    out = {}
+
+    def go(n, bi, bj, keys):
+        if n == 1 or sum(sizes[k] for k in keys) <= limit:
+            name = f"{n}_{bi}_{bj}"
+            for k in keys:
+                out[k] = name
+            return
+        h = n // 2
+        for di in (0, 1):
+            for dj in (0, 1):
+                sub = [k for k in keys if math.floor(k[0] / h) == bi * 2 + di and math.floor(k[1] / h) == bj * 2 + dj]
+                if sub:
+                    go(h, bi * 2 + di, bj * 2 + dj, sub)
+
+    blocks = defaultdict(list)
+    for k in sizes:
+        blocks[(math.floor(k[0] / top), math.floor(k[1] / top))].append(k)
+    for (bi, bj), keys in blocks.items():
+        go(top, bi, bj, keys)
+    return out
+
+
+def province(raw):
+    """(area polygon with its waters, land-only polygon) of İstanbul, or None."""
+    import shapely, pyarrow.parquet as pq
+    p = os.path.join(raw, "division_area.parquet")
+    if not os.path.exists(p):
+        return None
+    sea = land = None
+    for r in pq.read_table(p, columns=["geometry", "subtype", "names", "is_land", "is_territorial"]).to_pylist():
+        if r["subtype"] == "region" and (r["names"] or {}).get("primary") == "İstanbul":
+            g = shapely.from_wkb(r["geometry"])
+            if r["is_land"]:
+                land = g
+            elif r["is_territorial"]:
+                sea = g
+    return sea.simplify(0.0004), land.simplify(0.0002)
 
 
 def tile_of(x, y):
@@ -60,7 +110,10 @@ def build(raw, out):
 
     bm.set_origin(*ORIGIN)
     deg = 1.0 / bm.KY
-    clip = shapely.union_all([shapely.box(*b) for b in AREAS]).simplify(0)
+    pv = province(raw)
+    clip = pv[0] if pv else shapely.union_all([shapely.box(*b) for b in AREAS]).simplify(0)
+    bbox = clip.bounds
+    pclip = shapely.prepared.prep(clip)
     os.makedirs(os.path.join(out, "t"), exist_ok=True)
 
     def rows(f, cols=None):
@@ -69,7 +122,7 @@ def build(raw, out):
 
     def geom(r):
         g = shapely.from_wkb(r["geometry"])
-        return g if g.intersects(clip) else None
+        return g if pclip.intersects(g) else None
 
     def area_m2(g):
         return g.area * bm.KX * bm.KY
@@ -102,7 +155,7 @@ def build(raw, out):
         if g.is_empty:
             return
         if area_m2(g) > BIG:
-            O[key] += bm.enc_poly(g, 3 * deg, 200)
+            O[key] += bm.enc_poly(g, 5 * deg, 200)
         else:
             T[centre_tile(g)][key] += bm.enc_poly(g, tol * deg, 40)
 
@@ -142,6 +195,7 @@ def build(raw, out):
             name_ix[n] = len(names); names.append(n)
         return name_ix[n]
 
+    ov_roads = defaultdict(list)   # overview roads, merged per (class, name) below
     for r in rows("segment"):
         g = geom(r)
         if g is None:
@@ -153,7 +207,7 @@ def build(raw, out):
         field = "rail_flags" if st == "rail" else "road_flags"
         name = bm._name(r)
         for part in bm.above_ground(g, r, field):
-            part = part.intersection(clip)
+            part = part if pclip.contains(part) else part.intersection(clip)
             if part.is_empty:
                 continue
             if st == "rail":
@@ -166,8 +220,7 @@ def build(raw, out):
             if not rc:
                 continue
             if rc in "apst":
-                for p in bm.enc_lines(part, 1.2 * deg):
-                    O["road"].append({"c": rc, "p": p, **({"n": gname(name)} if name else {})})
+                ov_roads[(rc, name)].append(part)
             x0, y0 = bm.project(part.bounds[0], part.bounds[3])
             x1, y1 = bm.project(part.bounds[2], part.bounds[1])
             for i in range(math.floor(x0 / TILE), math.floor(x1 / TILE) + 1):
@@ -190,30 +243,41 @@ def build(raw, out):
                                 T[(i, j)]["lab"].append(list(lab[:4]) + [lab[4], rc])
                             street_pts.append((name, lab[1], lab[2]))
 
+    for (rc, name), parts in ov_roads.items():
+        merged = shapely.line_merge(shapely.union_all([p for g in parts for p in bm._lines(g)]))
+        for p in bm.enc_lines(merged, 1.6 * deg):
+            O["road"].append({"c": rc, "p": p, **({"n": gname(name)} if name else {})})
+
     for r in rows("building", ["geometry", "class"]):
         g = shapely.from_wkb(r["geometry"])
         c = g.centroid
-        if not clip.contains(c):
+        if not pclip.contains(c):
             continue
         key = "sacred" if r.get("class") in bm.SACRED_BUILDING else "build"
         T[centre_tile(g)][key] += bm.enc_poly(g, 0.35 * deg, 6)
 
-    # write tiles
-    index = {}
+    # write tiles, packed
+    enc = {}
     for t, lay in T.items():
         if not any(lay.values()):
             continue
         d = {k: v for k, v in lay.items() if v}
         d["names"] = sorted(tnames[t], key=tnames[t].get)
-        fn = f"{t[0]}_{t[1]}.json"
-        with open(os.path.join(out, "t", fn), "w", encoding="utf-8") as f:
-            json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
-        index[f"{t[0]}_{t[1]}"] = os.path.getsize(os.path.join(out, "t", fn))
+        enc[t] = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+    packs = pack_tiles({t: len(v.encode()) for t, v in enc.items()})
+    files = defaultdict(list)
+    for t, name in packs.items():
+        files[name].append(f'"{t[0]}_{t[1]}":{enc[t]}')
+    for name, parts in files.items():
+        with open(os.path.join(out, "t", name + ".json"), "w", encoding="utf-8") as f:
+            f.write("{" + ",".join(parts) + "}")
+    index = {f"{t[0]}_{t[1]}": name for t, name in packs.items()}
 
-    x0, y0 = bm.project(BBOX[0], BBOX[3])
-    x1, y1 = bm.project(BBOX[2], BBOX[1])
+    x0, y0 = bm.project(bbox[0], bbox[3])
+    x1, y1 = bm.project(bbox[2], bbox[1])
+    rings = [bm.delta(bm._proj_coords(g.exterior.coords)) for g in getattr(clip, "geoms", [clip])]
     overview = {"origin": list(ORIGIN), "unit": bm.UNIT, "tile": TILE, "bounds": [x0, y0, x1, y1],
-                "tiles": index, "names": names, "area": [bm.delta(bm._proj_coords(clip.exterior.coords))], **O}
+                "tiles": index, "names": names, "area": rings, **O}
     with open(os.path.join(out, "overview.json"), "w", encoding="utf-8") as f:
         json.dump(overview, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(out, "streets.json"), "w", encoding="utf-8") as f:
@@ -225,6 +289,7 @@ if __name__ == "__main__":
     ov = build(sys.argv[1], sys.argv[2])
     sz = lambda f: os.path.getsize(os.path.join(sys.argv[2], f)) // 1024
     print({k: len(v) for k, v in ov.items() if isinstance(v, (list, dict))})
+    td = os.path.join(sys.argv[2], "t")
+    ps = [os.path.getsize(os.path.join(td, f)) for f in os.listdir(td)]
     print("overview", sz("overview.json"), "KB; streets", sz("streets.json"), "KB; tiles",
-          len(ov["tiles"]), sum(ov["tiles"].values()) // 1048576, "MB, largest",
-          max(ov["tiles"].values()) // 1024, "KB")
+          len(ov["tiles"]), "in", len(ps), "packs,", sum(ps) // 1048576, "MB, largest", max(ps) // 1024, "KB")

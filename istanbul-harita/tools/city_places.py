@@ -202,6 +202,44 @@ NEW += [
      "Yazarın 1954'teki ölümüne kadar yaşadığı köşk; çalışma masası ve eşyalarıyla müze.", "", "Adalar", ""),
 ]
 
+# Merkezin dışında, il geneli (konumlar indirilen Overture verisinden okundu, 2026-11)
+NEW += [
+    ("istanbul-havalimani", "İstanbul Havalimanı", "diger", 41.26110, 28.74263, 1, "2018",
+     "Şehrin ana havalimanı; 2019'dan beri bütün tarifeli dış hat uçuşları burada. M11 metrosuyla Gayrettepe ve Kağıthane'ye bağlanır.", "IST, Istanbul Airport", "Arnavutköy", ""),
+    ("sabiha-gokcen", "Sabiha Gökçen Havalimanı", "diger", 40.90439, 29.30960, 1, "2001",
+     "Anadolu yakasının havalimanı; adını ilk kadın savaş pilotu Sabiha Gökçen'den alır. M4 metrosuyla Kadıköy'e bağlanır.", "SAW", "Pendik", ""),
+    ("rumeli-feneri", "Rumeli Feneri ve Kalesi", "manzara", 41.23764, 29.11111, 0, "Fener 1856 · kale 18. yüzyıl",
+     "Boğaz'ın Karadeniz'e açıldığı burunda, Kırım Savaşı yıllarında yakılan deniz feneri ve yanındaki kale; balıkçı köyünden açık deniz manzarası.", "Rumelifeneri", "Sarıyer", ""),
+    ("yoros", "Yoros Kalesi", "sur", 41.17862, 29.09489, 1, "Bizans ve Ceneviz",
+     "Anadolu Kavağı'nın üstündeki tepede, Boğaz'ın Karadeniz girişini gözeten kale. Burçlardan Karadeniz ve Yavuz Sultan Selim Köprüsü görünür.", "Anadolu Kavağı Kalesi", "Beykoz", ""),
+    ("yusa-tepesi", "Yuşa Tepesi", "manzara", 41.16237, 29.09023, 0, "",
+     "Beykoz'da Boğaz'a bakan yüksek tepe; Yuşa Peygamber'e atfedilen uzun mezar ve geniş Boğaz manzarası.", "", "Beykoz", ""),
+    ("sadberk-hanim", "Sadberk Hanım Müzesi", "muze", 41.16301, 29.04816, 0, "1980",
+     "Büyükdere'deki yalılarda açılan Türkiye'nin ilk özel müzesi: Anadolu arkeolojisi, Osmanlı kumaşları, çini ve gümüş eserler.", "Sadberk Hanim Museum", "Sarıyer", ""),
+    ("belgrad-ormani", "Belgrad Ormanı", "park", 41.19014, 28.95024, 1, "Osmanlı bentleri",
+     "Şehrin kuzeyindeki büyük orman; yürüyüş ve koşu yolları, piknik alanları ve İstanbul'a su taşıyan tarihî bentler.", "Belgrade Forest", "Sarıyer, Eyüpsultan", ""),
+    ("ataturk-arboretumu", "Atatürk Arboretumu", "park", 41.17662, 28.98448, 0, "",
+     "Bahçeköy'de dünyanın dört bir yanından ağaç türlerinin yetiştirildiği göletli araştırma ormanı; sakin yürüyüş yolları.", "Ataturk Arboretum", "Sarıyer", ""),
+    ("maglova-kemeri", "Mağlova Kemeri", "diger", 41.13617, 28.89342, 0, "16. yüzyıl · Mimar Sinan",
+     "Kırkçeşme suyolu için Mimar Sinan'ın yaptığı iki katlı su kemeri; Sinan'ın en beğendiği eserlerinden sayılır.", "Mağlova Su Kemeri", "Eyüpsultan", ""),
+    ("uzunkemer", "Uzunkemer", "diger", 41.17084, 28.90253, 0, "16. yüzyıl · Mimar Sinan",
+     "Kırkçeşme suyolunun en uzun kemeri; vadiyi yaklaşık 700 metre boyunca geçen iki katlı taş yapı.", "Uzun Kemer", "Eyüpsultan", ""),
+    ("kanuni-koprusu", "Mimar Sinan Köprüsü", "diger", 41.02187, 28.57071, 1, "1567 · Mimar Sinan",
+     "Büyükçekmece'de dört bölümden oluşan uzun taş köprü; Kanuni Sultan Süleyman için yapıldı ve Sinan'ın imzasını taşır.", "Kanuni Sultan Süleyman Köprüsü", "Büyükçekmece", ""),
+    ("florya-kosku", "Florya Atatürk Deniz Köşkü", "saray", 40.97264, 28.78254, 0, "1935",
+     "Atatürk için deniz üstünde kazıklara oturtulan yazlık köşk; bugün müze olarak gezilebilir.", "Ataturk Marine Mansion", "Bakırköy", ""),
+    ("polonezkoy", "Polonezköy", "park", 41.11016, 29.20561, 0, "1842",
+     "Polonyalı göçmenlerin kurduğu orman köyü; tabiat parkı, kır kahvaltıları ve yürüyüş yolları.", "Adampol", "Beykoz", ""),
+    ("kilyos", "Kilyos", "manzara", 41.24597, 29.03726, 0, "",
+     "Sarıyer'in Karadeniz kıyısındaki kumsal köyü; yazın şehrin en yakın deniz kumsallarından biri.", "Kumköy", "Sarıyer", ""),
+    ("sile-feneri", "Şile Feneri", "manzara", 41.17846, 29.61683, 1, "1859",
+     "Şile burnunda, 19. yüzyıldan beri yanan tarihî deniz feneri; çevresi Karadeniz'e bakan yürüyüş alanı.", "Sile Lighthouse", "Şile", ""),
+    ("sile-kalesi", "Şile Kalesi", "sur", 41.17970, 29.60991, 0, "Ortaçağ",
+     "Şile limanının önündeki adacığın üzerinde, Cenevizlilere atfedilen küçük kale.", "", "Şile", ""),
+    ("agva", "Ağva", "manzara", 41.13683, 29.84898, 0, "",
+     "Göksu ve Yeşilçay derelerinin Karadeniz'e döküldüğü sahil kasabası; dere kıyısında pansiyonlar ve kumsal.", "", "Şile", ""),
+]
+
 ROUTES = [
     *yp.ROUTES,
     ("galata-istiklal", "Galata'dan Taksim'e",
@@ -258,6 +296,9 @@ ROUTES += [
     ("haydarpasa-selimiye", "Haydarpaşa'dan Karacaahmet'e",
      "Gar binasından Selimiye Kışlası'na ve servili Karacaahmet Mezarlığı'na.",
      ["haydarpasa", "selimiye", "karacaahmet"]),
+    ("sile", "Şile: fener ve kale",
+     "Şile Feneri'nden kıyı boyunca limana, adacıktaki kaleye bakan kısa yürüyüş.",
+     ["sile-feneri", "sile-kalesi"]),
     ("heybeliada", "Heybeliada turu",
      "İskeleden çamlar arasından Ümit Tepesi'ndeki Ruhban Okulu'na.",
      ["heybeliada", "heybeliada-ruhban"]),
@@ -301,4 +342,7 @@ SEMT = [
 
 WATER = [
     ("Haliç", 41.0300, 28.9620), ("İstanbul Boğazı", 41.0650, 29.0480), ("Marmara Denizi", 40.9500, 28.9700),
+    ("Karadeniz", 41.4200, 29.1500), ("Küçükçekmece Gölü", 41.0184, 28.7474), ("Büyükçekmece Gölü", 41.0648, 28.5581),
+    ("Terkos (Durusu) Gölü", 41.3441, 28.5756), ("Ömerli Barajı", 41.0230, 29.4033), ("Alibeyköy Barajı", 41.1303, 28.9010),
+    ("Sazlıdere Barajı", 41.1329, 28.6839), ("Darlık Barajı", 41.0841, 29.5990),
 ]

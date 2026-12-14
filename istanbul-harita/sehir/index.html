@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>İstanbul gezi haritası</title>
-<meta name="claude:search" content="İstanbul şehir merkezi için kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası. İki yaka, Boğaz ve Adalar görünür; yaklaştıkça sokaklar ve binalar yüklenir. Kategori renkleriyle işaretli 142 önemli yere dokununca kısa tarih kartı açılır. Arama, 14 yürüyüş rotası, metro, tramvay, Marmaray istasyonları ve vapur iskeleleri içerir; raylı sistem hatları renkli çizgilerle, istasyonları sırayla listelenir. Google Maps benzeri, telefon dostu bir şehir haritası.">
+<meta name="claude:search" content="Bütün İstanbul ili (39 ilçe) için kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası. Silivri'den Şile'ye iki yaka, Boğaz, Adalar ve Karadeniz kıyıları uydu görüntüsüyle görünür; yaklaştıkça sokaklar ve binalar yüklenir. Kategori renkleriyle işaretli 161 önemli yere dokununca kısa tarih kartı açılır. Arama, 25 yürüyüş rotası, metro, tramvay, Marmaray istasyonları ve vapur iskeleleri içerir; raylı sistem hatları renkli çizgilerle, istasyonları sırayla listelenir. Google Maps benzeri, telefon dostu bir şehir haritası.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -193,7 +193,7 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
     <div id="grab">
       <div id="handle"></div>
       <h1>İstanbul</h1>
-      <p class="sub">Şehir merkezi, Boğaz ve Adalar gezi haritası</p>
+      <p class="sub">39 ilçesiyle bütün İstanbul gezi haritası</p>
       <div class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input id="q" type="search" placeholder="Yer, semt, sokak ya da durak ara" autocomplete="off" aria-label="Ara">
@@ -213,7 +213,7 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
     <div id="zoom" class="glass">
       <button id="zin" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="zout" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
-      <button id="zfit" aria-label="Şehir merkezini göster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="zfit" aria-label="Şehir merkezi ya da bütün İstanbul" title="Şehir merkezi / bütün İstanbul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <button id="zline" aria-label="Ulaşım katmanları" title="Ulaşım katmanları" aria-pressed="true" aria-haspopup="true" aria-expanded="false" aria-controls="tmenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 10.5h12M9.5 14h.01M14.5 14h.01M8 17l-2 4M16 17l2 4"/></svg></button>
       <button id="z3d" aria-label="3B görünüm" aria-pressed="false"><span class="t3">3B</span></button>
       <button id="zsat" aria-label="Uydu görünümü" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></button>
@@ -230,13 +230,13 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
     <div id="attr">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps</div>
     <div id="mode" class="glass" role="group" aria-label="Görünüm"><button data-m="map" aria-pressed="false">Harita</button><button data-m="sat" aria-pressed="true">Uydu</button></div>
     <div id="tl" class="glass" hidden>Bölge yükleniyor…</div>
-    <div id="load"><div class="lw"><b>İstanbul</b><span class="ls">Şehir merkezi, Boğaz ve Adalar</span><i><em id="lb"></em></i><span id="lt">Harita yükleniyor…</span></div></div>
+    <div id="load"><div class="lw"><b>İstanbul</b><span class="ls">39 ilçesiyle bütün İstanbul</span><i><em id="lb"></em></i><span id="lt">Harita yükleniyor…</span></div></div>
   </main>
 </div>
 <script>
 {
 const $ = s => document.querySelector(s);
-const cv = $('#cv'), ctx = cv.getContext('2d'), box = $('#mapbox'), panel = $('#panel'), body = $('#body');
+const cv = $('#cv'), box = $('#mapbox'), panel = $('#panel'), body = $('#body');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const fold = s => String(s).toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9]/g, '');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -285,18 +285,18 @@ const BIZ = {
 };
 for (const k in BIZ) BIZ[k].p = new Path2D(BIZ[k].g);
 const bizCatFor = q => { if (q.length < 3) return null; for (const k in BIZ) if (BIZ[k].kw.some(w => w.startsWith(q) || q.startsWith(w))) return k; return null; };
-const bizTiles = new Map(); let BIZKEYS = new Set(), bizLoading = 0;
+const bizTiles = new Map(); let BIZP = {}, bizLoading = 0;
 function tileKeys(vb) { const T = OV.tile, out = []; for (let i = Math.floor(vb[0] / T); i <= Math.floor(vb[2] / T); i++) for (let j = Math.floor(vb[1] / T); j <= Math.floor(vb[3] / T); j++) out.push(i + '_' + j); return out; }
 function wantBiz(keys, done) {
   let pending = 0;
   for (const k of keys) {
-    if (!BIZKEYS.has(k)) continue;
+    if (!BIZP[k]) continue;
     let t = bizTiles.get(k);
     if (t && t.st === 'ok') continue;
     pending++;
     if (t) { if (done) t.cbs.push(done); continue; }
     t = {key: k, st: 'loading', cbs: done ? [done] : []}; bizTiles.set(k, t);
-    getJSON('data/p/' + k + '.json').then(d => { t.n = d.n; t.c = d.c; t.p = d.p; t.st = 'ok'; t.keys = d.n.map(fold); })
+    getPack('p/' + BIZP[k]).then(pk => { const d = pk[k]; t.n = d.n; t.c = d.c; t.p = d.p; t.st = 'ok'; t.keys = d.n.map(fold); })
       .catch(() => { bizTiles.delete(k); }).finally(() => { req(); const cb = t.cbs; t.cbs = []; cb.forEach(f => f()); });
   }
   return pending;
@@ -320,7 +320,7 @@ async function getJSON(url, label) {
     const {done, value} = await rd.read();
     if (done) break;
     parts.push(value); n += value.length;
-    $('#lt').textContent = label + ' ' + (n / 1048576).toLocaleString('tr', {maximumFractionDigits: 1}) + ' MB'; $('#lb').style.width = Math.min(96, 4 + n / 21500) + '%';
+    $('#lt').textContent = label + ' ' + (n / 1048576).toLocaleString('tr', {maximumFractionDigits: 1}) + ' MB'; $('#lb').style.width = Math.min(96, 4 + n / 41000) + '%';
   }
   const b = new Uint8Array(n); let o = 0;
   for (const p of parts) { b.set(p, o); o += p.length; }
@@ -349,24 +349,45 @@ class Layer {
 }
 const addNamed = (map, n, a) => { if (!map.has(n)) map.set(n, []); map.get(n).push(a); };
 
-const satTiles = new Map();
+// detail tiles and businesses come packed: several 2.5 km tiles per file (see tools/city_build.py)
+const packs = new Map();
+function getPack(name) {
+  let p = packs.get(name);
+  if (p) packs.delete(name);
+  else { p = getJSON('data/' + name + '.json'); p.catch(() => packs.delete(name)); }
+  packs.set(name, p);
+  if (packs.size > 6) packs.delete(packs.keys().next().value);
+  return p;
+}
+const satTiles = new Map(), SAT = {s0: new Set(), s: new Set(), s2: new Set()}, SATSEA = '#243646';
+let satFrame = 0;
 function wantSat(k) {
-  let t = satTiles.get(k); if (t) return t;
-  t = {st: 'loading'}; satTiles.set(k, t);
+  let t = satTiles.get(k); if (t) { t.used = satFrame; return t; }
+  t = {st: 'loading', used: satFrame}; satTiles.set(k, t);
   fetch('data/' + k + '.jpg').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => createImageBitmap(b))
     .then(bmp => { t.bmp = bmp; t.st = 'ok'; req(); }).catch(() => { t.st = 'err'; });
   return t;
 }
 function drawSat(vb, s) {
-  // 4x4-tile mosaics (10 km a side); sharper set when zoomed in, low set as fallback while loading
-  const B = OV.tile * 4, b = OV.sb, e = .6 / s, hi = s >= .08;
-  for (let bi = Math.floor(Math.max(vb[0], b[0]) / B); bi <= Math.floor(Math.min(vb[2], b[2]) / B); bi++)
-    for (let bj = Math.floor(Math.max(vb[1], b[1]) / B); bj <= Math.floor(Math.min(vb[3], b[3]) / B); bj++) {
-      const k = 'b' + bi + '_' + bj;
-      let t = hi ? wantSat('s2/' + k) : null;
-      if (!t || !t.bmp) t = wantSat('s/' + k);
-      if (t.bmp) ctx.drawImage(t.bmp, bi * B - e, bj * B - e, B + 2 * e, B + 2 * e);
-    }
+  // three mosaic levels: s0 = 40 km (whole province, always underneath), s = 10 km at 10 m a pixel,
+  // s2 = sharpened 10 km mosaics for the city centre when zoomed in
+  satFrame++;
+  const b = OV.sb, e = .6 / s;
+  const each = (B, fn) => {
+    for (let bi = Math.floor(Math.max(vb[0], b[0]) / B); bi <= Math.floor(Math.min(vb[2], b[2]) / B); bi++)
+      for (let bj = Math.floor(Math.max(vb[1], b[1]) / B); bj <= Math.floor(Math.min(vb[3], b[3]) / B); bj++) fn('b' + bi + '_' + bj, bi * B, bj * B, B);
+  };
+  const put = (t, x, y, B) => { if (t && t.bmp) { ctx.drawImage(t.bmp, x - e, y - e, B + 2 * e, B + 2 * e); return true; } return false; };
+  each(OV.tile * 16, (k, x, y, B) => { if (SAT.s0.has(k)) put(wantSat('s0/' + k), x, y, B); });
+  if (s >= .01) each(OV.tile * 4, (k, x, y, B) => {
+    if (!SAT.s.has(k)) return;
+    if (s >= .08 && SAT.s2.has(k) && put(wantSat('s2/' + k), x, y, B)) return;
+    put(wantSat('s/' + k), x, y, B);
+  });
+  if (satTiles.size > 40) {   // free the bitmaps not drawn lately
+    const old = [...satTiles].filter(([, t]) => t.used < satFrame - 2 && t.st !== 'loading').sort((a, c) => a[1].used - c[1].used);
+    for (const [k, t] of old.slice(0, satTiles.size - 40)) { if (t.bmp) t.bmp.close(); satTiles.delete(k); }
+  }
 }
 function indexOverview() {
   OV.sb = OV.bounds.slice();
@@ -413,7 +434,7 @@ function pump() {
   while (loading < 4 && queue.length) {
     const t = queue.shift(); if (t.st !== 'want') continue;
     t.st = 'loading'; loading++;
-    getJSON('data/t/' + t.key + '.json').then(d => { indexTile(t, d); t.st = 'ok'; })
+    getPack('t/' + OV.tiles[t.key]).then(d => { indexTile(t, d[t.key]); t.st = 'ok'; })
       .catch(() => { t.st = 'want'; t.fail = (t.fail || 0) + 1; if (t.fail > 2) t.st = 'err'; })
       .finally(() => { loading--; pump(); req(); });
   }
@@ -440,20 +461,21 @@ function insets() {
 }
 function clampView() {
   const b = OV ? OV.bounds : [-30000, -40000, 30000, 40000];
-  V.s = Math.min(4, Math.max(.006, V.s));
+  V.s = Math.min(4, Math.max(.0008, V.s));
   V.cx = Math.min(b[2], Math.max(b[0], V.cx)); V.cy = Math.min(b[3], Math.max(b[1], V.cy));
 }
 const toScreen = (x, y) => [(x - V.cx) * V.s + W / 2, (y - V.cy) * V.s * V.k + H / 2];
 const toMap = (px, py) => [(px - W / 2) / V.s + V.cx, (py - H / 2) / (V.s * V.k) + V.cy];
-function viewFor(x, y, s) {
-  const i = insets(), vx = (i.l + W - i.r) / 2, vy = (i.t + H - i.b) / 2;
+function viewFor(x, y, s, side = true) {
+  const i = insets(); if (!side) i.r = 0;
+  const vx = (i.l + W - i.r) / 2, vy = (i.t + H - i.b) / 2;
   return {cx: x + (W / 2 - vx) / s, cy: y + (H / 2 - vy) / (s * V.k), s};
 }
 function fitView(bb, pad = 40, side = true) {
   const i = insets(); if (!side) i.r = 0;
   const w = Math.max(80, W - i.l - i.r - 2 * pad), h = Math.max(80, H - i.t - i.b - 2 * pad);
   const s = Math.min(w / Math.max(1, bb[2] - bb[0]), h / Math.max(1, (bb[3] - bb[1]) * V.k));
-  return viewFor((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, Math.min(1.2, s));
+  return viewFor((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, Math.min(1.2, s), side);
 }
 let anim = null;
 function fly(to, dur) {
@@ -489,6 +511,21 @@ function readPalette() {
 const req = () => { if (!dirty) { dirty = true; requestAnimationFrame(() => draw()); } };
 
 /* ---------- drawing ---------- */
+let ctx = cv.getContext('2d'), low = null, lowBase = null;
+function lowPic() {
+  const key = [pal.land, pal.green, pal.sea, S.show.deniz].join();
+  if (low && low.key === key) return low;
+  if (!lowBase) return null;
+  const b = OV.sb, w = 3072, k = w / (b[2] - b[0]), c = document.createElement('canvas');
+  c.width = w; c.height = Math.ceil((b[3] - b[1]) * k);
+  const main = ctx; ctx = c.getContext('2d');
+  try {
+    ctx.setTransform(k, 0, 0, k, -b[0] * k, -b[1] * k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.fillStyle = pal.sea; ctx.fill(L.area); ctx.clip(L.area);
+    lowBase(b, k, [], false);
+  } finally { ctx = main; }
+  return low = {key, cv: c, b: [b[0], b[1], b[0] + c.width / k, b[1] + c.height / k]};
+}
 const FONT = 'Inter, system-ui, -apple-system, sans-serif';
 function draw() {
   dirty = false;
@@ -502,46 +539,54 @@ function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = pal.out; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(k, 0, 0, k * V.k, dpr * (W / 2 - V.cx * s), dpr * (H / 2 - V.cy * s * V.k));
-  ctx.save(); ctx.fillStyle = pal.sea; ctx.fill(L.area); ctx.clip(L.area);
+  ctx.save(); ctx.fillStyle = S.sat ? SATSEA : pal.sea; ctx.fill(L.area); ctx.clip(L.area);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const fill = (lay, c) => { if (!lay) return; ctx.fillStyle = c; lay.each(vb, p => ctx.fill(p, 'evenodd')); };
   const stroke = (lay, c, w) => { if (!lay) return; ctx.strokeStyle = c; ctx.lineWidth = w / s; lay.each(vb, p => ctx.stroke(p)); };
-  if (S.sat) drawSat(vb, s); else {
-  fill(L.land, pal.land);
-  for (const [key, col] of [['green', pal.green], ['cem', pal.cem], ['plaza', pal.plaza]]) { fill(L[key], col); for (const t of ready) fill(t.L[key], col); }
-  fill(L.water, pal.sea); for (const t of ready) fill(t.L.water, pal.sea);
-  }
-  const ba = S.sat ? Math.max(0, Math.min(.92, (s - .2) / .25)) : 1;
-  if (s > .07 && ba > 0) {
-    ctx.globalAlpha = ba;
-    const tl = (1 - V.k) / .45, hf = s > .45 ? Math.min(9, (s - .45) * 9 + 2) : 0, ht = s > .22 ? Math.min(34, (s - .22) * 48 + 4) : 0;
-    const h = hf * (1 - tl) + ht * tl;
-    if (!h) for (const t of ready) { fill(t.L.build, pal.build); fill(t.L.sacred, pal.sacred); }
-    else {
-      const st = Math.max(1, Math.min(busy ? 3 : 99, Math.ceil(h / 1.6)));
-      ctx.save();
-      for (let i = 0; i < st; i++) { for (const t of ready) { fill(t.L.build, pal.side); fill(t.L.sacred, pal.side); } ctx.translate(0, -h / st / (s * V.k)); }
-      for (const t of ready) { fill(t.L.build, pal.roof); fill(t.L.sacred, pal.sroof); }
-      if (s > .8 && !busy) for (const t of ready) { stroke(t.L.build, pal.edge, .5); stroke(t.L.sacred, pal.edge, .5); }
-      ctx.restore();
+  const base = (vb, s, ready, busy) => {   // ground, water, buildings, ferries and roads
+    const fill = (lay, c) => { if (!lay) return; ctx.fillStyle = c; lay.each(vb, p => ctx.fill(p, 'evenodd')); };
+    const stroke = (lay, c, w) => { if (!lay) return; ctx.strokeStyle = c; ctx.lineWidth = w / s; lay.each(vb, p => ctx.stroke(p)); };
+    if (S.sat) drawSat(vb, s); else {
+    fill(L.land, pal.land);
+    for (const [key, col] of [['green', pal.green], ['cem', pal.cem], ['plaza', pal.plaza]]) { fill(L[key], col); for (const t of ready) fill(t.L[key], col); }
+    fill(L.water, pal.sea); for (const t of ready) fill(t.L.water, pal.sea);
+    }
+    const ba = S.sat ? Math.max(0, Math.min(.92, (s - .2) / .25)) : 1;
+    if (s > .07 && ba > 0) {
+      ctx.globalAlpha = ba;
+      const tl = (1 - V.k) / .45, hf = s > .45 ? Math.min(9, (s - .45) * 9 + 2) : 0, ht = s > .22 ? Math.min(34, (s - .22) * 48 + 4) : 0;
+      const h = hf * (1 - tl) + ht * tl;
+      if (!h) for (const t of ready) { fill(t.L.build, pal.build); fill(t.L.sacred, pal.sacred); }
+      else {
+        const st = Math.max(1, Math.min(busy ? 3 : 99, Math.ceil(h / 1.6)));
+        ctx.save();
+        for (let i = 0; i < st; i++) { for (const t of ready) { fill(t.L.build, pal.side); fill(t.L.sacred, pal.side); } ctx.translate(0, -h / st / (s * V.k)); }
+        for (const t of ready) { fill(t.L.build, pal.roof); fill(t.L.sacred, pal.sroof); }
+        if (s > .8 && !busy) for (const t of ready) { stroke(t.L.build, pal.edge, .5); stroke(t.L.sacred, pal.edge, .5); }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (S.show.deniz) { ctx.setLineDash([5 / s, 5 / s]); stroke(L.ferry, pal.ferry, 1.2); ctx.setLineDash([]); }
+    const width = c => Math.max(ROAD[c][1], ROAD[c][0] * s);
+    const layersOf = c => 'apst'.includes(c) ? [roadL[c]] : ready.map(t => t.R[c]);
+    const order = ['f', 'x', 'v', 'r', 'z', 't', 's', 'p', 'a'];
+    for (const c of order) {
+      if (S.sat || s < ROAD_MIN[c] || c === 'f' || c === 'x') continue;
+      if (s > (c === 'a' || c === 'p' ? 0 : c === 's' || c === 't' ? .1 : .35)) for (const l of layersOf(c)) stroke(l, c === 'a' || c === 'p' ? pal.majcase : pal.case, width(c) + 1.6);
+    }
+    ctx.globalAlpha = S.sat ? .5 + .5 * Math.max(0, Math.min(1, (s - .2) / .25)) : 1;
+    for (const c of order) {
+      if (s < ROAD_MIN[c]) continue;
+      if (c === 'f' || c === 'x') { ctx.setLineDash([3 / s, 2.5 / s]); for (const l of layersOf(c)) stroke(l, pal.foot, width(c)); ctx.setLineDash([]); continue; }
+      for (const l of layersOf(c)) stroke(l, pal[ROAD[c][2]], width(c) * (S.sat ? .7 : 1));
     }
     ctx.globalAlpha = 1;
-  }
-  if (S.show.deniz) { ctx.setLineDash([5 / s, 5 / s]); stroke(L.ferry, pal.ferry, 1.2); ctx.setLineDash([]); }
-  const width = c => Math.max(ROAD[c][1], ROAD[c][0] * s);
-  const layersOf = c => 'apst'.includes(c) ? [roadL[c]] : ready.map(t => t.R[c]);
-  const order = ['f', 'x', 'v', 'r', 'z', 't', 's', 'p', 'a'];
-  for (const c of order) {
-    if (S.sat || s < ROAD_MIN[c] || c === 'f' || c === 'x') continue;
-    if (s > (c === 'a' || c === 'p' ? 0 : c === 's' || c === 't' ? .1 : .35)) for (const l of layersOf(c)) stroke(l, c === 'a' || c === 'p' ? pal.majcase : pal.case, width(c) + 1.6);
-  }
-  ctx.globalAlpha = S.sat ? .5 + .5 * Math.max(0, Math.min(1, (s - .2) / .25)) : 1;
-  for (const c of order) {
-    if (s < ROAD_MIN[c]) continue;
-    if (c === 'f' || c === 'x') { ctx.setLineDash([3 / s, 2.5 / s]); for (const l of layersOf(c)) stroke(l, pal.foot, width(c)); ctx.setLineDash([]); continue; }
-    for (const l of layersOf(c)) stroke(l, pal[ROAD[c][2]], width(c) * (S.sat ? .7 : 1));
-  }
-  ctx.globalAlpha = 1;
+  };
+  // far out in map mode the province is heavy to redraw: while moving, show a prepared picture of it
+  if (busy && !S.sat && s < .013 && lowPic()) { const q = lowPic(); ctx.drawImage(q.cv, q.b[0], q.b[1], q.b[2] - q.b[0], q.b[3] - q.b[1]); }
+  else base(vb, s, ready, busy);
+  lowBase = base;
   if (S.street) {
     ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(5, 16 * s) / s; ctx.globalAlpha = .55;
     const bb = S.street.bb, pad = 1200, inBB = a => { const b = bbox(a); return b[0] < bb[2] + pad && b[2] > bb[0] - pad && b[1] < bb[3] + pad && b[3] > bb[1] - pad; };
@@ -633,7 +678,7 @@ function draw() {
     lab(t.ad, m.x, m.y + 16, `500 12px ${FONT}`, c, 'center');
   }
   for (const a of P.areas) {
-    const ok = a.s === 3 ? s < .5 : a.s === 2 ? s > .012 && s < .35 : s > .1 && s < .9;
+    const ok = a.s === 3 ? s < .5 && (s > .004 || a.ad.length > 10 || /Deniz/.test(a.ad)) : a.k === 'ilçe' ? s > .0016 && s < .35 : a.s === 2 ? s > .012 && s < .35 : s > .1 && s < .9;
     if (!ok) continue;
     const [x, y] = toScreen(a.x, a.y); if (!inView(x, y, 100)) continue;
     const f = a.s === 3 ? `italic 500 ${s < .05 ? 15 : 17}px ${FONT}` : a.s === 2 ? `600 ${s < .05 ? 14 : 16}px ${FONT}` : `500 13px ${FONT}`;
@@ -838,7 +883,10 @@ addEventListener('resize', () => { if (!tmenu.hidden) openTmenu(true); });
 setShow('metro', true, false);
 addEventListener('hashchange', () => { const p = P && P.poiById[decodeURIComponent(location.hash.slice(1))]; if (p && p !== S.sel) selectPoi(p); });
 $('#mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSat(b.dataset.m === 'sat'); });
-$('#zfit').onclick = () => fly(fitView(FIT, 8, false));
+$('#zfit').onclick = () => {   // centre first; pressed again there, the whole province
+  const c = fitView(FIT, 8, false), atC = Math.abs(V.s - c.s) / c.s < .2 && Math.hypot(V.cx - c.cx, V.cy - c.cy) * V.s < 60;
+  fly(atC ? fitView(OV.sb, 8, false) : c);
+};
 
 function onTap(x, y) {
   const now = performance.now();
@@ -1135,7 +1183,9 @@ readPalette();
   try {
     const fontReady = document.fonts ? Promise.race([document.fonts.load(`500 12px Inter`), new Promise(r => setTimeout(r, 2500))]) : null;
     [OV, P, LN, PH] = await Promise.all([getJSON('data/overview.json', 'Harita yükleniyor…'), getJSON('data/places.json'), getJSON('data/lines.json'), getJSON('data/photos.json').catch(() => ({}))]);
-    BIZKEYS = new Set(await getJSON('data/biz.json').catch(() => []));
+    const [bz, st] = await Promise.all([getJSON('data/biz.json').catch(() => ({})), getJSON('data/sat.json').catch(() => ({}))]);
+    BIZP = Array.isArray(bz) ? {} : bz;
+    for (const k in SAT) SAT[k] = new Set(st[k] || []);
     $('#lt').textContent = 'Harita hazırlanıyor…'; $('#lb').style.width = '100%';
     await new Promise(r => setTimeout(r, 0));
     indexOverview(); indexPlaces(); indexLines(); await fontReady;
@@ -1150,11 +1200,11 @@ readPalette();
     } catch (e) {}
     const id = decodeURIComponent(location.hash.slice(1)), start = P.poiById[id];
     if (reduce) Object.assign(V, target);
-    else Object.assign(V, {cx: target.cx + 3000, cy: target.cy + 30000, s: target.s * .32});   // over the Marmara, high up
+    else Object.assign(V, fitView(OV.sb, 8, false));   // the whole province first, then down to the centre
     clampView(); draw();
     $('#load').classList.add('hide');
     if (start) setTimeout(() => selectPoi(start), reduce ? 0 : 300);
-    else if (!reduce) setTimeout(() => fly(target, 2600), 250);
+    else if (!reduce) setTimeout(() => fly(target, 3200), 700);
   } catch (err) {
     $('#lt').textContent = 'Harita yüklenemedi. Sayfayı yenileyip tekrar deneyin.';
     console.error(err);

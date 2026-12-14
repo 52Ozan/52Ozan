@@ -1,6 +1,7 @@
 """Businesses for the city map from Overture places: data/p/{i}_{j}.json per 2.5 km tile.
 
-Usage: python3 city_build_biz.py PLACE_PARQUET OUT_DIR
+Usage: python3 city_build_biz.py PLACE_PARQUET OUT_DIR [RAW_DIR]   (RAW_DIR: province clip)
+Tiles are packed like the map tiles: OUT_DIR/p/{pack}.json = {"i_j": tile}, biz.json = {"i_j": pack}.
 Tile format: {"n": [names], "c": "category letters", "p": [x0, y0, x1, y1, ...]} (absolute units),
 best-known places first.
 """
@@ -43,15 +44,18 @@ def pick(rows, min_conf=0.7, near=60):
     return out
 
 
-def build(path, out):
+def build(path, out, raw=None):
     import shapely, pyarrow.parquet as pq
     bm.set_origin(*cb.ORIGIN)
+    pv = cb.province(raw) if raw else None
     rows = []
     for r in pq.read_table(path, columns=["names", "geometry", "basic_category", "confidence"]).to_pylist():
         n = (r.get("names") or {}).get("primary")
         if not n:
             continue
         g = shapely.from_wkb(r["geometry"])
+        if pv and not shapely.contains_xy(pv[0], g.x, g.y):
+            continue
         x, y = bm.project(g.x, g.y)
         rows.append((n, r["basic_category"], x, y, r["confidence"]))
     kept = pick(rows)
@@ -59,17 +63,24 @@ def build(path, out):
     for g, n, x, y in kept:
         tiles[cb.tile_of(x, y)].append((g, n, x, y))
     os.makedirs(os.path.join(out, "p"), exist_ok=True)
+    enc = {}
     for (i, j), items in tiles.items():
         d = {"n": [n for _, n, _, _ in items], "c": "".join(g for g, _, _, _ in items),
              "p": [v for _, _, x, y in items for v in (x, y)]}
-        with open(os.path.join(out, "p", f"{i}_{j}.json"), "w", encoding="utf-8") as f:
-            json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+        enc[(i, j)] = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+    packs = cb.pack_tiles({k: len(v.encode()) for k, v in enc.items()}, limit=500_000)
+    files = defaultdict(list)
+    for (i, j), name in packs.items():
+        files[name].append(f'"{i}_{j}":{enc[(i, j)]}')
+    for name, parts in files.items():
+        with open(os.path.join(out, "p", name + ".json"), "w", encoding="utf-8") as f:
+            f.write("{" + ",".join(parts) + "}")
     with open(os.path.join(out, "biz.json"), "w") as f:
-        json.dump(sorted(f"{i}_{j}" for i, j in tiles), f)
+        json.dump({f"{i}_{j}": name for (i, j), name in sorted(packs.items())}, f, separators=(",", ":"))
     return len(kept), len(tiles)
 
 
 if __name__ == "__main__":
-    n, t = build(sys.argv[1], sys.argv[2])
+    n, t = build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
     tot = sum(os.path.getsize(os.path.join(sys.argv[2], "p", f)) for f in os.listdir(os.path.join(sys.argv[2], "p")))
     print(n, "businesses in", t, "tiles,", tot // 1024, "KB")

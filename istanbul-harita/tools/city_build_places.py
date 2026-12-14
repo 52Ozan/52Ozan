@@ -165,9 +165,12 @@ def build(raw, report):
             continue
         seen.append((fold(n), (x, y)))
         areas.append({"ad": n, "s": s, "k": "semt", "x": x, "y": y})
+    pv = cb.province(raw)
     for r in rd("division", ["names", "geometry", "subtype"]):
         n = (r.get("names") or {}).get("primary")
         if not n or r["subtype"] not in ("county", "macrohood"):
+            continue
+        if pv and not pv[1].contains(shapely.from_wkb(r["geometry"])):
             continue
         if r["subtype"] == "macrohood" and n.endswith("Mahallesi"):
             continue

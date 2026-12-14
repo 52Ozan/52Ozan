@@ -32,3 +32,17 @@ def test_line_ref_from_segment_names():
 def test_fold_turkish():
     assert fold("Şemsi Paşa Camii") == "semsipasacamii"
     assert fold("İSTİKLAL") == "istiklal"
+
+from city_build import pack_tiles
+
+def test_pack_tiles_merges_light_blocks_and_splits_heavy_ones():
+    sizes = {(0, 0): 10, (1, 0): 10, (0, 1): 10, (7, 7): 10,      # light 8x8 block -> one pack
+             (8, 0): 900, (9, 0): 900, (8, 1): 50}                # heavy block -> split
+    packs = pack_tiles(sizes, limit=1000)
+    assert set(packs) == set(sizes)
+    assert len({packs[k] for k in [(0, 0), (1, 0), (0, 1), (7, 7)]}) == 1
+    assert packs[(8, 0)] != packs[(9, 0)]
+    groups = {}
+    for k, p in packs.items():
+        groups.setdefault(p, []).append(sizes[k])
+    assert all(sum(v) <= 1000 or len(v) == 1 for v in groups.values())
