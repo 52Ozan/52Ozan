@@ -214,8 +214,6 @@ NEW += [
      "Anadolu Kavağı'nın üstündeki tepede, Boğaz'ın Karadeniz girişini gözeten kale. Burçlardan Karadeniz ve Yavuz Sultan Selim Köprüsü görünür.", "Anadolu Kavağı Kalesi", "Beykoz", ""),
     ("yusa-tepesi", "Yuşa Tepesi", "manzara", 41.16237, 29.09023, 0, "",
      "Beykoz'da Boğaz'a bakan yüksek tepe; Yuşa Peygamber'e atfedilen uzun mezar ve geniş Boğaz manzarası.", "", "Beykoz", ""),
-    ("sadberk-hanim", "Sadberk Hanım Müzesi", "muze", 41.16301, 29.04816, 0, "1980",
-     "Büyükdere'deki yalılarda açılan Türkiye'nin ilk özel müzesi: Anadolu arkeolojisi, Osmanlı kumaşları, çini ve gümüş eserler.", "Sadberk Hanim Museum", "Sarıyer", ""),
     ("belgrad-ormani", "Belgrad Ormanı", "park", 41.19014, 28.95024, 1, "Osmanlı bentleri",
      "Şehrin kuzeyindeki büyük orman; yürüyüş ve koşu yolları, piknik alanları ve İstanbul'a su taşıyan tarihî bentler.", "Belgrade Forest", "Sarıyer, Eyüpsultan", ""),
     ("ataturk-arboretumu", "Atatürk Arboretumu", "park", 41.17662, 28.98448, 0, "",
@@ -238,6 +236,38 @@ NEW += [
      "Şile limanının önündeki adacığın üzerinde, Cenevizlilere atfedilen küçük kale.", "", "Şile", ""),
     ("agva", "Ağva", "manzara", 41.13683, 29.84898, 0, "",
      "Göksu ve Yeşilçay derelerinin Karadeniz'e döküldüğü sahil kasabası; dere kıyısında pansiyonlar ve kumsal.", "", "Şile", ""),
+]
+
+# Daha fazla müze (konumlar Overture'da "museum" kayıtlı yerlerden, 2026-11)
+NEW += [
+    ("islam-bilim", "İslam Bilim ve Teknoloji Tarihi Müzesi", "muze", 41.01270, 28.97951, 0, "2008",
+     "Gülhane Parkı'ndaki eski ahır binalarında; İslam dünyasında yapılmış usturlap, saat, harita ve deney aletlerinin kopyaları.", "", "Fatih", ""),
+    ("cinili-kosk", "Çinili Köşk Müzesi", "muze", 41.01182, 28.98127, 0, "1472 · Fatih Sultan Mehmed",
+     "İstanbul'un ayakta kalan en eski Osmanlı yapılarından; bugün Arkeoloji Müzeleri'nin parçası olarak Selçuklu ve Osmanlı çinileri sergilenir.", "Tiled Kiosk", "Fatih", ""),
+    ("ayasofya-deneyim", "Ayasofya Tarih ve Deneyim Müzesi", "muze", 41.00645, 28.97564, 0, "2024",
+     "Ayasofya'nın yaklaşık 1500 yıllık hikâyesini dijital gösterimler, maketler ve canlandırmalarla anlatan müze; caminin hemen yanında.", "Hagia Sophia History and Experience Museum", "Fatih", ""),
+    ("mickiewicz", "Adam Mickiewicz Müzesi", "muze", 41.03879, 28.97719, 0, "1855",
+     "Polonyalı şair Adam Mickiewicz'in 1855'te İstanbul'da öldüğü evin yerinde, şairin hayatını anlatan küçük müze.", "Adam Mickiewicz Museum", "Beyoğlu", ""),
+    ("arter", "Arter", "muze", 41.04075, 28.97875, 0, "Bina 2019",
+     "Vehbi Koç Vakfı'nın çağdaş sanat kurumu; Dolapdere'deki binasında değişen sergiler ve koleksiyon gösterimleri.", "", "Beyoğlu", ""),
+    ("resim-muzesi", "Milli Saraylar Resim Müzesi", "muze", 41.03971, 29.00312, 0, "Dolmabahçe",
+     "Dolmabahçe Sarayı'nın Veliaht Dairesi'nde, Osmanlı ve Türk ressamlarının saray koleksiyonundaki tabloları.", "", "Beşiktaş", ""),
+    ("tophane-amire", "Tophane-i Amire Kültür ve Sanat Merkezi", "muze", 41.02751, 28.98107, 0, "Osmanlı top dökümhanesi",
+     "Kubbeli eski top dökümhanesinde, Mimar Sinan Güzel Sanatlar Üniversitesi'nin sergi ve kültür merkezi.", "", "Beyoğlu", ""),
+    ("resim-heykel", "İstanbul Resim ve Heykel Müzesi", "muze", 41.02711, 28.98234, 0, "1937'den beri",
+     "Mimar Sinan Güzel Sanatlar Üniversitesi'nin Osman Hamdi Bey'den günümüze uzanan Türk resim ve heykel koleksiyonu; Tophane'deki binasında.", "", "Beyoğlu", ""),
+    ("rezan-has", "Rezan Has Müzesi", "muze", 41.02556, 28.95893, 0, "Cibali",
+     "Kadir Has Üniversitesi'nin eski Cibali Tütün Fabrikası binasında; bir Bizans sarnıcının içinde arkeoloji ve sanat koleksiyonu.", "Rezan Has Museum", "Fatih", ""),
+    ("elgiz", "Elgiz Çağdaş Sanat Müzesi", "muze", 41.10997, 29.02054, 0, "2001",
+     "Maslak'ta, Türk ve yabancı sanatçıların çağdaş eserlerinin sergilendiği özel müze ve heykel terası.", "Elgiz Museum", "Sarıyer", ""),
+    ("hisart", "Hisart Canlı Tarih Müzesi", "muze", 41.07132, 28.98353, 0, "",
+     "Savaş tarihini diorama, maket ve gerçek boyutlu canlandırmalarla anlatan müze.", "Hisart Diorama Museum", "Kağıthane", ""),
+    ("oyuncak-muzesi", "İstanbul Oyuncak Müzesi", "muze", 40.97596, 29.07058, 0, "2005",
+     "Göztepe'de eski bir köşkte, dünyanın dört bir yanından eski oyuncakların sergilendiği müze; çocuklarla gezmeye uygun.", "Istanbul Toy Museum", "Kadıköy", ""),
+    ("adalar-muzesi", "Adalar Müzesi", "muze", 40.87060, 29.13379, 0, "Büyükada",
+     "Adalar'ın gündelik hayatını, göçlerini ve kültürünü anlatan müze; Büyükada'da.", "Princes' Islands Museum", "Adalar", ""),
+    ("gazhane", "Müze Gazhane", "muze", 40.99615, 29.04260, 0, "19. yüzyıl sonu",
+     "Hasanpaşa'daki eski gazhanenin binalarında müzeler, sergiler ve kafelerle kültür merkezi.", "Museum Gazhane", "Kadıköy", ""),
 ]
 
 ROUTES = [

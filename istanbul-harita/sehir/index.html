@@ -455,12 +455,15 @@ function drawSat(vb, s) {
       for (let bj = Math.floor(Math.max(vb[1], b[1]) / B); bj <= Math.floor(Math.min(vb[3], b[3]) / B); bj++) fn('b' + bi + '_' + bj, bi * B, bj * B, B);
   };
   const put = (t, x, y, B) => { if (t && t.bmp) { ctx.drawImage(t.bmp, x - e, y - e, B + 2 * e, B + 2 * e); return true; } return false; };
-  each(OV.tile * 16, (k, x, y, B) => { if (SAT.s0.has(k)) put(wantSat('s0/' + k), x, y, B); });
+  // the coarse layer is only a stand-in: skip it (a whole extra screen of painting) once the sharper mosaics are in
+  const fine = [];
   if (s >= .01) each(OV.tile * 4, (k, x, y, B) => {
     if (!SAT.s.has(k)) return;
-    if (s >= .08 && SAT.s2.has(k) && put(wantSat('s2/' + k), x, y, B)) return;
-    put(wantSat('s/' + k), x, y, B);
+    const t = (s >= .08 && SAT.s2.has(k) && wantSat('s2/' + k).bmp) ? satTiles.get('s2/' + k) : wantSat('s/' + k);
+    fine.push([t, x, y, B]);
   });
+  if (s < .01 || fine.some(([t]) => !t.bmp)) each(OV.tile * 16, (k, x, y, B) => { if (SAT.s0.has(k)) put(wantSat('s0/' + k), x, y, B); });
+  for (const [t, x, y, B] of fine) put(t, x, y, B);
   if (satTiles.size > 40) {   // free the bitmaps not drawn lately
     const old = [...satTiles].filter(([, t]) => t.used < satFrame - 2 && t.st !== 'loading').sort((a, c) => a[1].used - c[1].used);
     for (const [k, t] of old.slice(0, satTiles.size - 40)) { if (t.bmp) t.bmp.close(); satTiles.delete(k); }
@@ -1311,7 +1314,7 @@ function chips() {
     (n ? `<button class="chip glass on" type="button" data-c="" aria-label="Filtreyi kaldır">${one ? icon(one) + esc(P.cats[one].ad) : n + ' kategori'}<svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg></button>` : '');
   $('#cmenu').innerHTML = `<button class="ci" type="button" role="menuitemcheckbox" data-c="" aria-checked="${n === 0}"><span class="lay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"/></svg></span><span class="n">Tümü</span>${CK}</button>` +
     Object.entries(P.cats).map(([k, c]) => `<button class="ci" type="button" role="menuitemcheckbox" data-c="${esc(k)}" aria-checked="${S.cats.has(k)}">${icon(k)}<span class="n">${esc(c.ad)}</span>${CK}</button>`).join('') +
-    `<hr><button class="ci" type="button" role="menuitemcheckbox" data-c="#t" aria-checked="${S.transit}"><span class="lay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 10.5h12M8 17l-2 4M16 17l2 4"/></svg></span><span class="n">Ulaşım</span>${CK}</button>` +
+    `<hr>` +
     `<button class="ci" type="button" role="menuitemcheckbox" data-c="#b" aria-checked="${S.biz}"><span class="lay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6"/></svg></span><span class="n">İşletmeler</span>${CK}</button>`;
 }
 function pickChip(c) {

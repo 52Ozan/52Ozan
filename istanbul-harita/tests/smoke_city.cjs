@@ -125,10 +125,11 @@ async function run(name, ctxOpts, theme) {
   assert(hat.length >= 1, `${name}: station card lists lines (${hat.join(', ')})`);
   await page.click('[data-act=close]'); await page.fill('#q', '');
   await page.click('#cmore'); await page.waitForTimeout(300);
-  assert((await page.$$('#cmenu .ci')).length >= 12, `${name}: category menu lists categories and layers`);
-  await page.click('#cmenu [data-c="#t"]'); await page.waitForTimeout(300);
-  assert((await page.getAttribute('#cmenu [data-c="#t"]', 'aria-checked')) === 'false', `${name}: transit layer can be switched off`);
-  await page.click('#cmenu [data-c="#t"]');
+  assert((await page.$$('#cmenu .ci')).length >= 11, `${name}: category menu lists categories and layers`);
+  assert(await page.$('#cmenu [data-c="#t"]') === null, `${name}: no transit item in the category menu`);
+  await page.click('#cmenu [data-c="#b"]'); await page.waitForTimeout(300);
+  assert((await page.getAttribute('#cmenu [data-c="#b"]', 'aria-checked')) === 'false', `${name}: businesses can be switched off`);
+  await page.click('#cmenu [data-c="#b"]');
   await page.click('#cmenu [data-c="cami"]'); await page.waitForTimeout(200);
   assert(await page.isVisible('#chips .chip.on') || (await page.getAttribute('#cmore', 'class')).includes('act'), `${name}: active category is shown`);
   await page.click('#cmenu [data-c=""]');
