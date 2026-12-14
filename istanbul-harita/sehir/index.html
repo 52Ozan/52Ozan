@@ -598,6 +598,14 @@ function indexOverview() {
   for (const k of ['wall', 'tram', 'train', 'ferry']) { L[k] = new Chunks(); for (const g of OV[k] || []) L[k].add(undelta(g)); }
   L.area = new Path2D();
   for (const r of OV.area) { const a = undelta(r); L.area.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) L.area.lineTo(a[i], a[i + 1]); L.area.closePath(); }
+  // the surroundings outside the city (tools/city_context.py): drawn under the city, veiled
+  const C = OV.ctx || {};
+  for (const k of ['land', 'green', 'water']) { L['c' + k] = C[k] ? new Layer(4000) : null; for (const g of C[k] || []) L['c' + k].poly(g); }
+  L.croad = {a: new Layer(4000), p: new Layer(4000)}; for (const r of C.road || []) L.croad[r.c].line(undelta(r.p));
+  L.crail = new Layer(4000); for (const g of C.rail || []) L.crail.line(undelta(g));
+  L.cedge = new Layer(4000); for (const g of C.edge || []) L.cedge.line(undelta(g));
+  L.csat = null;   // where the satellite picture has data: outside the city it is shown only there
+  if (C.sat) { L.csat = new Path2D(); for (const g of C.sat) for (const r of g) { const a = undelta(r); L.csat.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) L.csat.lineTo(a[i], a[i + 1]); L.csat.closePath(); } }
   for (const c of 'apst') { roadL[c] = new Layer(4000); roadLo[c] = new Layer(4000); }
   for (const r of OV.road) { const a = undelta(r.p); roadL[r.c].line(a); roadLo[r.c].line(simplify(a, 14)); if (r.n != null) addNamed(named, OV.names[r.n], a); }
 }
@@ -694,6 +702,12 @@ function clampView() {
   const b = OV ? OV.bounds : [-30000, -40000, 30000, 40000];
   V.s = Math.min(4, Math.max(.0008, V.s));
   V.cx = Math.min(b[2], Math.max(b[0], V.cx)); V.cy = Math.min(b[3], Math.max(b[1], V.cy));
+  const B = OV && OV.ctx && OV.ctx.box;
+  if (B && W) {   // with surroundings: never show past their box (no data there), as map apps stop at their edge
+    V.s = Math.min(4, Math.max(V.s, W / (B[2] - B[0]), H / ((B[3] - B[1]) * V.k)));
+    const hw = W / 2 / V.s, hh = H / 2 / (V.s * V.k);
+    V.cx = Math.min(B[2] - hw, Math.max(B[0] + hw, V.cx)); V.cy = Math.min(B[3] - hh, Math.max(B[1] + hh, V.cy));
+  }
 }
 const toScreen = (x, y) => [(x - V.cx) * V.s + W / 2, (y - V.cy) * V.s * V.k + H / 2];
 const toMap = (px, py) => [(px - W / 2) / V.s + V.cx, (py - H / 2) / (V.s * V.k) + V.cy];
@@ -784,8 +798,26 @@ function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = pal.out; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.setTransform(k, 0, 0, k * V.k, dpr * (Wv / 2 - V.cx * s), dpr * (Hv / 2 - V.cy * s * V.k));
-  ctx.save(); ctx.fillStyle = S.sat ? SATSEA : pal.deep; ctx.fill(L.area); ctx.clip(L.area);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (OV.ctx) {   // around the city: its surroundings, plain and veiled, so the map does not end in grey at the boundary
+    const ef = (lay, c) => { if (!lay) return; ctx.fillStyle = c; lay.each(vb, p => ctx.fill(p, 'evenodd')); };
+    const es = (lay, c, w) => { if (!lay) return; ctx.strokeStyle = c; ctx.lineWidth = w / s; lay.each(vb, p => ctx.stroke(p)); };
+    ctx.fillStyle = S.sat ? (L.cland ? SATSEA : '#30362d') : L.cland ? pal.deep : pal.land; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    if (S.sat) {
+      ef(L.cland, '#30362d'); ef(L.cgreen, '#28331f'); ef(L.cwater, SATSEA);
+      if (L.csat) { ctx.save(); ctx.clip(L.csat, 'evenodd'); drawSat(vb, s); ctx.restore(); }
+      es(L.croad.a, 'rgba(255,255,255,.35)', 1.1);
+    } else {
+      ef(L.cland, pal.land); ef(L.cgreen, pal.green); ef(L.cwater, pal.sea);
+      es(L.crail, pal.train, 1);
+      es(L.croad.p, pal.mid, Math.max(1, ROAD.p[0] * s * .7)); es(L.croad.a, pal.major, Math.max(1.4, ROAD.a[0] * s * .7));
+    }
+    // a veil over the land outside (the sea stays as it is, so a coastal city's waters show no seam)
+    const vc = S.sat ? 'rgba(0,0,0,.32)' : isDark() ? 'rgba(0,0,0,.3)' : 'rgba(255,255,255,.45)';
+    if (L.cland) ef(L.cland, vc);
+    else { const veil = new Path2D(); veil.rect(x0, y0, x1 - x0, y1 - y0); veil.addPath(L.area); ctx.fillStyle = vc; ctx.fill(veil, 'evenodd'); }
+  }
+  ctx.save(); ctx.fillStyle = S.sat ? SATSEA : pal.deep; ctx.fill(L.area); ctx.clip(L.area);
   const fill = (lay, c) => { if (!lay) return; ctx.fillStyle = c; lay.each(vb, p => ctx.fill(p, 'evenodd')); };
   const stroke = (lay, c, w) => { if (!lay) return; ctx.strokeStyle = c; ctx.lineWidth = w / s; lay.each(vb, p => ctx.stroke(p)); };
   const dashed = (ch, c, w, dash, vb, s) => { ctx.strokeStyle = c; ctx.lineWidth = w / s; ctx.setLineDash(dash); ch.each(vb, (p, off) => { ctx.lineDashOffset = off; ctx.stroke(p); }, 20 / s); ctx.setLineDash([]); ctx.lineDashOffset = 0; };
@@ -856,6 +888,10 @@ function draw() {
   stroke(L.wall, pal.wall, Math.max(2.6, 12 * s));
   if (s > .25) { ctx.fillStyle = pal.wall; const tw = 9; for (const [x, y] of OV.tower || []) if (x > x0 - 20 && x < x1 + 20 && y > y0 - 20 && y < y1 + 20) ctx.fillRect(x - tw, y - tw, 2 * tw, 2 * tw); }
   ctx.restore();
+  if (OV.ctx) {   // the city's boundary on land
+    ctx.strokeStyle = S.sat ? 'rgba(255,255,255,.45)' : isDark() ? 'rgba(255,255,255,.25)' : 'rgba(60,60,67,.32)';
+    ctx.lineWidth = 1.3 / s; L.cedge.each(vb, p => ctx.stroke(p));
+  }
   };
   const key = [S.sat, S.transit, TYPES.map(t => +!!S.show[t]).join(''), S.line ? S.line.ref : '', V.k.toFixed(4), pal.land, pal.deep, pal.build, pal.bg, D, dpr, W, H].join('|');
   const r = SNAP.ok ? s / SNAP.s : 0;
@@ -972,6 +1008,13 @@ function draw() {
     const [x, y] = toScreen(a.x, a.y); if (!inView(x, y, 100)) continue;
     const f = a.s === 3 ? lf(500, s < .05 ? 15 : 17, true) : a.s === 2 ? lf(600, s < .05 ? 14 : 16) : lf(500, 13);
     lab(a.k === 'ilçe' ? capsName(a.ad) : a.ad, x, y, f, a.s === 3 ? pal.water : pal.area, 'center', a.s === 3 ? 0 : 3);
+  }
+  // towns around the city, the bigger ones first as one zooms out (sorted by population)
+  const minPop = s < .004 ? 200000 : s < .01 ? 60000 : s < .03 ? 15000 : s < .08 ? 3000 : 0;
+  if (OV.ctx && s < .5) for (const [n, tx, ty, pop] of OV.ctx.town || []) {
+    if (pop < minPop) break;
+    const [x, y] = toScreen(tx, ty); if (!inView(x, y, 60)) continue;
+    lab(n, x, y, lf(pop > 100000 ? 600 : 500, pop > 100000 ? 13 : 12), pal.area, 'center', 3, .8);
   }
   const bizMarks = [];
   if ((S.biz || S.bizSel) && s >= .42) {
