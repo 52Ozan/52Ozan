@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>İstanbul gezi haritası</title>
-<meta name="claude:search" content="Bütün İstanbul ili (39 ilçe) için kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası; iOS gibi yuvarlak hatlı, buzlu cam saydamlığında paneller ve sol üstte hava durumuyla. Silivri'den Şile'ye iki yaka, Boğaz, Adalar ve Karadeniz kıyıları uydu görüntüsüyle görünür; yaklaştıkça sokaklar ve binalar yüklenir. Kategori renkleriyle işaretli 161 önemli yere dokununca kısa tarih kartı açılır; kategoriler sol üstteki üç nokta menüsünden süzülür. Arama, 25 yürüyüş rotası, metro, tramvay, Marmaray istasyonları ve vapur iskeleleri içerir; raylı sistem hatları renkli çizgilerle, istasyonları sırayla listelenir. Google Maps benzeri, telefon dostu bir şehir haritası.">
+<meta name="claude:search" content="Bütün İstanbul ili (39 ilçe) için kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası; iOS gibi yuvarlak hatlı, buzlu cam saydamlığında paneller ve sol üstte hava durumuyla. Silivri'den Şile'ye iki yaka, Boğaz, Adalar ve Karadeniz kıyıları uydu görüntüsüyle görünür; yaklaştıkça sokaklar ve binalar yüklenir. Kategori renkleriyle işaretli 161 önemli yere dokununca kısa tarih kartı açılır; kategoriler sol üstteki üç nokta menüsünden süzülür; alttaki panel aşağı kaydırılarak gizlenebilir. Arama, 25 yürüyüş rotası, metro, tramvay, Marmaray istasyonları ve vapur iskeleleri içerir; raylı sistem hatları renkli çizgilerle, istasyonları sırayla listelenir. Google Maps benzeri, telefon dostu bir şehir haritası.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
@@ -238,6 +238,11 @@ h3 .meta{font-weight:400;font-size:14px}
 @media (max-width:859px){
   #panel{left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;height:var(--sheet,150px);border-radius:34px;transition:height .45s cubic-bezier(.2,1.25,.35,1)}
   #panel.drag{transition:none}
+  #panel{transition:height .45s cubic-bezier(.2,1.25,.35,1),left .35s ease,right .35s ease}
+  .sheethide #panel{left:32%;right:32%;cursor:pointer}
+  #grab>:not(#handle),#body{transition:opacity .2s}
+  .sheethide #grab>:not(#handle),.sheethide #body{opacity:0;pointer-events:none}
+  .sheethide #handle{margin-top:5px}
   #panel.detail h1,#panel.detail .tabs,#panel.detail .sub{display:none}
   #grab{padding:7px 16px 4px;touch-action:none}
   #handle{display:block;width:38px;height:5px;border-radius:3px;background:var(--faint);opacity:.5;margin:0 auto 12px}
@@ -266,7 +271,7 @@ h3 .meta{font-weight:400;font-size:14px}
 <div id="app">
   <aside id="panel" class="glass" aria-label="Yerler ve rotalar">
     <div id="grab">
-      <div id="handle"></div>
+      <div id="handle" role="button" tabindex="0" aria-label="Paneli gizle ya da göster"></div>
       <h1>İstanbul</h1>
       <p class="sub">39 ilçesiyle bütün İstanbul gezi haritası</p>
       <div class="search">
@@ -1045,17 +1050,18 @@ function onTap(x, y) {
 
 /* ---------- sheet (phone) ---------- */
 let sheet = 'peek';
-function sheetH(st) { const g = $('#grab').getBoundingClientRect().height; return st === 'peek' ? Math.round(g + 4) : st === 'half' ? Math.round(innerHeight * .52) : Math.round(innerHeight * .86); }
+function sheetH(st) { if (st === 'hide') return 30; const g = $('#grab').getBoundingClientRect().height; return st === 'peek' ? Math.round(g + 4) : st === 'half' ? Math.round(innerHeight * .52) : Math.round(innerHeight * .86); }
 const root = document.documentElement;
-function setSheet(st) { sheet = st; root.classList.toggle('sheetfull', st === 'full'); if (mobile()) root.style.setProperty('--sheet', sheetH(st) + 'px'); }
+function setSheet(st) { sheet = st; root.classList.toggle('sheetfull', st === 'full'); root.classList.toggle('sheethide', st === 'hide'); $('#grab').setAttribute('aria-expanded', st !== 'hide'); if (mobile()) root.style.setProperty('--sheet', sheetH(st) + 'px'); }
 root.style.setProperty('--sheet', '150px');
 {
   let d = null;
   const g = $('#grab');
   g.addEventListener('pointerdown', e => { if (!mobile() || e.target.closest('input,button')) return; d = {y: e.clientY, h: panel.getBoundingClientRect().height, moved: false}; g.setPointerCapture(e.pointerId); panel.classList.add('drag'); });
-  g.addEventListener('pointermove', e => { if (!d) return; const h = Math.max(sheetH('peek'), Math.min(sheetH('full'), d.h - (e.clientY - d.y))); if (Math.abs(e.clientY - d.y) > 4) d.moved = true; root.style.setProperty('--sheet', h + 'px'); });
-  const end = e => { if (!d) return; panel.classList.remove('drag'); const h = panel.getBoundingClientRect().height; if (!d.moved) setSheet(sheet === 'peek' ? 'half' : sheet === 'half' ? 'full' : 'half'); else { const c = ['peek', 'half', 'full'].map(s => [s, Math.abs(sheetH(s) - h)]).sort((a, b) => a[1] - b[1])[0][0]; setSheet(c); } d = null; };
+  g.addEventListener('pointermove', e => { if (!d) return; const h = Math.max(sheetH('hide'), Math.min(sheetH('full'), d.h - (e.clientY - d.y))); if (Math.abs(e.clientY - d.y) > 4) d.moved = true; root.style.setProperty('--sheet', h + 'px'); });
+  const end = e => { if (!d) return; panel.classList.remove('drag'); const h = panel.getBoundingClientRect().height; if (!d.moved) setSheet(sheet === 'hide' ? 'peek' : sheet === 'peek' ? 'half' : sheet === 'half' ? 'full' : 'half'); else { const dy = e.clientY - d.y; let c = ['hide', 'peek', 'half', 'full'].map(s => [s, Math.abs(sheetH(s) - h)]).sort((a, b) => a[1] - b[1])[0][0]; if (sheet === 'peek' && dy > 36) c = 'hide'; if (sheet === 'hide' && dy < -24 && c === 'hide') c = 'peek'; setSheet(c); } d = null; };
   g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+  $('#handle').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSheet(sheet === 'hide' ? 'peek' : 'hide'); } });
 }
 
 /* ---------- panel ---------- */

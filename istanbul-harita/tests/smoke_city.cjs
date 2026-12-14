@@ -25,6 +25,17 @@ async function run(name, ctxOpts, theme) {
   await page.click('#wx'); await page.waitForTimeout(300);
   assert(await page.isVisible('#wxp .wxh'), `${name}: weather card opens with hours`);
   await page.click('#wx'); await page.waitForTimeout(250);
+  if (name === 'phone') {
+    const g = await page.$('#grab'), bb = await g.boundingBox(), x = bb.x + bb.width / 2, y = bb.y + 10;
+    await page.mouse.move(x, y); await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(x, y + i * 15);
+    await page.mouse.up(); await page.waitForTimeout(600);
+    assert(await page.evaluate(() => document.documentElement.classList.contains('sheethide')), `${name}: swiping the panel down hides it`);
+    const hb = await (await page.$('#panel')).boundingBox();
+    assert(hb.height < 40, `${name}: hidden panel leaves a small handle (${Math.round(hb.height)} px)`);
+    await page.mouse.click(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.waitForTimeout(600);
+    assert(!(await page.evaluate(() => document.documentElement.classList.contains('sheethide'))), `${name}: tapping the handle brings the panel back`);
+  }
   await page.screenshot({ path: `${out}/${name}-1-start.png` });
   await page.waitForTimeout(1000);
   assert((await page.getAttribute('#mode [data-m=sat]', 'aria-pressed')) === 'true', `${name}: opens in satellite view`);
