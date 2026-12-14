@@ -216,7 +216,8 @@ def stage_images(files, meta, img_dir):
         out = os.path.join(img_dir, k + ".jpg")
         if os.path.exists(out):
             continue
-        raw = get(meta[v["file"]]["thumb"], binary=True)
+        url = meta[v["file"]]["thumb"].split("?")[0].replace("//thumb.wikimedia.org/", "//upload.wikimedia.org/")
+        raw = get(url, binary=True)
         if not raw:
             print("img FAIL", k, flush=True); continue
         im = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
