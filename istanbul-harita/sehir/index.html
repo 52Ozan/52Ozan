@@ -253,7 +253,14 @@ h3 .meta{font-weight:400;font-size:14px}
 /* loading */
 #load{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:#0b0f16;color:#fff;text-align:center;padding:20px;transition:opacity .7s ease,visibility .7s}
 #load.hide{opacity:0;visibility:hidden;pointer-events:none}
-.lw{display:flex;flex-direction:column;align-items:center;gap:12px;animation:rise .8s ease both}
+.lw{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;animation:rise .8s ease both}
+/* the city's photo behind (landscape on wide screens, portrait on phones), darkened for the text */
+#hero{position:absolute;inset:0;background:#0b0f16 center/cover no-repeat;opacity:0;transform:scale(1.05);transition:opacity .7s ease,transform 7s ease-out}
+#hero.on{opacity:1;transform:scale(1)}
+#hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,15,22,.45) 0%,rgba(11,15,22,.5) 45%,rgba(11,15,22,.86) 100%)}
+#load .lw b,#load .ls{text-shadow:0 2px 18px rgba(0,0,0,.55)}
+#lcr{position:absolute;z-index:1;right:12px;bottom:10px;left:12px;text-align:right;font-size:11px;color:rgba(255,255,255,.62)}
+#lcr a{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35)}
 .lw b{font:700 48px/1 var(--serif);letter-spacing:-.025em}
 .ls{color:rgba(255,255,255,.7);font-size:16px}
 .lw i{width:180px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:18px}
@@ -344,7 +351,7 @@ h3 .meta{font-weight:400;font-size:14px}
     <div id="tl" class="glass" hidden>Bölge yükleniyor…</div>
     <div id="wxp" class="glass" role="dialog" aria-label="İstanbul hava durumu" hidden></div>
     <div id="histp" class="glass" role="dialog" aria-label="Tarihten notlar" hidden></div>
-    <div id="load"><div class="lw"><b>İstanbul</b><span class="ls">39 ilçesiyle bütün İstanbul</span><i><em id="lb"></em></i><span id="lt">Harita yükleniyor…</span></div></div>
+    <div id="load"><div id="hero"></div><div id="lcr"></div><div class="lw"><b>İstanbul</b><span class="ls">39 ilçesiyle bütün İstanbul</span><i><em id="lb"></em></i><span id="lt">Harita yükleniyor…</span></div></div>
   </main>
 </div>
 <script>
@@ -544,7 +551,7 @@ function getPack(name) {
   return p;
 }
 const satTiles = new Map(), SAT = {s0: new Set(), s: new Set(), s2: new Set()}, SATSEA_ = '#243646';
-let SATSEA = SATSEA_;
+let SATSEA = SATSEA_, SATRING = null;   // SATRING: bounds of the one picture of the whole surroundings
 let satFrame = 0;
 function wantSat(k) {
   let t = satTiles.get(k); if (t) { t.used = satFrame; return t; }
@@ -553,9 +560,15 @@ function wantSat(k) {
     .then(bmp => { t.bmp = bmp; t.st = 'ok'; mapGen++; req(); }).catch(() => { t.st = 'err'; });
   return t;
 }
-function drawSat(vb, s) {
-  // three mosaic levels: s0 = 40 km (whole province, always underneath), s = 10 km at 10 m a pixel,
-  // s2 = sharpened 10 km mosaics for the city centre when zoomed in
+function drawRing() {   // the whole surroundings in one picture: the far views, and the land outside the mosaics
+  if (!SATRING) return false;
+  const t = wantSat('ring'), [x0, y0, x1, y1] = SATRING;
+  if (t.bmp) ctx.drawImage(t.bmp, x0, y0, x1 - x0, y1 - y0);
+  return !!t.bmp;
+}
+function drawSat(vb, s, ringDone) {
+  // the mosaic levels: the surroundings picture (or the older 40 km s0 mosaics) underneath, s = 10 km
+  // at 10 m a pixel, s2 = sharpened 10 km mosaics for the city centre when zoomed in
   satFrame++;
   const b = OV.sb, e = .6 / s;
   const each = (B, fn) => {
@@ -570,7 +583,10 @@ function drawSat(vb, s) {
     const t = (s >= .08 && SAT.s2.has(k) && wantSat('s2/' + k).bmp) ? satTiles.get('s2/' + k) : wantSat('s/' + k);
     fine.push([t, x, y, B]);
   });
-  if (s < .01 || fine.some(([t]) => !t.bmp)) each(OV.tile * 16, (k, x, y, B) => { if (SAT.s0.has(k)) put(wantSat('s0/' + k), x, y, B); });
+  if (s < .01 || fine.some(([t]) => !t.bmp)) {
+    if (SATRING) { if (!ringDone) drawRing(); }
+    else each(OV.tile * 16, (k, x, y, B) => { if (SAT.s0.has(k)) put(wantSat('s0/' + k), x, y, B); });
+  }
   for (const [t, x, y, B] of fine) put(t, x, y, B);
   if (satTiles.size > 40) {   // free the bitmaps not drawn lately
     const old = [...satTiles].filter(([, t]) => t.used < satFrame - 2 && t.st !== 'loading').sort((a, c) => a[1].used - c[1].used);
@@ -804,8 +820,11 @@ function draw() {
     const es = (lay, c, w) => { if (!lay) return; ctx.strokeStyle = c; ctx.lineWidth = w / s; lay.each(vb, p => ctx.stroke(p)); };
     ctx.fillStyle = S.sat ? (L.cland ? SATSEA : '#30362d') : L.cland ? pal.deep : pal.land; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     if (S.sat) {
+      // a dark stand-in until the pictures are in, then the surroundings picture, then the sharper
+      // mosaics where they reach
       ef(L.cland, '#30362d'); ef(L.cgreen, '#28331f'); ef(L.cwater, SATSEA);
-      if (L.csat) { ctx.save(); ctx.clip(L.csat, 'evenodd'); drawSat(vb, s); ctx.restore(); }
+      const rd = drawRing();
+      if (L.csat && s >= .01) { ctx.save(); ctx.clip(L.csat, 'evenodd'); drawSat(vb, s, rd); ctx.restore(); }
       es(L.croad.a, 'rgba(255,255,255,.35)', 1.1);
     } else {
       ef(L.cland, pal.land); ef(L.cgreen, pal.green); ef(L.cwater, pal.sea);
@@ -813,8 +832,10 @@ function draw() {
       es(L.croad.p, pal.mid, Math.max(1, ROAD.p[0] * s * .7)); es(L.croad.a, pal.major, Math.max(1.4, ROAD.a[0] * s * .7));
     }
     // a veil over the land outside (the sea stays as it is, so a coastal city's waters show no seam)
-    const vc = S.sat ? 'rgba(0,0,0,.32)' : isDark() ? 'rgba(0,0,0,.3)' : 'rgba(255,255,255,.45)';
-    if (L.cland) ef(L.cland, vc);
+    // (the satellite view is left as bright as the city: the boundary line alone marks where it ends)
+    const vc = S.sat ? (SATRING ? null : 'rgba(0,0,0,.32)') : isDark() ? 'rgba(0,0,0,.3)' : 'rgba(255,255,255,.45)';
+    if (!vc);
+    else if (L.cland) ef(L.cland, vc);
     else { const veil = new Path2D(); veil.rect(x0, y0, x1 - x0, y1 - y0); veil.addPath(L.area); ctx.fillStyle = vc; ctx.fill(veil, 'evenodd'); }
   }
   ctx.save(); ctx.fillStyle = S.sat ? SATSEA : pal.deep; ctx.fill(L.area); ctx.clip(L.area);
@@ -1426,7 +1447,12 @@ function routeCard(r) {
 function loadStreets() {
   if (streetData || streetLoading) return;
   streetLoading = true; const g = GEN;
-  getJSON(D + 'data/streets.json').then(d => { if (g !== GEN) return; streetData = d.map(([n, x0, y0, x1, y1]) => ({n, bb: [x0, y0, x1, y1], key: fold(n)})); })
+  getJSON(D + 'data/streets.json').then(d => { if (g !== GEN) return; streetData = [];
+    for (const r of d) {   // [name, x0, y0, x1, y1], or [name, packed x0 y0 w h of each piece]
+      if (typeof r[1] !== 'string') { streetData.push({n: r[0], bb: r.slice(1, 5), key: fold(r[0])}); continue; }
+      const v = unpackNums(r[1]), key = fold(r[0]);
+      for (let i = 0; i + 3 < v.length; i += 4) streetData.push({n: r[0], bb: [v[i], v[i + 1], v[i] + v[i + 2], v[i + 1] + v[i + 3]], key});
+    } })
     .catch(() => { if (g === GEN) streetLoading = false; })
     .finally(() => { if (g === GEN && S.q && !S.sel && !S.stop) render(); });
 }
@@ -1641,6 +1667,7 @@ function useCity(d) {
   OV = d.ov; P = d.p; LN = d.ln; PH = d.ph;
   BIZP = Array.isArray(d.bz) ? {} : d.bz;
   for (const k in SAT) SAT[k] = new Set(d.st[k] || []);
+  SATRING = d.st.ring || null;
   indexOverview(); indexPlaces(); indexLines(); renderHist();
   { // place groups: the city's own order first, then every other district that has places
     const n = {}; for (const p of P.poi) n[p.bolge] = (n[p.bolge] || 0) + 1 + p.o;
@@ -1649,12 +1676,31 @@ function useCity(d) {
   try { localStorage.setItem('istanbul-harita:sehir', CITY.id); } catch (e) {}
 }
 // show a city: the whole area first, then down to its centre (or to the place in the link)
+let heroAt = 0, heroGen = 0;
+function showHero(o) {   // o: an entry of the city list, with the credits of its two photos
+  const el = $('#hero'), cr = $('#lcr'), g = ++heroGen;
+  el.classList.remove('on'); cr.innerHTML = ''; heroAt = 0;
+  const h = o && o.hero; if (!h) return;
+  const k = (innerHeight > innerWidth ? h.v && 'v' : h.h && 'h') || (h.h ? 'h' : 'v'), c = h[k], src = o.base + 'data/hero-' + k + '.jpg';
+  const im = new Image();
+  im.onload = () => {
+    if (g !== heroGen || $('#load').classList.contains('hide')) return;
+    el.style.backgroundImage = `url("${src}")`; void el.offsetWidth; el.classList.add('on'); heroAt = performance.now();
+    cr.innerHTML = `Fotoğraf: <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.by)}</a> · <a href="${esc(c.licUrl)}" target="_blank" rel="noopener">${esc(c.lic)}</a>`;
+  };
+  im.src = src;
+}
+function hideLoad() {   // a photo that has just come up stays a moment, so it is seen and not flashed
+  const wait = heroAt ? Math.max(0, 1500 - (performance.now() - heroAt)) : 0;
+  const g = heroGen, go = () => { if (g === heroGen) { $('#load').classList.add('hide'); heroGen++; } };
+  if (wait) setTimeout(go, wait); else go();
+}
 function startView(start) {
   const target = fitView(FIT, 8, false);
   if (reduce) Object.assign(V, target);
   else Object.assign(V, fitView(OV.sb, 8, false));
   clampView(); draw();
-  $('#load').classList.add('hide');
+  hideLoad();
   if (start) setTimeout(() => selectPoi(start), reduce ? 0 : 300);
   else if (!reduce) setTimeout(() => fly(target, 3200), 700);
 }
@@ -1665,6 +1711,7 @@ async function switchCity(id) {
   switching = true;
   const ld = $('#load');
   ld.querySelector('b').textContent = o.ad; ld.querySelector('.ls').textContent = o.sub || '';
+  heroGen++; ld.classList.remove('hide'); showHero(o);
   $('#lb').style.width = '4%'; $('#lt').textContent = 'Harita yükleniyor…'; ld.classList.remove('hide');
   try {
     const d = await fetchCity(o.base, 'Harita yükleniyor…');
@@ -1692,7 +1739,8 @@ readPalette();
       const o = (first.cities || []).find(x => x.id === want && x.base != null);
       if (o && o.id !== first.id && !location.hash.slice(1)) {
         base = o.base; const ld = $('#load'); ld.querySelector('b').textContent = o.ad; ld.querySelector('.ls').textContent = o.sub || '';
-      }
+        showHero(o);
+      } else showHero((first.cities || []).find(x => x.id === first.id));
     } catch (e) {}
     const d = await fetchCity(base, 'Harita yükleniyor…');
     $('#lt').textContent = 'Harita hazırlanıyor…'; $('#lb').style.width = '100%';

@@ -128,6 +128,44 @@ def encode_packs(folder):
             json.dump(d, fo, ensure_ascii=False, separators=(",", ":"))
 
 
+def pack_overview(ov):
+    """The overview's shapes as text too (the page's undelta reads both): roads, areas, lines."""
+    pk = lambda a: pack_nums(a) if isinstance(a, list) else a
+    for r in ov.get("road", []):
+        r["p"] = pk(r["p"])
+    for k in ("land", "water", "green", "cem", "plaza"):
+        ov[k] = [[pk(r) for r in g] for g in ov.get(k, [])]
+    for k in ("area", "train", "tram", "ferry", "wall"):
+        if k in ov:
+            ov[k] = [pk(r) for r in ov[k]]
+    return ov
+
+
+def pack_streets_file(sp):
+    """streets.json [[name, x0, y0, x1, y1], ...] -> [[name, text], ...]: one row a name, its
+    pieces as x0, y0, width, height packed (the page reads both forms)."""
+    with open(sp, encoding="utf-8") as f:
+        rows = json.load(f)
+    if rows and isinstance(rows[0][1], str):
+        return
+    by = defaultdict(list)
+    for n, x0, y0, x1, y1 in rows:
+        by[n] += [x0, y0, x1 - x0, y1 - y0]
+    before = os.path.getsize(sp)
+    with open(sp, "w", encoding="utf-8") as f:
+        json.dump([[n, pack_nums(v)] for n, v in by.items()], f, ensure_ascii=False, separators=(",", ":"))
+    print(sp, before // 1024, "->", os.path.getsize(sp) // 1024, "KB")
+
+
+def pack_overview_file(ovp):
+    with open(ovp, encoding="utf-8") as f:
+        ov = json.load(f)
+    before = os.path.getsize(ovp)
+    with open(ovp, "w", encoding="utf-8") as f:
+        json.dump(pack_overview(ov), f, ensure_ascii=False, separators=(",", ":"))
+    print(ovp, before // 1024, "->", os.path.getsize(ovp) // 1024, "KB")
+
+
 def main(d, t_limit=1_500_000, p_limit=600_000):
     ovp = os.path.join(d, "overview.json")
     with open(ovp, encoding="utf-8") as f:
@@ -151,4 +189,11 @@ def main(d, t_limit=1_500_000, p_limit=600_000):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    main(a[0], *(int(x) for x in a[1:3]))
+    if a[0] == "ov":   # ov OVERVIEW_JSON ...: pack the overview's shapes as text
+        for p in a[1:]:
+            pack_overview_file(p)
+    elif a[0] == "st":   # st STREETS_JSON ...
+        for p in a[1:]:
+            pack_streets_file(p)
+    else:
+        main(a[0], *(int(x) for x in a[1:3]))

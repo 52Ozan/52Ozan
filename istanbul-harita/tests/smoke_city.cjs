@@ -12,7 +12,7 @@ async function run(name, ctxOpts, theme) {
   page.on('console', m => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', e => errors.push(String(e)));
   page.on('request', r => r.url().includes('/data/t/') && tileReq.push(r.url()));
-  page.on('request', r => /\/data\/s\d?\//.test(r.url()) && satReq.push(r.url()));
+  page.on('request', r => /\/data\/(s\d?\/|ring\.jpg)/.test(r.url()) && satReq.push(r.url()));   // ring.jpg: the far view
   await page.goto(url);
   if (theme) await page.evaluate(t => document.documentElement.dataset.theme = t, theme);
   await page.waitForSelector('#load.hide', { state: 'attached', timeout: 60000 });

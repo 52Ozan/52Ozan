@@ -37,6 +37,9 @@ def delta(pts):
 
 
 def undelta(arr):
+    if isinstance(arr, str):   # packed as text (merge_packs.pack_nums)
+        import merge_packs
+        arr = merge_packs.unpack_nums(arr)
     pts, x, y = [], 0, 0
     for i in range(0, len(arr), 2):
         x += arr[i]; y += arr[i + 1]
