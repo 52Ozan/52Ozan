@@ -64,9 +64,42 @@ PARIS = [
     ("T6", "Tramvay T6", "tramvay", "#e3051c", ("Tram T6",)), ("T9", "Tramvay T9", "tramvay", "#5291ce", ("Tram T9",)),
     ("Funi", "Montmartre füniküleri", "füniküler", "#8b6d5c", ("Funiculaire",)),
 ]
+# Barcelona (MAP_CITY=barcelona): TMB metro by line, FGC and Rodalies by the railway they run on,
+# the two tram networks, the funiculars; colours close to the operators', not guaranteed identical
+BARCELONA = [
+    ("L1", "Metro L1", "metro", "#e2001a", ("L1", "Metro L1")), ("L2", "Metro L2", "metro", "#9a3b97", ("L2", "Metro L2")),
+    ("L3", "Metro L3", "metro", "#2ea84f", ("L3", "Metro L3")), ("L4", "Metro L4", "metro", "#ffc20e", ("L4", "Metro L4")),
+    ("L5", "Metro L5", "metro", "#0072bc", ("L5", "Metro L5")), ("L9", "Metro L9", "metro", "#f39200", ("L9", "L9/L10")),
+    ("L10", "Metro L10", "metro", "#00a6d6", ("L10", "L9/L10")), ("L11", "Metro L11", "metro", "#89b94c", ("L11",)),
+    ("FGC-BV", "FGC Barcelona–Vallès (L6, L7, S1, S2)", "banliyö", "#f26522", ("Línia Barcelona-Vallès", "Línia de Balmes")),
+    ("FGC-LA", "FGC Llobregat–Anoia (L8, S3–S9)", "banliyö", "#a6409b", ("Línia Llobregat-Anoia", "FFCC Barcelona a Manresa i Igualada",
+                                                                          "Línia Barcelona-el Port")),
+    ("R", "Rodalies (R1–R4, R11, R2 Sud…)", "banliyö", "#e3051b", ("Túnel de Meridiana", "Túnel d'Aragó", "Túnel de Plaça Catalunya",
+                                                                  "FFCC via Pl. Catalunya", "FFCC Barcelona - Túnel d'Aragó", "Línia el Prat-Aeroport",
+                                                                  "FFCC Barcelona-Vilafranca", "FFCC Barcelona - Tarragona", "Línia Barcelona-Girona-Portbou",
+                                                                  "FFCC Barcelona-Maçanet", "Línia Barcelona-Manresa-Lleida", "Túnel de l'Eixample")),
+    ("TBX", "Trambaix (T1, T2, T3)", "tramvay", "#00a38e", ("T1", "T2", "T3", "Trambaix")),
+    ("TBS", "Trambesòs (T4, T5, T6)", "tramvay", "#00866b", ("T4", "T5", "T6", "Trambesòs")),
+    ("FMJ", "Montjuïc füniküleri", "füniküler", "#8b6d5c", ("Funicular de Montjuïc",)),
+    ("FTB", "Tibidabo füniküleri", "füniküler", "#8b6d5c", ("Funicular del Tibidabo",)),
+    ("FVV", "Vallvidrera füniküleri", "füniküler", "#8b6d5c", ("Funicular de Vallvidrera",)),
+]
+# Barcelona's L2, L4 and L11 tunnels carry no names in the data: their pieces take the line whose own
+# stations they pass (stations shared by two of these lines count for neither)
+BCN_STATIONS = {
+    "L2": ["Paral·lel", "Sant Antoni", "Universitat", "Passeig de Gràcia", "Tetuan", "Monumental", "Sagrada Família", "Encants",
+           "Clot", "Bac de Roda", "Sant Martí", "La Pau", "Verneda", "Artigues | Sant Adrià", "Sant Roc", "Gorg", "Pep Ventura",
+           "Badalona Pompeu Fabra"],
+    "L4": ["Trinitat Nova", "Via Júlia", "Llucmajor", "Maragall", "Guinardó | Hospital de Sant Pau", "Alfons X", "Joanic", "Verdaguer",
+           "Girona", "Passeig de Gràcia", "Urquinaona", "Jaume I", "Barceloneta", "Ciutadella | Vila Olímpica", "Bogatell", "Llacuna",
+           "Poblenou", "Selva de Mar", "El Maresme | Fòrum", "Besòs Mar", "Besòs", "La Pau"],
+    "L11": ["Trinitat Nova", "Casa de l'Aigua", "Torre Baró | Vallbona", "Ciutat Meridiana", "Can Cuiàs"],
+}
 LON = cities.NAME == "london"
 PAR = cities.NAME == "paris"
-SPEC = LONDON if LON else PARIS if PAR else None
+BCN = cities.NAME == "barcelona"
+SPEC = LONDON if LON else PARIS if PAR else BARCELONA if BCN else None
+ONTRACK = PAR or BCN   # stations from stop points on the track, name variants merged
 if SPEC:
     COLORS = {r: c for r, _, _, c, _ in SPEC}
     NAMES = {r: n for r, n, _, _, _ in SPEC}
@@ -81,8 +114,8 @@ def refs_of(name):
         return ["M1A", "M1B"] if r == "M1" else [r] if r else []
     if not name:
         return []
-    if PAR:   # "Métro 1" is not "Métro 10", "Métro 3" is not "Métro 3bis"
-        return [r for r, _, _, _, keys in PARIS if any(re.match(re.escape(k) + r"(?![0-9A-Za-z])", name) for k in keys)]
+    if PAR or BCN:   # "Métro 1" is not "Métro 10", "L1" is not "L10"
+        return [r for r, _, _, _, keys in SPEC if any(re.match(re.escape(k) + r"(?![0-9A-Za-z])", name) for k in keys)]
     return [r for r, _, _, _, keys in LONDON if any(name.startswith(k) for k in keys)
             and not (r == "Circle" and name.startswith("Circle and Hammersmith") and False)]
 
@@ -90,6 +123,9 @@ def refs_of(name):
 def station_name(n):
     """London station names without 'Underground Station' and the like; Paris names without
     '(Métro 6)', '(RER)' and the 'Paris-' of the big stations, so the variants of one station meet."""
+    if BCN:
+        n = re.sub(r"^Barcelona\s*-\s*", "", n.replace("\u2013", "-"))
+        return re.sub(r"\s+-\s+", " - ", n).strip()
     if PAR:
         n = re.sub(r"\s*\([^)]*\)\s*$", "", n.replace("\u2014", "-").replace("\u2013", "-"))
         n = re.sub(r"^Paris[- ](?=Gare|Saint-Lazare|Austerlitz|Nord|Est|Montparnasse|Bercy|Lyon)", "", n)
@@ -109,7 +145,7 @@ def allowed(kind, ref):
     """Which lines a station of this kind can serve."""
     if LON:
         return (kind == "tram") == (ref == "Tram")
-    if PAR:
+    if PAR or BCN:
         return (kind == "tram") == (KIND(ref) == "tramvay")
     if kind == "tram":
         return ref.startswith("T")
@@ -256,9 +292,25 @@ def build(wide, places_path):
         r["ref"] = tuple(refs_of((r["names"] or {}).get("primary"))) or None
         if PAR and not r["ref"] and r["class"] == "funicular":
             r["ref"] = ("Funi",)
+    if BCN:   # unnamed metro tunnels: vote by the stations they pass
+        own = {}
+        for ref, names in BCN_STATIONS.items():
+            for n in names:
+                own.setdefault(fold(n), set()).add(ref)
+        st = [(own[fold(r["names"]["primary"])], shapely.from_wkb(r["geometry"]).centroid)
+              for r in pq.read_table(os.path.join(wide, "rail_infra.parquet")).to_pylist()
+              if r["class"] == "subway_station" and r["names"] and fold(r["names"]["primary"]) in own]
+        for r in rows:
+            if r["ref"] or r["class"] != "subway":
+                continue
+            votes = Counter(next(iter(refs)) for refs, p in st if len(refs) == 1 and r["g"].distance(p) < 60 * deg)
+            if votes:
+                (best, n), *rest = votes.most_common(2) + [(None, 0)]
+                if n > rest[0][1]:
+                    r["ref"] = (best,)
     key = lambda c: (round(c[0], 5), round(c[1], 5))
     tube = lambda r: not SPEC or (r["class"] == "subway" and all(KIND(x) == "metro" for x in r["ref"] or ())) or (
-        PAR and r["class"] == "tram" and all(KIND(x) == "tramvay" for x in r["ref"] or ()))
+        ONTRACK and r["class"] == "tram" and all(KIND(x) == "tramvay" for x in r["ref"] or ()))
     for _ in range(8):   # unnamed pieces take the line of the named piece they touch (London: Tube tracks only)
         ends = defaultdict(set)
         for r in rows:
@@ -292,7 +344,7 @@ def build(wide, places_path):
     # stations, by kind, grouped by name
     refs = sorted(raw_geoms)
     trees = {ref: STRtree(raw_geoms[ref]) for ref in refs}
-    is_tram = (lambda ref: ref == "Tram") if LON else (lambda ref: KIND(ref) == "tramvay") if PAR else (lambda ref: ref.startswith("T"))
+    is_tram = (lambda ref: ref == "Tram") if LON else (lambda ref: KIND(ref) == "tramvay") if ONTRACK else (lambda ref: ref.startswith("T"))
     tram_geoms = [g for ref in refs if is_tram(ref) for g in raw_geoms[ref]]
     tram_tree = STRtree(tram_geoms)
     all_geoms = [g for ref in refs for g in raw_geoms[ref]]
@@ -315,14 +367,14 @@ def build(wide, places_path):
             cand.append(("subway", n, g))
         elif r["class"] == "railway_station":
             cand.append(("railway", n, g))
-        elif PAR and r["class"] == "stop_position":
+        elif ONTRACK and r["class"] == "stop_position":
             # Paris: only stop points on a track say which line stops where (bus stops sit beside the tram
             # tracks on the boulevards, and the RER A tunnel runs under Métro 1)
             if any(tram_geoms[i].distance(g) < 3 * deg for i in tram_tree.query(g.buffer(6 * deg))):
                 cand.append(("tram", n, g, True))
             elif fold(station_name(n)) in known and any(all_geoms[i].distance(g) < 3 * deg for i in all_tree.query(g.buffer(6 * deg))):
                 cand.append(("railway", n, g, True))
-        elif PAR:
+        elif ONTRACK:
             continue
         elif r["class"] in ("platform", "stop_position"):
             if any(tram_geoms[i].distance(g) < 30 * deg for i in tram_tree.query(g.buffer(40 * deg))):
@@ -341,14 +393,14 @@ def build(wide, places_path):
         for gr in groups:
             same = ((gr["kind"] == "tram") == (kind == "tram")) if SPEC else gr["kind"] == kind
             # Paris: "Châtelet" and "Châtelet - Les Halles", "Austerlitz" and "Gare d'Austerlitz" are one station
-            near_name = gr["f"] == fn or (PAR and min(len(fn), len(gr["f"])) >= 5 and (fn in gr["f"] or gr["f"] in fn)
+            near_name = gr["f"] == fn or (ONTRACK and min(len(fn), len(gr["f"])) >= 5 and (fn in gr["f"] or gr["f"] in fn)
                                           and math.dist((gr["x"], gr["y"]), (x, y)) < 800)
             if same and near_name and math.dist((gr["x"], gr["y"]), (x, y)) < 1200:
                 gr["pts"].append(g); gr["exact"] += [g] if precise else []; gr["names"].append((not precise, n)); break
         else:
             groups.append({"kind": kind, "f": fn, "ad": n, "x": x, "y": y, "pts": [g], "exact": [g] if precise else [],
                            "names": [(not precise, n)]})
-    if PAR:   # the name to show: a station's own name before a stop point's, the longer, the one with accents
+    if ONTRACK:   # the name to show: a station's own name before a stop point's, the longer, the one with accents
         for gr in groups:
             gr["ad"] = max(gr["names"], key=lambda t: (t[0], len(t[1]), sum(ord(ch) > 127 for ch in t[1])))[1]
     stations = []
@@ -356,7 +408,7 @@ def build(wide, places_path):
         hats = set()
         exact = bool(SPEC) and bool(gr["exact"])
         for g in (gr["exact"] if exact else gr["pts"]):
-            if PAR and exact:
+            if ONTRACK and exact:
                 dist = {ref: min((raw_geoms[ref][i].distance(g) for i in trees[ref].query(g.buffer(9 * deg))), default=1e9) / deg
                         for ref in refs if allowed(gr["kind"], ref)}
                 m = min(dist.values(), default=1e9)

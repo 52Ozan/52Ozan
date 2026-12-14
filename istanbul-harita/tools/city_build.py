@@ -58,6 +58,14 @@ def province(raw):
     sea = land = None
     spec = cities.CITY["area"]
     rows = pq.read_table(p, columns=["geometry", "subtype", "names", "is_land", "is_territorial"]).to_pylist()
+    if "locality" in spec:   # a coastal city: its land, and the sea off it out to spec["sea"] degrees
+        land = next(shapely.from_wkb(r["geometry"]) for r in rows if r["subtype"] == "locality" and r["is_land"]
+                    and (r["names"] or {}).get("primary") == spec["locality"])
+        reach = land.buffer(spec["sea"])
+        country = shapely.union_all([shapely.clip_by_rect(shapely.from_wkb(r["geometry"]), *reach.bounds) for r in rows
+                                     if r["subtype"] == "country" and r["is_land"] and (r["names"] or {}).get("primary") == spec["country"]])
+        area = shapely.union_all([land, reach.difference(country)]).buffer(0.0005).buffer(-0.0005)
+        return area.simplify(0.0002), land.simplify(0.0002)
     if "counties" in spec:   # a city made of districts and no sea of its own: the union is both
         u = shapely.union_all([shapely.from_wkb(r["geometry"]) for r in rows if r["subtype"] == "county" and r["is_land"]
                                and (r["names"] or {}).get("primary") in spec["counties"]])

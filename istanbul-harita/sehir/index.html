@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>İstanbul, Londra ve Paris gezi haritası</title>
-<meta name="claude:search" content="İstanbul, Londra ve Paris için tek sayfada kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası; alttaki paneldeki şehir adına dokununca açılan menüden şehirler arasında sayfadan çıkmadan geçilir. İstanbul'un 39 ilçesi, Büyük Londra'nın 33 ilçesi ve Paris'in 20 bölgesi uydu görüntüsüyle görünür; yaklaştıkça sokaklar, binalar ve işletmeler yüklenir. iOS gibi yuvarlak hatlı, buzlu cam saydamlığında paneller, sol üstte hava durumu ve her şehrin tarihinden notlar. Önemli yerlere dokununca kısa tarih kartı açılır. Arama, yürüyüş rotaları, metro, tramvay, Marmaray, Londra metrosu (Tube), Elizabeth hattı, Paris Métro ve RER hatları, vapur, Thames ve Seine iskeleleri içerir. Telefon dostu şehir haritası.">
+<title>İstanbul, Londra, Paris ve Barselona gezi haritası</title>
+<meta name="claude:search" content="İstanbul, Londra, Paris ve Barselona için tek sayfada kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası; alttaki paneldeki şehir adına dokununca açılan menüden şehirler arasında sayfadan çıkmadan geçilir. İstanbul'un 39 ilçesi, Büyük Londra'nın 33 ilçesi, Paris'in 20 bölgesi ve Barselona'nın 10 ilçesi uydu görüntüsüyle görünür; yaklaştıkça sokaklar, binalar ve işletmeler yüklenir. iOS gibi yuvarlak hatlı, buzlu cam saydamlığında paneller, sol üstte hava durumu ve her şehrin tarihinden notlar. Önemli yerlere dokununca kısa tarih kartı açılır. Arama, yürüyüş rotaları, metro, tramvay, Marmaray, Londra metrosu, Paris Métro ve RER, Barselona metrosu, FGC ve Rodalies hatları, vapur ve tekne iskeleleri içerir. Gaudí'nin yapıları dahil. Telefon dostu şehir haritası.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Instrument+Sans:wght@500;600;700&family=Literata:ital,opsz,wght@1,7..72,500&display=swap" rel="stylesheet">
@@ -854,7 +854,7 @@ function draw() {
     ctx.globalAlpha = 1;
   }
   stroke(L.wall, pal.wall, Math.max(2.6, 12 * s));
-  if (s > .25) { ctx.fillStyle = pal.wall; const tw = 9; for (const [x, y] of OV.tower) if (x > x0 - 20 && x < x1 + 20 && y > y0 - 20 && y < y1 + 20) ctx.fillRect(x - tw, y - tw, 2 * tw, 2 * tw); }
+  if (s > .25) { ctx.fillStyle = pal.wall; const tw = 9; for (const [x, y] of OV.tower || []) if (x > x0 - 20 && x < x1 + 20 && y > y0 - 20 && y < y1 + 20) ctx.fillRect(x - tw, y - tw, 2 * tw, 2 * tw); }
   ctx.restore();
   };
   const key = [S.sat, S.transit, TYPES.map(t => +!!S.show[t]).join(''), S.line ? S.line.ref : '', V.k.toFixed(4), pal.land, pal.deep, pal.build, pal.bg, D, dpr, W, H].join('|');
