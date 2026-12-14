@@ -293,16 +293,20 @@ const satTiles = new Map();
 function wantSat(k) {
   let t = satTiles.get(k); if (t) return t;
   t = {st: 'loading'}; satTiles.set(k, t);
-  fetch('data/s/' + k + '.jpg').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => createImageBitmap(b))
+  fetch('data/' + k + '.jpg').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => createImageBitmap(b))
     .then(bmp => { t.bmp = bmp; t.st = 'ok'; req(); }).catch(() => { t.st = 'err'; });
   return t;
 }
-function drawSat(vb) {
-  const T = OV.tile, b = OV.sb, e = T / 200;
-  for (const k of tileKeys([Math.max(vb[0], b[0]), Math.max(vb[1], b[1]), Math.min(vb[2], b[2]), Math.min(vb[3], b[3])])) {
-    const t = wantSat(k); if (!t.bmp) continue;
-    const [i, j] = k.split('_').map(Number); ctx.drawImage(t.bmp, i * T - e, j * T - e, T + 2 * e, T + 2 * e);
-  }
+function drawSat(vb, s) {
+  // 4x4-tile mosaics (10 km a side); sharper set when zoomed in, low set as fallback while loading
+  const B = OV.tile * 4, b = OV.sb, e = .6 / s, hi = s >= .08;
+  for (let bi = Math.floor(Math.max(vb[0], b[0]) / B); bi <= Math.floor(Math.min(vb[2], b[2]) / B); bi++)
+    for (let bj = Math.floor(Math.max(vb[1], b[1]) / B); bj <= Math.floor(Math.min(vb[3], b[3]) / B); bj++) {
+      const k = 'b' + bi + '_' + bj;
+      let t = hi ? wantSat('s2/' + k) : null;
+      if (!t || !t.bmp) t = wantSat('s/' + k);
+      if (t.bmp) ctx.drawImage(t.bmp, bi * B - e, bj * B - e, B + 2 * e, B + 2 * e);
+    }
 }
 function indexOverview() {
   OV.sb = OV.bounds.slice();
@@ -438,11 +442,14 @@ function draw() {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const fill = (lay, c) => { if (!lay) return; ctx.fillStyle = c; lay.each(vb, p => ctx.fill(p, 'evenodd')); };
   const stroke = (lay, c, w) => { if (!lay) return; ctx.strokeStyle = c; ctx.lineWidth = w / s; lay.each(vb, p => ctx.stroke(p)); };
-  if (S.sat) drawSat(vb); else {
+  if (S.sat) drawSat(vb, s); else {
   fill(L.land, pal.land);
   for (const [key, col] of [['green', pal.green], ['cem', pal.cem], ['plaza', pal.plaza]]) { fill(L[key], col); for (const t of ready) fill(t.L[key], col); }
   fill(L.water, pal.sea); for (const t of ready) fill(t.L.water, pal.sea);
-  if (s > .07) {
+  }
+  const ba = S.sat ? Math.max(0, Math.min(.92, (s - .2) / .25)) : 1;
+  if (s > .07 && ba > 0) {
+    ctx.globalAlpha = ba;
     const h = s > .45 ? Math.min(9, (s - .45) * 9 + 2) : 0;
     if (!h) for (const t of ready) { fill(t.L.build, pal.build); fill(t.L.sacred, pal.sacred); }
     else {
@@ -453,7 +460,7 @@ function draw() {
       if (s > .8) for (const t of ready) { stroke(t.L.build, pal.edge, .5); stroke(t.L.sacred, pal.edge, .5); }
       ctx.restore();
     }
-  }
+    ctx.globalAlpha = 1;
   }
   ctx.setLineDash([5 / s, 5 / s]); stroke(L.ferry, pal.ferry, 1.2); ctx.setLineDash([]);
   const width = c => Math.max(ROAD[c][1], ROAD[c][0] * s);
@@ -463,7 +470,7 @@ function draw() {
     if (S.sat || s < ROAD_MIN[c] || c === 'f' || c === 'x') continue;
     if (s > (c === 'a' || c === 'p' ? 0 : c === 's' || c === 't' ? .1 : .35)) for (const l of layersOf(c)) stroke(l, c === 'a' || c === 'p' ? pal.majcase : pal.case, width(c) + 1.6);
   }
-  ctx.globalAlpha = S.sat ? .5 : 1;
+  ctx.globalAlpha = S.sat ? .5 + .5 * Math.max(0, Math.min(1, (s - .2) / .25)) : 1;
   for (const c of order) {
     if (s < ROAD_MIN[c]) continue;
     if (c === 'f' || c === 'x') { ctx.setLineDash([3 / s, 2.5 / s]); for (const l of layersOf(c)) stroke(l, pal.foot, width(c)); ctx.setLineDash([]); continue; }

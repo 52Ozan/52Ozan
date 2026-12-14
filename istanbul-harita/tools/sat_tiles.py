@@ -1,7 +1,7 @@
 """Satellite base layer from Copernicus Sentinel-2 (true colour, 10 m), cut into the map's
-2.5 km tiles as JPEGs: sehir/data/s/{i}_{j}.jpg.
+2.5 km tiles, saved as 4x4-tile mosaics: OUT_DIR/b{bi}_{bj}.jpg (10 km a side).
 
-Usage: python3 sat_tiles.py OVERVIEW_JSON OUT_DIR [SCENE]
+Usage: python3 sat_tiles.py OVERVIEW_JSON OUT_DIR [--hi]   (--hi: 512 px, sharpened, for close zoom)
 """
 import json, math, os, sys
 import numpy as np
@@ -11,6 +11,7 @@ import city_build as cb
 
 SCENE = "S2A_35TPF_20250722_0_L2A"
 PX = 256
+BLOCK = 4   # tiles per mosaic side: few files, no seams inside a mosaic
 
 
 def tci_url(scene):
@@ -29,7 +30,7 @@ def bilinear(img, r, c):
     return a + b
 
 
-def build(overview, out, scene=SCENE):
+def build(overview, out, scene=SCENE, px=PX, sharpen=False):
     import rasterio
     from rasterio.warp import transform
     from rasterio.windows import from_bounds
@@ -47,25 +48,35 @@ def build(overview, out, scene=SCENE):
         crs = src.crs
     os.makedirs(out, exist_ok=True)
     n = 0
-    for i in range(math.floor(x0 / T), math.floor(x1 / T) + 1):
-        for j in range(math.floor(y0 / T), math.floor(y1 / T) + 1):
-            u = (np.arange(PX) + .5) / PX * T
-            gx, gy = np.meshgrid(i * T + u, j * T + u)
+    B = BLOCK * T
+    for bi in range(math.floor(x0 / B), math.floor(x1 / B) + 1):
+        for bj in range(math.floor(y0 / B), math.floor(y1 / B) + 1):
+            size = BLOCK * px
+            pad = 12 if sharpen else 0
+            m = size + 2 * pad
+            u = (np.arange(-pad, size + pad) + .5) / size * B
+            gx, gy = np.meshgrid(bi * B + u, bj * B + u)
             lon = gx * bm.UNIT / bm.KX + bm.ORIGIN[0]
             lat = bm.ORIGIN[1] - gy * bm.UNIT / bm.KY
             ex, ny = transform("EPSG:4326", crs, lon.ravel().tolist(), lat.ravel().tolist())
             c = (np.array(ex) - tr.c) / tr.a - .5
             r = (np.array(ny) - tr.f) / tr.e - .5
-            rgb = bilinear(img, r, c).reshape(3, PX, PX).transpose(1, 2, 0)
-            rgb = np.clip(255 * (rgb / 255) ** 0.85 * 1.1, 0, 255).astype(np.uint8)
+            rgb = bilinear(img, r, c).reshape(3, m, m).transpose(1, 2, 0)
+            rgb = 255 * (rgb / 255) ** 0.85 * 1.1
+            rgb = np.clip((rgb - 110) * 1.08 + 110, 0, 255).astype(np.uint8)   # fixed contrast: no seams
             im = ImageEnhance.Color(Image.fromarray(rgb)).enhance(1.15)
-            im = ImageEnhance.Contrast(im).enhance(1.08)
-            im.save(os.path.join(out, f"{i}_{j}.jpg"), "JPEG", quality=74, optimize=True, progressive=True)
+            if sharpen:
+                from PIL import ImageFilter
+                im = im.filter(ImageFilter.UnsharpMask(radius=2, percent=140, threshold=2))
+            im = im.crop((pad, pad, pad + size, pad + size))
+            im.save(os.path.join(out, f"b{bi}_{bj}.jpg"), "JPEG", quality=74, optimize=True, progressive=True)
             n += 1
     return n
 
 
 if __name__ == "__main__":
-    n = build(sys.argv[1], sys.argv[2], *(sys.argv[3:4] or [SCENE]))
-    d = sys.argv[2]
+    hi = "--hi" in sys.argv
+    args = [a for a in sys.argv[1:] if a != "--hi"]
+    n = build(args[0], args[1], SCENE, 512 if hi else PX, hi)
+    d = args[1]
     print(n, "tiles", sum(os.path.getsize(os.path.join(d, f)) for f in os.listdir(d)) // 1024, "KB")
