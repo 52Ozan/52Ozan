@@ -75,7 +75,7 @@ h1{font-size:26px;line-height:1.1;margin:0 0 2px;font-weight:700;letter-spacing:
 .kat .ico{width:24px;height:24px}.kat .ico svg{width:14px;height:14px}
 .donem{color:var(--mute);margin:0 0 10px;font-size:15px}
 .card p{margin:0 0 12px}
-.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 14px}
 .btn{min-height:52px;padding:6px 8px;border-radius:12px;background:var(--soft);font-weight:600;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--accent);text-align:center}
 .btn svg{width:20px;height:20px}
 .btn.on{background:#1f9d55;color:#fff}
@@ -112,8 +112,36 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
 #attr a{color:inherit}
 #tl{position:absolute;left:50%;translate:-50% 0;top:60px;z-index:2;box-shadow:var(--shadow);border-radius:16px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--mute);pointer-events:none}
 #tl[hidden]{display:none}
-#load{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:var(--land);font-weight:600;color:var(--mute);text-align:center;padding:20px}
-#load.hide{display:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:radial-gradient(120% 90% at 50% 110%,#1d4f7a 0%,#0b1b2e 55%,#070f1b 100%);color:#fff;text-align:center;padding:20px;transition:opacity .7s ease,visibility .7s}
+#load.hide{opacity:0;visibility:hidden;pointer-events:none}
+.lw{display:flex;flex-direction:column;align-items:center;gap:10px;animation:rise .8s ease both}
+.lw b{font-size:52px;line-height:1;font-weight:700;letter-spacing:-.03em}
+.ls{color:rgba(255,255,255,.7);font-size:16px}
+.lw i{width:200px;height:4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:14px}
+.lw em{display:block;height:100%;width:4%;background:#fff;border-radius:2px;transition:width .2s}
+#lt{color:rgba(255,255,255,.6);font-size:13px}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+#body.in>*{animation:rise .32s cubic-bezier(.2,.8,.2,1) both}
+#body.in>*:nth-child(2){animation-delay:.03s}#body.in>*:nth-child(3){animation-delay:.06s}#body.in>*:nth-child(4){animation-delay:.09s}
+.feat{position:relative;display:block;width:100%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;margin:6px 0 4px;text-align:left;background:#1b2a3a}
+.feat img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 6s ease}
+.feat:hover img{transform:scale(1.06)}
+.fo{position:absolute;inset:auto 0 0 0;padding:40px 16px 14px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;display:flex;flex-direction:column;gap:2px}
+.fo small{font-size:12px;font-weight:600;text-transform:none;opacity:.85}
+.fo b{font-size:24px;line-height:1.1;letter-spacing:-.01em}
+.fo em{font-style:normal;font-size:13px;opacity:.85}
+.cgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0 2px}
+.fhead{display:flex;align-items:center;justify-content:space-between;margin:10px 0 0}
+.fhead b{font-size:20px}
+.hero .hov{position:absolute;inset:auto 0 0 0;padding:44px 16px 14px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff}
+.hero .hov h2{color:#fff;margin:2px 0 0;font-size:28px}
+.hero .hov .kat{color:rgba(255,255,255,.9)}
+.hero.nop{display:grid;place-items:center}
+.hero .big{width:84px;height:84px;color:rgba(255,255,255,.9)}.hero .big svg{width:100%;height:100%;fill:currentColor}
+.cred{font-size:11px;color:var(--mute);margin:-6px 0 10px}.cred a{color:inherit}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+.tags span{font-size:13px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--soft)}
+@media (prefers-reduced-motion:reduce){#body.in>*,.lw{animation:none}.feat img{transition:none}}
 .rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px -16px 6px;padding:2px 16px 8px;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
 .gcard{flex:none;width:190px;scroll-snap-align:start;border-radius:14px;overflow:hidden;background:var(--soft);text-align:left;display:flex;flex-direction:column}
@@ -124,7 +152,7 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
 .qbtn{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:8px 2px;border-radius:12px}
 .qbtn:hover{background:var(--soft)}.qbtn .ico{width:40px;height:40px}.qbtn .ico svg{width:21px;height:21px}
 @media (max-width:859px){
-  #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:var(--sheet,150px);border-radius:16px 16px 0 0;box-shadow:0 -2px 20px rgba(0,0,0,.16);transition:height .25s ease;padding-bottom:env(safe-area-inset-bottom)}
+  #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:var(--sheet,150px);border-radius:16px 16px 0 0;box-shadow:0 -2px 20px rgba(0,0,0,.16);transition:height .45s cubic-bezier(.2,1.25,.35,1);padding-bottom:env(safe-area-inset-bottom)}
   #panel.drag{transition:none}
   #panel.detail h1,#panel.detail .tabs{display:none}
   #grab{padding:6px 14px 8px;touch-action:none}
@@ -176,7 +204,7 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
     <div id="attr">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps</div>
     <div id="mode" class="glass" role="group" aria-label="Görünüm"><button data-m="map" aria-pressed="false">Harita</button><button data-m="sat" aria-pressed="true">Uydu</button></div>
     <div id="tl" class="glass" hidden>Bölge yükleniyor…</div>
-    <div id="load">Harita yükleniyor…</div>
+    <div id="load"><div class="lw"><b>İstanbul</b><span class="ls">Şehir merkezi, Boğaz ve Adalar</span><i><em id="lb"></em></i><span id="lt">Harita yükleniyor…</span></div></div>
   </main>
 </div>
 <script>
@@ -260,7 +288,7 @@ async function getJSON(url, label) {
     const {done, value} = await rd.read();
     if (done) break;
     parts.push(value); n += value.length;
-    $('#load').textContent = label + ' ' + (n / 1048576).toLocaleString('tr', {maximumFractionDigits: 1}) + ' MB';
+    $('#lt').textContent = label + ' ' + (n / 1048576).toLocaleString('tr', {maximumFractionDigits: 1}) + ' MB'; $('#lb').style.width = Math.min(96, 4 + n / 21500) + '%';
   }
   const b = new Uint8Array(n); let o = 0;
   for (const p of parts) { b.set(p, o); o += p.length; }
@@ -318,7 +346,7 @@ function indexOverview() {
   for (const r of OV.road) { const a = undelta(r.p); roadL[r.c].line(a); if (r.n != null) addNamed(named, OV.names[r.n], a); }
 }
 function indexPlaces() {
-  P.routes.forEach(r => { r.pts = undelta(r.p); r.bb = bbox(r.pts); });
+  P.routes.forEach(r => { r.pts = undelta(r.p); r.bb = bbox(r.pts); r.len = 0; for (let i = 2; i < r.pts.length; i += 2) r.len += Math.hypot(r.pts[i] - r.pts[i - 2], r.pts[i + 1] - r.pts[i - 1]); });
   P.poiById = Object.fromEntries(P.poi.map(p => [p.id, p]));
   for (const p of P.poi) p.key = fold(p.ad + ' ' + p.alt + ' ' + p.bolge);
   P.stops = [
@@ -396,13 +424,16 @@ function fitView(bb, pad = 40, side = true) {
   return viewFor((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, Math.min(1.2, s));
 }
 let anim = null;
-function fly(to, dur = 650) {
+function fly(to, dur) {
   cancelAnimationFrame(anim?.raf);
   if (reduce) { Object.assign(V, to); clampView(); draw(); return; }
   const from = {...V}, t0 = performance.now(), ls0 = Math.log(from.s), ls1 = Math.log(to.s);
+  // long hops zoom out a little on the way and back in (a gentle arc), like flying over the city
+  const px = Math.hypot(to.cx - from.cx, to.cy - from.cy) * Math.min(from.s, to.s), bump = px > W * .7 ? Math.min(2, Math.log(px / (W * .7)) * .8 + .3) : 0;
+  dur = dur ?? Math.min(1700, 650 + bump * 420);
   const step = now => {
     const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
-    V.s = Math.exp(ls0 + (ls1 - ls0) * e);
+    V.s = Math.exp(ls0 + (ls1 - ls0) * e - bump * Math.sin(Math.PI * e));
     V.cx = from.cx + (to.cx - from.cx) * e; V.cy = from.cy + (to.cy - from.cy) * e;
     clampView(); draw();
     if (k < 1) anim.raf = requestAnimationFrame(step); else anim = null;
@@ -501,8 +532,11 @@ function draw() {
   const R = S.route;
   if (R) {
     const pth = new Path2D(), a = R.pts; pth.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) pth.lineTo(a[i], a[i + 1]);
+    const f = reduce ? 1 : Math.min(1, (performance.now() - (S.routeT || 0)) / 1500), fe = 1 - (1 - f) ** 3;
+    if (fe < 1) ctx.setLineDash([R.len * fe, R.len * 2]);
     ctx.strokeStyle = pal.bg; ctx.lineWidth = Math.max(8, 14 * s) / s; ctx.stroke(pth);
     ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(4.5, 8 * s) / s; ctx.stroke(pth);
+    ctx.setLineDash([]);
   }
   ctx.restore();
 
@@ -625,8 +659,12 @@ function draw() {
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1.5;
     ctx.beginPath();
     if (p === S.sel) {
-      const cy = q.y - 26, r = q.r;
-      ctx.moveTo(q.x, q.y); ctx.bezierCurveTo(q.x - 5, q.y - 8, q.x - r, cy + 9, q.x - r, cy); ctx.arc(q.x, cy, r, Math.PI, 0); ctx.bezierCurveTo(q.x + r, cy + 9, q.x + 5, q.y - 8, q.x, q.y); ctx.closePath();
+      const t = (performance.now() - (S.selT || 0)) / 1000;
+      if (!reduce && t < 3.6) { const ph = (t % 1.2) / 1.2; ctx.save(); ctx.globalAlpha = .55 * (1 - ph); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(q.x, q.y, 6 + 28 * ph, (6 + 28 * ph) * .45, 0, 0, 7); ctx.fill(); ctx.restore(); }
+      const by = reduce || t > .8 ? 0 : -16 * Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t / .8);
+      q.ly += by;
+      const cy = q.y - 26 + by, r = q.r, qy = q.y + by;
+      ctx.moveTo(q.x, qy); ctx.bezierCurveTo(q.x - 5, qy - 8, q.x - r, cy + 9, q.x - r, cy); ctx.arc(q.x, cy, r, Math.PI, 0); ctx.bezierCurveTo(q.x + r, cy + 9, q.x + 5, qy - 8, q.x, qy); ctx.closePath();
     } else ctx.arc(q.x, q.y, q.r, 0, 7);
     ctx.fillStyle = n >= 0 ? pal.accent : col; ctx.fill(); ctx.restore();
     ctx.lineWidth = q.r > 6 ? 2 : 1.4; ctx.strokeStyle = '#fff'; ctx.stroke();
@@ -635,6 +673,7 @@ function draw() {
     else if (q.r >= 9) glyph(p.cat, q.x, q.y, q.r * 1.25);
     if (visited.has(p.id) && q.r >= 9) { const bx = q.x + q.r * .75, by = q.ly - q.r * .75; ctx.fillStyle = '#1f9d55'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.beginPath(); ctx.moveTo(bx - 2.6, by); ctx.lineTo(bx - .6, by + 2); ctx.lineTo(bx + 2.8, by - 2); ctx.stroke(); }
   }
+  if (performance.now() < (S.animUntil || 0)) req();
   const m100 = 110 / s * UNIT, nice = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].reduce((a, b) => b <= m100 ? b : a, 20);
   $('#scale span').textContent = nice >= 1000 ? nice / 1000 + ' km' : nice + ' m';
   $('#scale i').style.width = (nice / UNIT * s) + 'px';
@@ -693,6 +732,7 @@ $('#zin').onclick = () => fly({...zoomTarget(...vcx(), 1.8)}, 300);
 $('#zout').onclick = () => fly({...zoomTarget(...vcx(), 1 / 1.8)}, 300);
 const setSat = on => { S.sat = on; document.documentElement.classList.toggle('sat', on); $('#zsat').setAttribute('aria-pressed', on); for (const b of document.querySelectorAll('#mode button')) b.setAttribute('aria-pressed', (b.dataset.m === 'sat') === on); $('#attr').innerHTML = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps' + (on ? ' · Uydu: Copernicus Sentinel-2' : ''); readPalette(); req(); try { localStorage.setItem('istanbul-harita:uydu', on ? '1' : '0'); } catch (e) {} };
 $('#zsat').onclick = () => setSat(!S.sat);
+addEventListener('hashchange', () => { const p = P && P.poiById[decodeURIComponent(location.hash.slice(1))]; if (p && p !== S.sel) selectPoi(p); });
 $('#mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSat(b.dataset.m === 'sat'); });
 $('#zfit').onclick = () => fly(fitView(FIT, 8, false));
 
@@ -726,7 +766,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) * UNIT;
 const fmtM = m => m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('tr', {maximumFractionDigits: 1}) + ' km';
 const dot = c => `<span class="dot" style="background:${esc(P.cats[c].renk)};color:${esc(P.cats[c].renk)}"></span>`;
 const icon = c => `<span class="ico" style="background:${esc(P.cats[c].renk)}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${GLYPH[c] || GLYPH.diger}"/></svg></span>`;
-const SVG = {walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 3v3M7 12l3-4 4 1 3 3M11 15l-1-5"/></svg>', map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>', book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></svg>', check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>'};
+const SVG = {link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>', walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 3v3M7 12l3-4 4 1 3 3M11 15l-1-5"/></svg>', map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>', book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></svg>', check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>'};
 const poiRow = p => `<button class="row" data-poi="${esc(p.id)}">${PH[p.id] ? `<img class="th" data-src="img/k/${esc(p.id)}.jpg" alt="">` : icon(p.cat)}<span class="t">${esc(p.ad)}<small>${esc(p.donem)}</small></span>${visited.has(p.id) ? '<span class="ok">✓</span>' : ''}</button>`;
 const stopRow = (t, extra = '') => `<button class="row" data-stop="${P.stops.indexOf(t)}">${t.lines.length ? badge(t.lines[0]) : `<span class="tag">${esc(t.tag)}</span>`}<span class="t">${esc(t.ad)}<small>${esc(t.sub)}</small></span>${extra}</button>`;
 const foot = `<p class="foot">Harita verisi © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap katkıcıları</a> (ODbL), Overture Maps Foundation. Uydu görüntüsü: değiştirilmiş Copernicus Sentinel-2 verisi içerir (22 Temmuz 2025). Konumunuz gösterilmez; yürüme süreleri yaklaşık, ziyaretler hariçtir.</p>`;
@@ -759,12 +799,22 @@ function render() {
   else h = placeList();
   body.innerHTML = h + foot;
   body.scrollTop = 0;
+  body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
   loadImgs();
 }
 function placeList() {
   const list = P.poi.filter(p => S.cats.size === 0 || S.cats.has(p.cat));
   const n = P.poi.filter(p => visited.has(p.id)).length;
-  let h = (S.cats.size ? '' : `<div class="grp">Rehberler</div>` + guides()) + `<p class="meta">${P.poi.length} yer · ${n} tanesine gittiniz${S.cats.size ? ' · filtre açık' : ''}. Haritayı sürükleyin, bir yere dokunun; yaklaştıkça sokaklar yüklenir.</p>`;
+  const SHORT = {cami: 'Camiler', bizans: 'Bizans', kilise: 'Kiliseler', saray: 'Saraylar', carsi: 'Çarşılar', sur: 'Surlar', muze: 'Müzeler', manzara: 'Manzara', park: 'Parklar', diger: 'Diğer'};
+  let h = '';
+  if (S.cats.size === 1) { const c = [...S.cats][0]; h += `<div class="fhead"><b>${icon(c)} ${esc(P.cats[c].ad)}</b><button class="back" data-act="allcats">Tümü</button></div>`; }
+  else if (!S.cats.size) {
+    const feat = S.feat || (S.feat = (() => { const c = P.poi.filter(p => PH[p.id]); return c.length ? c[Math.floor(Math.random() * c.length)] : P.poi.find(p => p.o); })());
+    h += `<button class="feat" data-poi="${esc(feat.id)}">${PH[feat.id] ? `<img data-src="img/${esc(feat.id)}.jpg" alt="">` : ''}<span class="fo"><small>Bugün keşfet</small><b>${esc(feat.ad)}</b><em>${esc(P.cats[feat.cat].ad)} · ${esc(feat.bolge)}</em></span></button>`;
+    h += `<div class="cgrid">${Object.keys(P.cats).map(c => `<button class="qbtn" data-cat="${esc(c)}">${icon(c)}<span>${esc(SHORT[c] || P.cats[c].ad)}</span></button>`).join('')}</div>`;
+    h += `<div class="grp">Rehberler</div>` + guides();
+  }
+  h += `<p class="meta">${P.poi.length} yer · ${n} tanesine gittiniz${S.cats.size ? ' · filtre açık' : ''}. Haritayı sürükleyin, bir yere dokunun; yaklaştıkça sokaklar yüklenir.</p>`;
   for (const b of BOLGE) {
     const ps = list.filter(p => p.bolge === b).sort((a, c) => c.o - a.o || a.ad.localeCompare(c.ad, 'tr'));
     if (!ps.length) continue;
@@ -780,14 +830,16 @@ function nearby(p) {
 function card(p) {
   const {st, ps} = nearby(p), rs = P.routes.filter(r => r.stops.includes(p.id)), c = P.cats[p.cat], f = PH[p.id], v = visited.has(p.id);
   return `<div class="card"><button class="back" data-act="close">← ${S.q ? 'Sonuçlar' : 'Listeye dön'}</button>
-  ${f ? `<div class="hero"><img data-src="img/${esc(p.id)}.jpg" alt="${esc(p.ad)}"><span class="cr">Fotoğraf: ${esc(f.author)} · ${esc(f.license)} · <a href="${esc(f.page)}">Wikimedia Commons</a></span></div>` : ''}
-  <div class="kat">${icon(p.cat)}${esc(c.ad)} · ${esc(p.bolge)}</div>
-  <h2>${esc(p.ad)}</h2>
+  <div class="hero${f ? '' : ' nop'}" ${f ? '' : `style="background:linear-gradient(135deg,${esc(c.renk)},#0b1b2e)"`}>${f ? `<img data-src="img/${esc(p.id)}.jpg" alt="${esc(p.ad)}">` : `<span class="big"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${GLYPH[p.cat] || GLYPH.diger}"/></svg></span>`}
+    <div class="hov"><div class="kat">${icon(p.cat)}${esc(c.ad)}</div><h2>${esc(p.ad)}</h2></div></div>
+  ${f ? `<p class="cred">Fotoğraf: ${esc(f.author)} · ${esc(f.license)} · <a href="${esc(f.page)}">Wikimedia Commons</a></p>` : ''}
+  <div class="tags"><span>${esc(p.donem)}</span><span>${esc(p.bolge)}</span>${visited.has(p.id) ? '<span>✓ Gittin</span>' : ''}</div>
   <div class="acts">
     <a class="btn pri" href="https://maps.apple.com/?daddr=${p.la},${p.lo}&amp;dirflg=w">${SVG.walk}Yol tarifi</a>
     <a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=${p.la},${p.lo}&amp;travelmode=walking">${SVG.map}Google</a>
     <a class="btn" href="https://tr.wikipedia.org/w/index.php?search=${encodeURIComponent(p.ad)}&amp;go=Git">${SVG.book}Vikipedi</a>
     <button class="btn${v ? ' on' : ''}" data-act="visit" aria-pressed="${v}">${SVG.check}Gittim</button>
+    <button class="btn" data-act="copy">${SVG.link}<span>Konumu kopyala</span></button>
   </div>
   <p>${esc(p.metin)}</p>
   <div class="box"><div><b>Dönem</b><span>${esc(p.donem)}</span></div><div><b>Bölge</b><span>${esc(p.bolge)}</span></div><div><b>Tür</b><span>${esc(c.ad)}</span></div>${p.alt ? `<div><b>Diğer adları</b><span>${esc(p.alt)}</span></div>` : ''}</div>
@@ -901,6 +953,7 @@ function selectBiz(ref) {
   requestAnimationFrame(() => fly(viewFor(ref.t.p[2 * ref.i], ref.t.p[2 * ref.i + 1], Math.max(V.s, .7))));
 }
 function selectPoi(p) {
+  S.selT = performance.now(); S.animUntil = S.selT + 3700; try { history.replaceState(null, '', '#' + p.id); } catch (e) {}
   remember(); S.sel = p; S.stop = null; S.street = null; S.bizSel = null; render();
   if (mobile()) setSheet('half');
   requestAnimationFrame(() => fly(viewFor(p.x, p.y, Math.max(V.s, .45))));
@@ -916,6 +969,7 @@ function showLine(l) {
   requestAnimationFrame(() => fly(fitView(l.bb, 30)));
 }
 function showRoute(r) {
+  S.routeT = performance.now() + 450; S.animUntil = S.routeT + 1600;
   S.route = r; S.tab = 'rotalar'; S.sel = null; S.stop = null; render();
   if (mobile()) setSheet('half');
   requestAnimationFrame(() => fly(fitView(r.bb, 30)));
@@ -933,7 +987,10 @@ body.addEventListener('click', e => {
     if (mobile()) setSheet('peek');
     requestAnimationFrame(() => fly(fitView([x.bb[0] - 300, x.bb[1] - 300, x.bb[2] + 300, x.bb[3] + 300], 50))); req();
   }
-  else if (b.dataset.act === 'close') { S.sel = null; S.stop = null; S.bizSel = null; render(); req(); }
+  else if (b.dataset.act === 'close') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} S.sel = null; S.stop = null; S.bizSel = null; render(); req(); }
+  else if (b.dataset.cat) { S.cats = new Set([b.dataset.cat]); chips(); render(); req(); }
+  else if (b.dataset.act === 'allcats') { S.cats.clear(); chips(); render(); req(); }
+  else if (b.dataset.act === 'copy') { const p = S.sel, txt = `${p.ad} — https://maps.apple.com/?ll=${p.la},${p.lo}&q=${encodeURIComponent(p.ad)}`; const done = ok => { b.lastChild.textContent = ok ? 'Kopyalandı' : 'Kopyalanamadı'; }; try { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); } catch (e) { done(false); } }
   else if (b.dataset.q) { $('#q').value = b.dataset.q; S.q = b.dataset.q; S.bizCat = bizCatFor(fold(S.q)); render(); req(); }
   else if (b.dataset.act === 'visit') { const id = S.sel.id; visited.has(id) ? visited.delete(id) : visited.add(id); saveVisited(); render(); req(); }
   else if (b.dataset.act === 'routes' || b.dataset.act === 'noroute') { S.route = null; render(); req(); }
@@ -975,16 +1032,22 @@ readPalette();
     const fontReady = document.fonts ? Promise.race([document.fonts.load(`500 12px Inter`), new Promise(r => setTimeout(r, 2500))]) : null;
     [OV, P, LN, PH] = await Promise.all([getJSON('data/overview.json', 'Harita yükleniyor…'), getJSON('data/places.json'), getJSON('data/lines.json'), getJSON('data/photos.json').catch(() => ({}))]);
     BIZKEYS = new Set(await getJSON('data/biz.json').catch(() => []));
-    $('#load').textContent = 'Harita hazırlanıyor…';
+    $('#lt').textContent = 'Harita hazırlanıyor…'; $('#lb').style.width = '100%';
     await new Promise(r => setTimeout(r, 0));
     indexOverview(); indexPlaces(); indexLines(); await fontReady;
     resize(); setSheet('peek'); chips(); render();
-    Object.assign(V, fitView(FIT, 8, false)); clampView();
+    const target = fitView(FIT, 8, false);
     let sat = true; try { sat = localStorage.getItem('istanbul-harita:uydu') !== '0'; } catch (e) {}
     setSat(sat);
-    $('#load').classList.add('hide'); draw();
+    const id = decodeURIComponent(location.hash.slice(1)), start = P.poiById[id];
+    if (reduce) Object.assign(V, target);
+    else Object.assign(V, {cx: target.cx + 3000, cy: target.cy + 30000, s: target.s * .32});   // over the Marmara, high up
+    clampView(); draw();
+    $('#load').classList.add('hide');
+    if (start) setTimeout(() => selectPoi(start), reduce ? 0 : 300);
+    else if (!reduce) setTimeout(() => fly(target, 2600), 250);
   } catch (err) {
-    $('#load').textContent = 'Harita yüklenemedi. Sayfayı yenileyip tekrar deneyin.';
+    $('#lt').textContent = 'Harita yüklenemedi. Sayfayı yenileyip tekrar deneyin.';
     console.error(err);
   }
 })();
