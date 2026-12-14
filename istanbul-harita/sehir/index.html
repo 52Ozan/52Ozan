@@ -101,6 +101,11 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
 #zoom button+button{border-top:1px solid var(--line)}
 #zoom svg{width:20px;height:20px}
 #zoom button[aria-pressed=true]{color:var(--accent);background:var(--soft)}
+#zoom #zsat{display:none}
+.sat #scale{color:#fff;text-shadow:0 1px 2px #000}.sat #scale i{border-color:#fff}
+#mode{position:absolute;right:12px;top:60px;z-index:2;display:flex;gap:2px;padding:3px;border-radius:12px;box-shadow:var(--shadow)}
+#mode button{height:34px;padding:0 14px;border-radius:9px;font-weight:600;font-size:14px}
+#mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #scale{position:absolute;left:416px;bottom:20px;font-size:12px;font-weight:600;color:var(--label);z-index:2;pointer-events:none}
 #scale i{display:block;height:6px;border:2px solid var(--label);border-top:0;margin-top:2px}
 #attr{position:absolute;right:66px;bottom:6px;font-size:11px;color:var(--mute);z-index:2}
@@ -130,6 +135,7 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
   .hero{margin:4px -14px 12px}
   #chips{left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;top:0}
   #zoom{bottom:calc(var(--sheet,150px) + 14px)}
+  #mode{top:calc(58px + env(safe-area-inset-top))}
   #scale{left:14px;bottom:calc(var(--sheet,150px) + 14px)}
   #attr{display:none}
   .sheetfull #zoom,.sheetfull #scale{display:none}
@@ -168,6 +174,7 @@ h3{font-size:16px;margin:18px 0 4px;letter-spacing:-.01em}
     </div>
     <div id="scale"><span></span><i></i></div>
     <div id="attr">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps</div>
+    <div id="mode" class="glass" role="group" aria-label="Görünüm"><button data-m="map" aria-pressed="false">Harita</button><button data-m="sat" aria-pressed="true">Uydu</button></div>
     <div id="tl" class="glass" hidden>Bölge yükleniyor…</div>
     <div id="load">Harita yükleniyor…</div>
   </main>
@@ -677,8 +684,9 @@ cv.addEventListener('keydown', e => {
 const vcx = () => { const i = insets(); return [(i.l + W - i.r) / 2, (i.t + H - i.b) / 2]; };
 $('#zin').onclick = () => fly({...zoomTarget(...vcx(), 1.8)}, 300);
 $('#zout').onclick = () => fly({...zoomTarget(...vcx(), 1 / 1.8)}, 300);
-const setSat = on => { S.sat = on; $('#zsat').setAttribute('aria-pressed', on); $('#attr').innerHTML = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps' + (on ? ' · Uydu: Copernicus Sentinel-2' : ''); readPalette(); req(); try { localStorage.setItem('istanbul-harita:uydu', on ? '1' : ''); } catch (e) {} };
+const setSat = on => { S.sat = on; document.documentElement.classList.toggle('sat', on); $('#zsat').setAttribute('aria-pressed', on); for (const b of document.querySelectorAll('#mode button')) b.setAttribute('aria-pressed', (b.dataset.m === 'sat') === on); $('#attr').innerHTML = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları · Overture Maps' + (on ? ' · Uydu: Copernicus Sentinel-2' : ''); readPalette(); req(); try { localStorage.setItem('istanbul-harita:uydu', on ? '1' : '0'); } catch (e) {} };
 $('#zsat').onclick = () => setSat(!S.sat);
+$('#mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSat(b.dataset.m === 'sat'); });
 $('#zfit').onclick = () => fly(fitView(FIT, 8, false));
 
 function onTap(x, y) {
@@ -965,7 +973,8 @@ readPalette();
     indexOverview(); indexPlaces(); indexLines(); await fontReady;
     resize(); setSheet('peek'); chips(); render();
     Object.assign(V, fitView(FIT, 8, false)); clampView();
-    try { if (localStorage.getItem('istanbul-harita:uydu') === '1') setSat(true); } catch (e) {}
+    let sat = true; try { sat = localStorage.getItem('istanbul-harita:uydu') !== '0'; } catch (e) {}
+    setSat(sat);
     $('#load').classList.add('hide'); draw();
   } catch (err) {
     $('#load').textContent = 'Harita yüklenemedi. Sayfayı yenileyip tekrar deneyin.';
