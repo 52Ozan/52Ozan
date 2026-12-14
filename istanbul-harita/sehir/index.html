@@ -455,6 +455,27 @@ class Layer {
     for (const b of this.big) if (b.bb[0] < vb[2] && b.bb[2] > vb[0] && b.bb[1] < vb[3] && b.bb[3] > vb[1]) fn(b.p);
   }
 }
+// long lines (ferries, rail, walls, transit lines) cut into short pieces: a canvas strokes, and above all
+// dashes, the whole of a path even where it is off screen, so a ferry line across the Marmara used to cost
+// tens of milliseconds a frame at street level. Each piece knows how far along its line it starts, so
+// dash patterns run on across the joins.
+class Chunks {
+  constructor(max = 800) { this.max = max; this.c = []; }
+  add(a) {
+    const M = this.max; let st = 0, len = 0, off = 0, x0 = a[0], y0 = a[1], x1 = x0, y1 = y0;
+    for (let i = 2; i <= a.length; i += 2) {
+      if (i < a.length) { const x = a[i], y = a[i + 1]; len += Math.hypot(x - a[i - 2], y - a[i - 1]); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (i === a.length || x1 - x0 > M || y1 - y0 > M) {
+        const end = Math.min(i + 2, a.length);
+        if (end - st >= 4) { const p = new Path2D(); p.moveTo(a[st], a[st + 1]); for (let j = st + 2; j < end; j += 2) p.lineTo(a[j], a[j + 1]); this.c.push({p, bb: [x0, y0, x1, y1], off}); }
+        if (i < a.length) { st = i; off = len; x0 = x1 = a[i]; y0 = y1 = a[i + 1]; }
+      }
+    }
+  }
+  each(vb, fn, pad = 0) { for (const c of this.c) if (c.bb[0] < vb[2] + pad && c.bb[2] > vb[0] - pad && c.bb[1] < vb[3] + pad && c.bb[3] > vb[1] - pad) fn(c.p, c.off); }
+  // the pieces on screen as one path, so a see-through stroke does not darken where pieces meet
+  path(vb, pad = 0) { let p = null; this.each(vb, c => { (p ||= new Path2D()).addPath(c); }, pad); return p; }
+}
 const addNamed = (map, n, a) => { if (!map.has(n)) map.set(n, []); map.get(n).push(a); };
 
 // detail tiles and businesses come packed: several 2.5 km tiles per file (see tools/city_build.py)
@@ -474,7 +495,7 @@ function wantSat(k) {
   let t = satTiles.get(k); if (t) { t.used = satFrame; return t; }
   t = {st: 'loading', used: satFrame}; satTiles.set(k, t);
   fetch(D + 'data/' + k + '.jpg').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => createImageBitmap(b))
-    .then(bmp => { t.bmp = bmp; t.st = 'ok'; req(); }).catch(() => { t.st = 'err'; });
+    .then(bmp => { t.bmp = bmp; t.st = 'ok'; mapGen++; req(); }).catch(() => { t.st = 'err'; });
   return t;
 }
 function drawSat(vb, s) {
@@ -516,7 +537,7 @@ function indexOverview() {
       }
     }
   }
-  for (const k of ['wall', 'tram', 'train', 'ferry']) { L[k] = new Layer(4000); for (const g of OV[k] || []) L[k].line(undelta(g)); }
+  for (const k of ['wall', 'tram', 'train', 'ferry']) { L[k] = new Chunks(); for (const g of OV[k] || []) L[k].add(undelta(g)); }
   L.area = new Path2D();
   for (const r of OV.area) { const a = undelta(r); L.area.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) L.area.lineTo(a[i], a[i + 1]); L.area.closePath(); }
   for (const c of 'apst') roadL[c] = new Layer(4000);
@@ -558,7 +579,7 @@ function pump() {
   while (loading < 4 && queue.length) {
     const t = queue.shift(); if (t.st !== 'want') continue;
     t.st = 'loading'; loading++;
-    getPack('t/' + OV.tiles[t.key]).then(d => { indexTile(t, d[t.key]); t.st = 'ok'; })
+    getPack('t/' + OV.tiles[t.key]).then(d => { indexTile(t, d[t.key]); t.st = 'ok'; mapGen++; })
       .catch(() => { t.st = 'want'; t.fail = (t.fail || 0) + 1; if (t.fail > 2) t.st = 'err'; })
       .finally(() => { loading--; pump(); req(); });
   }
@@ -569,8 +590,8 @@ const ink = c => lum(c) > .62 ? '#1b2026' : '#fff';
 const badge = l => `<span class="badge" style="background:${esc(l.renk)};color:${ink(l.renk)}">${esc(l.ref)}</span>`;
 function indexLines() {
   for (const l of LN.lines) {
-    l.under = new Path2D(); l.over = new Path2D();
-    for (const pt of l.parts) { const a = undelta(pt.p), p = pt.u ? l.under : l.over; p.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) p.lineTo(a[i], a[i + 1]); }
+    l.under = new Chunks(); l.over = new Chunks();
+    for (const pt of l.parts) (pt.u ? l.under : l.over).add(undelta(pt.p));
     l.key = fold(l.ref + ' ' + l.ad + ' ' + (l.tur === 'banliyö' ? 'tren' : l.tur));
     lineBy[l.ref] = l;
   }
@@ -636,6 +657,8 @@ const req = () => { if (!dirty) { dirty = true; requestAnimationFrame(() => draw
 
 /* ---------- drawing ---------- */
 let ctx = cv.getContext('2d'), low = null, lowBase = null;
+const SNAP = {cv: document.createElement('canvas'), ok: false};
+let mapGen = 0;   // goes up when map data arrives (detail tiles, satellite pictures)
 function lowPic() {
   const key = [pal.land, pal.green, pal.sea, pal.deep, S.show.deniz].join();
   if (low && low.key === key) return low;
@@ -662,16 +685,24 @@ function draw() {
   if (!OV) return;
   const s = V.s, k = s * dpr;
   const [x0, y0] = toMap(0, 0), [x1, y1] = toMap(W, H), vb = [x0, y0, x1, y1];
-  const vt = s >= TILE_MIN ? wantTiles([x0 - 300, y0 - 300, x1 + 300, y1 + 300]) : [];
-  const ready = vt.filter(t => t.st === 'ok');
-  $('#tl').hidden = !(s >= TILE_MIN && vt.some(t => t.st === 'want' || t.st === 'loading'));
+  // the map itself is drawn into a picture a little larger than the screen (SNAP); while the map moves,
+  // that picture is only shifted and scaled, and drawn afresh when it no longer covers the screen,
+  // when the zoom has run too far from it, or once the map is still again
+  const sm = mobile() ? 1.5 : 1.35, Ws = W * sm, Hs = H * sm;
+  const vbS = [V.cx - Ws / 2 / s, V.cy - Hs / 2 / (s * V.k), V.cx + Ws / 2 / s, V.cy + Hs / 2 / (s * V.k)];
+  const vt = s >= TILE_MIN ? wantTiles([vbS[0] - 300, vbS[1] - 300, vbS[2] + 300, vbS[3] + 300]) : [];
+  const ready = vt.filter(t => t.st === 'ok' && t.i * OV.tile < x1 + 300 && (t.i + 1) * OV.tile > x0 - 300 && t.j * OV.tile < y1 + 300 && (t.j + 1) * OV.tile > y0 - 300);
+  $('#tl').hidden = !(s >= TILE_MIN && vt.some(t => (t.st === 'want' || t.st === 'loading') && t.i * OV.tile < x1 && (t.i + 1) * OV.tile > x0 && t.j * OV.tile < y1 && (t.j + 1) * OV.tile > y0));
+  const paint = (vb, Wv, Hv, ready) => {
+  const [x0, y0, x1, y1] = vb;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = pal.out; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.setTransform(k, 0, 0, k * V.k, dpr * (W / 2 - V.cx * s), dpr * (H / 2 - V.cy * s * V.k));
+  ctx.fillStyle = pal.out; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.setTransform(k, 0, 0, k * V.k, dpr * (Wv / 2 - V.cx * s), dpr * (Hv / 2 - V.cy * s * V.k));
   ctx.save(); ctx.fillStyle = S.sat ? SATSEA : pal.deep; ctx.fill(L.area); ctx.clip(L.area);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const fill = (lay, c) => { if (!lay) return; ctx.fillStyle = c; lay.each(vb, p => ctx.fill(p, 'evenodd')); };
   const stroke = (lay, c, w) => { if (!lay) return; ctx.strokeStyle = c; ctx.lineWidth = w / s; lay.each(vb, p => ctx.stroke(p)); };
+  const dashed = (ch, c, w, dash, vb, s) => { ctx.strokeStyle = c; ctx.lineWidth = w / s; ctx.setLineDash(dash); ch.each(vb, (p, off) => { ctx.lineDashOffset = off; ctx.stroke(p); }, 20 / s); ctx.setLineDash([]); ctx.lineDashOffset = 0; };
   const base = (vb, s, ready, busy) => {   // ground, water, buildings, ferries and roads
     const fill = (lay, c) => { if (!lay) return; ctx.fillStyle = c; lay.each(vb, p => ctx.fill(p, 'evenodd')); };
     const stroke = (lay, c, w) => { if (!lay) return; ctx.strokeStyle = c; ctx.lineWidth = w / s; lay.each(vb, p => ctx.stroke(p)); };
@@ -703,7 +734,7 @@ function draw() {
       }
       ctx.globalAlpha = 1;
     }
-    if (S.show.deniz) { ctx.setLineDash([5 / s, 5 / s]); stroke(L.ferry, pal.ferry, 1.2); ctx.setLineDash([]); }
+    if (S.show.deniz) dashed(L.ferry, pal.ferry, 1.2, [5 / s, 5 / s], vb, s);
     const width = c => Math.max(ROAD[c][1], ROAD[c][0] * s);
     const layersOf = c => 'apst'.includes(c) ? [roadL[c]] : ready.map(t => t.R[c]);
     const order = ['f', 'x', 'v', 'r', 'z', 't', 's', 'p', 'a'];
@@ -723,14 +754,7 @@ function draw() {
   if (busy && !S.sat && s < .013 && lowPic()) { const q = lowPic(); ctx.drawImage(q.cv, q.b[0], q.b[1], q.b[2] - q.b[0], q.b[3] - q.b[1]); }
   else base(vb, s, ready, busy);
   lowBase = base;
-  if (S.street) {
-    ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(5, 16 * s) / s; ctx.globalAlpha = .55;
-    const bb = S.street.bb, pad = 1200, inBB = a => { const b = bbox(a); return b[0] < bb[2] + pad && b[2] > bb[0] - pad && b[1] < bb[3] + pad && b[3] > bb[1] - pad; };
-    const arrs = [...(named.get(S.street.n) || []), ...ready.flatMap(t => t.named.get(S.street.n) || [])].filter(inBB);
-    for (const a of arrs) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) ctx.lineTo(a[i], a[i + 1]); ctx.stroke(); }
-    ctx.globalAlpha = 1;
-  }
-  if (S.show['banliyö']) { ctx.setLineDash([6 / s, 4 / s]); stroke(L.train, pal.train, 1.2); ctx.setLineDash([]); }
+  if (S.show['banliyö']) dashed(L.train, pal.train, 1.2, [6 / s, 4 / s], vb, s);
   if (S.show.tramvay) stroke(L.tram, pal.train, 1.2);
   if (S.transit || S.line) for (const l of [...LN.lines].sort((a, b) => (a === S.line) - (b === S.line))) {
     if ((!S.transit || !S.show[l.tur]) && l !== S.line) continue;
@@ -738,13 +762,42 @@ function draw() {
     const sel = l === S.line;
     ctx.globalAlpha = S.line && !sel ? .22 : 1;
     const w = (sel ? 2 : 0) + (l.tur === 'metro' || l.tur === 'banliyö' ? Math.min(6, Math.max(2.6, 4 * s)) : Math.min(5, Math.max(2.2, 3 * s)));
-    ctx.strokeStyle = l.renk; ctx.lineWidth = Math.max(1.6, w * .6) / s; ctx.setLineDash([5 / s, 3.5 / s]); ctx.stroke(l.under); ctx.setLineDash([]);
-    ctx.strokeStyle = pal.bg; ctx.lineWidth = (w + 2) / s; ctx.stroke(l.over);
-    ctx.strokeStyle = l.renk; ctx.lineWidth = w / s; ctx.stroke(l.over);
+    dashed(l.under, l.renk, Math.max(1.6, w * .6), [5 / s, 3.5 / s], vb, s);
+    const ov = l.over.path(vb, 20 / s);
+    if (ov) { ctx.strokeStyle = pal.bg; ctx.lineWidth = (w + 2) / s; ctx.stroke(ov); ctx.strokeStyle = l.renk; ctx.lineWidth = w / s; ctx.stroke(ov); }
     ctx.globalAlpha = 1;
   }
   stroke(L.wall, pal.wall, Math.max(2.6, 12 * s));
   if (s > .25) { ctx.fillStyle = pal.wall; const tw = 9; for (const [x, y] of OV.tower) if (x > x0 - 20 && x < x1 + 20 && y > y0 - 20 && y < y1 + 20) ctx.fillRect(x - tw, y - tw, 2 * tw, 2 * tw); }
+  ctx.restore();
+  };
+  const key = [S.sat, S.transit, TYPES.map(t => +!!S.show[t]).join(''), S.line ? S.line.ref : '', V.k.toFixed(4), pal.land, pal.deep, pal.build, pal.bg, D, dpr, W, H].join('|');
+  const r = SNAP.ok ? s / SNAP.s : 0;
+  const covers = SNAP.ok && r < 1.7 && x0 >= SNAP.vb[0] && x1 <= SNAP.vb[2] && y0 >= SNAP.vb[1] && y1 <= SNAP.vb[3];
+  const same = SNAP.ok && Math.abs(r - 1) < 1e-9 && Math.abs(SNAP.cx - V.cx) * s < .2 && Math.abs(SNAP.cy - V.cy) * s * V.k < .2;
+  if (!(SNAP.ok && SNAP.key === key && (busy ? covers : same && !SNAP.busy && SNAP.gen === mapGen))) {
+    const c = SNAP.cv, cw = Math.round(Ws * dpr), ch = Math.round(Hs * dpr);
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+    const main = ctx; ctx = SNAP.ctx ||= c.getContext('2d');
+    try { paint(vbS, Ws, Hs, vt.filter(t => t.st === 'ok')); } finally { ctx = main; }
+    Object.assign(SNAP, {ok: true, key, gen: mapGen, busy, cx: V.cx, cy: V.cy, s, vb: vbS, Ws, Hs});
+  }
+  { // the picture, shifted and scaled to the view
+    const r = s / SNAP.s;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (r !== 1 || !same) { ctx.fillStyle = pal.out; ctx.fillRect(0, 0, cv.width, cv.height); }
+    ctx.drawImage(SNAP.cv, dpr * (W / 2 + (SNAP.cx - V.cx) * s) - r * dpr * SNAP.Ws / 2, dpr * (H / 2 + (SNAP.cy - V.cy) * s * V.k) - r * dpr * SNAP.Hs / 2, SNAP.cv.width * r, SNAP.cv.height * r);
+  }
+  // live on top: the chosen street and walking route (the route draws itself in)
+  ctx.setTransform(k, 0, 0, k * V.k, dpr * (W / 2 - V.cx * s), dpr * (H / 2 - V.cy * s * V.k));
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (S.street) {
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(5, 16 * s) / s; ctx.globalAlpha = .55;
+    const bb = S.street.bb, pad = 1200, inBB = a => { const b = bbox(a); return b[0] < bb[2] + pad && b[2] > bb[0] - pad && b[1] < bb[3] + pad && b[3] > bb[1] - pad; };
+    const arrs = [...(named.get(S.street.n) || []), ...ready.flatMap(t => t.named.get(S.street.n) || [])].filter(inBB);
+    for (const a of arrs) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) ctx.lineTo(a[i], a[i + 1]); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
   const R = S.route;
   if (R) {
     const pth = new Path2D(), a = R.pts; pth.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) pth.lineTo(a[i], a[i + 1]);
@@ -754,7 +807,6 @@ function draw() {
     ctx.strokeStyle = pal.accent; ctx.lineWidth = Math.max(4.5, 8 * s) / s; ctx.stroke(pth);
     ctx.setLineDash([]);
   }
-  ctx.restore();
 
   /* screen space */
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1417,7 +1469,7 @@ function resetCity() {
   cancelAnimationFrame(anim?.raf); anim = null;
   tiles.clear(); queue = []; packs.clear(); bizTiles.clear(); named.clear(); hits = [];
   for (const t of satTiles.values()) if (t.bmp) t.bmp.close();
-  satTiles.clear(); low = null; lowBase = null; streetData = null; streetLoading = false;
+  satTiles.clear(); low = null; lowBase = null; SNAP.ok = false; mapGen++; streetData = null; streetLoading = false;
   for (const k in lineBy) delete lineBy[k];
   for (const k in L) delete L[k];
   Object.assign(S, {sel: null, route: null, street: null, stop: null, line: null, q: '', bizCat: null, bizSel: null, focus: false, feat: null}); S.cats.clear();
