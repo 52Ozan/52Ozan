@@ -26,10 +26,11 @@ SEA = (36, 54, 70)   # open water far from the coast: one even tone under the re
 NEAR, FAR = 600, 2500   # metres from the coast: the real image up to NEAR, the even tone from FAR
 
 
-def sea_blend(arr, sea, dist, mpp, near=NEAR, far=FAR):
+def sea_blend(arr, sea, dist, mpp, near=NEAR, far=FAR, keep=.9):
     """Water pixels: keep the real image's detail (waves, wakes, ships, shallows) but replace its
     broad brightness, which carries the detector stripes and sun glint, by an even tone out at sea.
-    arr: (h, w, 3) float; sea: (h, w) bool; dist: (h, w) metres to the coast; mpp: metres a pixel."""
+    arr: (h, w, 3) float; sea: (h, w) bool; dist: (h, w) metres to the coast; mpp: metres a pixel;
+    keep: share of the detail kept out at sea (less on coarse mosaics, where it is mostly stripe edges)."""
     from scipy.ndimage import gaussian_filter
     sig = max(1.5, 250 / mpp)
     m = sea.astype(np.float32)
@@ -38,7 +39,7 @@ def sea_blend(arr, sea, dist, mpp, near=NEAR, far=FAR):
     detail = arr - mean
     t = np.clip((dist - near) / (far - near), 0, 1)
     t = (t * t * (3 - 2 * t))[..., None]
-    return mean * (1 - t) + np.array(SEA, np.float32) * t + detail * (1 - .1 * t)
+    return mean * (1 - t) + np.array(SEA, np.float32) * t + detail * (1 - (1 - keep) * t)
 
 
 def coast_distance(land, bounds, step=0.0004):
@@ -151,7 +152,7 @@ def build(overview, out, scene=SCENE, px=PX, sharpen=False, block=BLOCK, keep=No
                 on = shapely.contains_xy(land, lon.ravel(), lat.ravel()).reshape(m, m)
                 mask = Image.fromarray((on * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))
                 if dist:
-                    water = sea_blend(np.asarray(im, np.float32), ~on, dist(lon, lat), mpp)
+                    water = sea_blend(np.asarray(im, np.float32), ~on, dist(lon, lat), mpp, keep=.9 if mpp < 20 else .25)
                     water = Image.fromarray(np.clip(water, 0, 255).astype(np.uint8))
                 else:
                     water = Image.new("RGB", im.size, SEA)
