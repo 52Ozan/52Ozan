@@ -1623,7 +1623,7 @@ function applyCity(c) {
 }
 // the city's history notes (data/city.json “tarih”): year, title, a sentence or two, and the place on the map if there is one
 const openHist = on => {
-  if (on) { $('#wxp').hidden = true; $('#wx').setAttribute('aria-expanded', 'false'); openCity(false); if ($('#cmenu') && !$('#cmenu').hidden) openCmenu(false); if (mobile() && sheet !== 'peek') setSheet('peek'); $('#histp').scrollTop = 0; }
+  if (on) { $('#wxp').hidden = true; $('#wx').setAttribute('aria-expanded', 'false'); openCity(false); if ($('#cmenu') && !$('#cmenu').hidden) openCmenu(false); if (mobile() && (sheet === 'half' || sheet === 'full')) setSheet('peek'); $('#histp').scrollTop = 0; }   // an open sheet makes room; a closed one stays closed
   $('#histp').hidden = !on; $('#hist').setAttribute('aria-expanded', on);
 };
 function renderHist() {
