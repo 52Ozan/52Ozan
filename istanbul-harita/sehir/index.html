@@ -378,7 +378,7 @@ let BOLGE = ['Fatih', 'Beyoğlu', 'Beşiktaş', 'Şişli', 'Sarıyer', 'Eyüpsul
 let OV, P, W = 0, H = 0, dpr = 1, pal = {};
 const V = {cx: 0, cy: 0, s: .02, k: 1};   // k: vertical squash = cos(tilt) for the 3D view
 const TYPES = ['metro', 'tramvay', 'banliyö', 'füniküler', 'deniz'];
-const S = {show: {metro: true, tramvay: true, 'banliyö': true, 'füniküler': true, deniz: true}, sat: false, biz: true, bizCat: null, bizSel: null, focus: false, cats: new Set(), transit: true, sel: null, route: null, street: null, stop: null, line: null, tab: 'yerler', q: ''};
+const S = {show: {metro: true, tramvay: true, 'banliyö': true, 'füniküler': true, deniz: true}, sat: false, biz: false, bizCat: null, bizSel: null, focus: false, cats: new Set(), transit: true, sel: null, route: null, street: null, stop: null, line: null, tab: 'yerler', q: ''};
 let LN = null, PH = {}; const lineBy = {};
 const GLYPH = {
   cami: 'M12 3.5c-3.6 1.8-5.5 4.6-5.5 7.5h11c0-2.9-1.9-5.7-5.5-7.5zM5.5 12h13v7.5h-4.5v-3a2 2 0 0 0-4 0v3H5.5zM19.5 7h1.5v12.5h-1.5z',
@@ -991,7 +991,7 @@ function draw() {
   const take = r => { if (placed.hit(r)) return false; placed.push(r); return true; };
   const inView = (x, y, m = 40) => x > -m && y > -m && x < W + m && y < H + m;
   const routeSet = new Set(R ? R.stops : []);
-  const showCat = c => S.cats.size === 0 || S.cats.has(c);
+  const showCat = c => S.cats.has(c);   // places show on the map only in the categories picked in the ⋯ menu
   const pins = [];
   for (const p of P.poi) {
     const on = routeSet.has(p.id) || p === S.sel;
@@ -1394,7 +1394,7 @@ function placeList() {
     h += `<div class="cgrid">${Object.keys(P.cats).map(c => `<button class="qbtn" data-cat="${esc(c)}">${icon(c)}<span>${esc(SHORT[c] || P.cats[c].ad)}</span></button>`).join('')}</div>`;
     h += `<div class="grp">Rehberler</div>` + guides();
   }
-  h += `<p class="meta">${P.poi.length} yer · ${n} tanesine gittiniz${S.cats.size ? ' · filtre açık' : ''}. Haritayı sürükleyin, bir yere dokunun; yaklaştıkça sokaklar yüklenir.</p>`;
+  h += `<p class="meta">${P.poi.length} yer · ${n} tanesine gittiniz${S.cats.size && S.cats.size < Object.keys(P.cats).length ? ' · filtre açık' : ''}. Haritayı sürükleyin, bir yere dokunun; yaklaştıkça sokaklar yüklenir.</p>`;
   for (const b of BOLGE) {
     const ps = list.filter(p => p.bolge === b).sort((a, c) => c.o - a.o || a.ad.localeCompare(c.ad, 'tr'));
     if (!ps.length) continue;
@@ -1598,10 +1598,11 @@ $('#qx').onclick = () => { S.q = ''; $('#q').value = ''; S.street = null; S.bizC
 // categories and layers live in one menu behind the ⋯ button; an active filter shows as a chip beside it
 const CK = '<svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function chips() {
-  const open = !$('#cmenu').hidden, n = S.cats.size, one = n === 1 ? [...S.cats][0] : null;
+  // nothing is on at first: the places of a category, and the businesses, show on the map once picked here
+  const open = !$('#cmenu').hidden, n = S.cats.size, all = n === Object.keys(P.cats).length, one = n === 1 ? [...S.cats][0] : null;
   $('#chips').innerHTML = `<button id="cmore" class="chip glass more${n ? ' act' : ''}" type="button" aria-haspopup="menu" aria-expanded="${open}" aria-controls="cmenu" aria-label="Kategoriler ve katmanlar"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg></button>` +
-    (n ? `<button class="chip glass on" type="button" data-c="" aria-label="Filtreyi kaldır">${one ? icon(one) + esc(P.cats[one].ad) : n + ' kategori'}<svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg></button>` : '');
-  $('#cmenu').innerHTML = `<button class="ci" type="button" role="menuitemcheckbox" data-c="" aria-checked="${n === 0}"><span class="lay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"/></svg></span><span class="n">Tümü</span>${CK}</button>` +
+    (n ? `<button class="chip glass on" type="button" data-c="" aria-label="Haritadaki yerleri gizle">${one ? icon(one) + esc(P.cats[one].ad) : all ? 'Tüm yerler' : n + ' kategori'}<svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg></button>` : '');
+  $('#cmenu').innerHTML = `<button class="ci" type="button" role="menuitemcheckbox" data-c="*" aria-checked="${all}"><span class="lay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"/></svg></span><span class="n">Tümü</span>${CK}</button>` +
     Object.entries(P.cats).map(([k, c]) => `<button class="ci" type="button" role="menuitemcheckbox" data-c="${esc(k)}" aria-checked="${S.cats.has(k)}">${icon(k)}<span class="n">${esc(c.ad)}</span>${CK}</button>`).join('') +
     `<hr>` +
     `<button class="ci" type="button" role="menuitemcheckbox" data-c="#b" aria-checked="${S.biz}"><span class="lay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6"/></svg></span><span class="n">İşletmeler</span>${CK}</button>`;
@@ -1610,6 +1611,7 @@ function pickChip(c) {
   if (c === '#b') S.biz = !S.biz;
   else if (c === '#t') S.transit = !S.transit;
   else if (!c) S.cats.clear();
+  else if (c === '*') S.cats = S.cats.size === Object.keys(P.cats).length ? new Set() : new Set(Object.keys(P.cats));
   else S.cats.has(c) ? S.cats.delete(c) : S.cats.add(c);
   chips(); if (!S.sel && !S.stop && !S.q && S.tab === 'yerler') render(); req();
 }

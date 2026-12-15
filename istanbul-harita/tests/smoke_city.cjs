@@ -138,12 +138,17 @@ async function run(name, ctxOpts, theme) {
   await page.click('#cmore'); await page.waitForTimeout(300);
   assert((await page.$$('#cmenu .ci')).length >= 11, `${name}: category menu lists categories and layers`);
   assert(await page.$('#cmenu [data-c="#t"]') === null, `${name}: no transit item in the category menu`);
+  // nothing is on at first: no category and no businesses on the map until picked here
+  assert((await page.$$('#cmenu .ci[aria-checked="true"]')).length === 0, `${name}: nothing picked at first`);
   await page.click('#cmenu [data-c="#b"]'); await page.waitForTimeout(300);
-  assert((await page.getAttribute('#cmenu [data-c="#b"]', 'aria-checked')) === 'false', `${name}: businesses can be switched off`);
+  assert((await page.getAttribute('#cmenu [data-c="#b"]', 'aria-checked')) === 'true', `${name}: businesses can be switched on`);
   await page.click('#cmenu [data-c="#b"]');
   await page.click('#cmenu [data-c="cami"]'); await page.waitForTimeout(200);
   assert(await page.isVisible('#chips .chip.on') || (await page.getAttribute('#cmore', 'class')).includes('act'), `${name}: active category is shown`);
-  await page.click('#cmenu [data-c=""]');
+  await page.click('#cmenu [data-c="*"]'); await page.waitForTimeout(200);
+  assert((await page.$$('#cmenu .ci[data-c]:not([data-c="#b"])[aria-checked="false"]')).length === 0, `${name}: "Tümü" picks every category`);
+  await page.click('#cmenu [data-c="*"]'); await page.waitForTimeout(200);
+  assert((await page.$$('#cmenu .ci[aria-checked="true"]')).length === 0, `${name}: "Tümü" again clears them`);
   await page.keyboard.press('Escape'); await page.waitForTimeout(250);
   assert(!(await page.isVisible('#cmenu .ci')), `${name}: category menu closes`);
   await page.click('#t-yerler'); await page.fill('#q', 'galata kulesi'); await page.click('#body .row'); await page.waitForTimeout(500);
