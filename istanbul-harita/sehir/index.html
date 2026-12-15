@@ -7,7 +7,7 @@
 <meta name="claude:search" content="İstanbul, Londra, Paris ve Barselona için tek sayfada kaydırılıp yakınlaştırılabilen, Türkçe etkileşimli gezi haritası; alttaki paneldeki şehir adına dokununca açılan menüden şehirler arasında sayfadan çıkmadan geçilir. İstanbul'un 39 ilçesi, Büyük Londra'nın 33 ilçesi, Paris'in 20 bölgesi ve Barselona'nın 10 ilçesi uydu görüntüsüyle görünür; yaklaştıkça sokaklar, binalar ve işletmeler yüklenir. iOS gibi yuvarlak hatlı, buzlu cam saydamlığında paneller, sol üstte hava durumu ve her şehrin tarihinden notlar. Önemli yerlere dokununca kısa tarih kartı açılır. Arama, yürüyüş rotaları, metro, tramvay, Marmaray, Londra metrosu, Paris Métro ve RER, Barselona metrosu, FGC ve Rodalies hatları, vapur ve tekne iskeleleri içerir. Gaudí'nin yapıları dahil. Telefon dostu şehir haritası.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Instrument+Sans:wght@500;600;700&family=Literata:ital,opsz,wght@1,7..72,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Instrument+Sans:wght@500;600;700&family=Bebas+Neue&family=JetBrains+Mono:wght@500&family=Literata:ital,opsz,wght@1,7..72,500&display=swap" rel="stylesheet">
 <script>
 {const r=document.documentElement,m=matchMedia('(prefers-color-scheme: dark)');
 const set=()=>{const t=r.dataset.theme;r.classList.toggle('dk',t==='dark'||(t!=='light'&&m.matches))};
@@ -253,20 +253,24 @@ h3 .meta{font-weight:400;font-size:14px}
 /* loading */
 #load{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:#0b0f16;color:#fff;text-align:center;padding:20px;transition:opacity .7s ease,visibility .7s}
 #load.hide{opacity:0;visibility:hidden;pointer-events:none}
-.lw{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;animation:rise .8s ease both}
+.lw{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:0;max-width:100%;animation:rise .8s ease both;transition:opacity .3s}
+.lw.fw{opacity:0}   /* until the poster font is in, so the name does not jump */
 /* the city's photo behind (landscape on wide screens, portrait on phones), darkened for the text */
 #hero{position:absolute;inset:0;background:#0b0f16 center/cover no-repeat;opacity:0;transform:scale(1.05);transition:opacity .7s ease,transform 7s ease-out}
 #hero.on{opacity:1;transform:scale(1)}
 #hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,15,22,.45) 0%,rgba(11,15,22,.5) 45%,rgba(11,15,22,.86) 100%)}
-#load .lw b,#load .ls{text-shadow:0 2px 18px rgba(0,0,0,.55)}
+#hero::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(11,15,22,.28) 0%,rgba(11,15,22,.72) 78%)}
+
 #lcr{position:absolute;z-index:1;right:12px;bottom:10px;left:12px;text-align:right;font-size:11px;color:rgba(255,255,255,.62)}
 #lcr a{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35)}
-.lw b{font:700 48px/1 var(--serif);letter-spacing:-.025em}
-.ls{color:rgba(255,255,255,.7);font-size:16px}
-.lw i{width:180px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:18px}
-.lw em{display:block;height:100%;width:4%;background:#0a84ff;border-radius:2px;transition:width .2s}
-#lt{color:rgba(255,255,255,.55);font-size:13px;font-variant-numeric:tabular-nums}
+.lhi{font:italic 500 clamp(20px,2.2vw,28px)/1 Literata,Georgia,serif;color:rgba(255,255,255,.9);margin-bottom:8px;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.lw b{font:400 clamp(96px,19vw,260px)/.86 'Bebas Neue',Impact,'Arial Narrow',sans-serif;letter-spacing:.015em;text-transform:uppercase;white-space:nowrap;text-shadow:0 6px 40px rgba(0,0,0,.45)}
+.ls{display:none}
+.lco{font:500 12px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.22em;color:rgba(255,255,255,.82);margin-top:14px;padding:8px 14px;border:1px solid rgba(255,255,255,.45);border-radius:999px;white-space:nowrap}
+.lco:empty{display:none}
+.lw i{width:120px;height:3px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:34px}
+.lw em{display:block;height:100%;width:4%;background:#ffd34d;border-radius:2px;transition:width .2s}
+#lt{margin-top:12px;font:500 11px/1.4 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.65);font-variant-numeric:tabular-nums}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 #body.in>*{animation:rise .3s cubic-bezier(.2,.8,.2,1) both}
 @media (prefers-reduced-motion:reduce){#body.in>*,.lw{animation:none}}
@@ -352,7 +356,7 @@ h3 .meta{font-weight:400;font-size:14px}
     <div id="tl" class="glass" hidden>Bölge yükleniyor…</div>
     <div id="wxp" class="glass" role="dialog" aria-label="İstanbul hava durumu" hidden></div>
     <div id="histp" class="glass" role="dialog" aria-label="Tarihten notlar" hidden></div>
-    <div id="load"><div id="hero"><canvas></canvas></div><div id="lcr"></div><div class="lw"><b>İstanbul</b><span class="ls">39 ilçesiyle bütün İstanbul</span><i><em id="lb"></em></i><span id="lt">Harita yükleniyor…</span></div></div>
+    <div id="load"><div id="hero"><canvas></canvas></div><div id="lcr"></div><div class="lw fw"><span class="lhi">Hoş geldiniz</span><b>İstanbul</b><span class="ls">39 ilçesiyle bütün İstanbul</span><span class="lco">41°00′ K · 28°59′ D</span><i><em id="lb"></em></i><span id="lt">Harita yükleniyor…</span></div></div>
   </main>
 </div>
 <script>
@@ -1678,6 +1682,21 @@ function useCity(d) {
 }
 // show a city: the whole area first, then down to its centre (or to the place in the link)
 let heroAt = 0, heroGen = 0;
+function loadName(o) {   // the city on the loading screen: its name as large as fits, and where it lies
+  const ld = $('#load'), b = ld.querySelector('b');
+  b.textContent = o.ad; ld.querySelector('.ls').textContent = o.sub || '';
+  const dm = (v, p, n) => { const a = Math.abs(v), d = Math.floor(a), m = Math.round((a - d) * 60); return `${d}°${String(m).padStart(2, '0')}′ ${v >= 0 ? p : n}`; };
+  ld.querySelector('.lco').textContent = o.ll ? `${dm(o.ll[0], 'K', 'G')} · ${dm(o.ll[1], 'D', 'B')}` : '';
+  fitName();
+}
+function fitName() {   // the poster name is big; a long one (Barselona on a phone) shrinks to fit
+  const b = $('#load .lw b'); b.style.fontSize = '';
+  const room = $('#load').clientWidth * .92;
+  if (b.scrollWidth > room) b.style.fontSize = parseFloat(getComputedStyle(b).fontSize) * room / b.scrollWidth + 'px';
+}
+{ const shown = () => { $('#load .lw').classList.remove('fw'); fitName(); };
+  (document.fonts ? Promise.race([document.fonts.load("400 100px 'Bebas Neue'"), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve()).then(shown, shown);
+  addEventListener('resize', () => { if (!$('#load').classList.contains('hide')) fitName(); }); }
 function showHero(o) {   // o: an entry of the city list, with the credits of its photos
   const el = $('#hero'), cr = $('#lcr'), g = ++heroGen;
   el.classList.remove('on'); cr.innerHTML = ''; heroAt = 0;
@@ -1722,7 +1741,7 @@ async function switchCity(id) {
   if (!o || o.base == null || o.id === CITY.id || switching) return;
   switching = true;
   const ld = $('#load');
-  ld.querySelector('b').textContent = o.ad; ld.querySelector('.ls').textContent = o.sub || '';
+  loadName(o);
   heroGen++; ld.classList.remove('hide'); showHero(o);
   $('#lb').style.width = '4%'; $('#lt').textContent = 'Harita yükleniyor…'; ld.classList.remove('hide');
   try {
@@ -1750,9 +1769,9 @@ readPalette();
       const want = localStorage.getItem('istanbul-harita:sehir'), first = await getJSON('data/city.json');
       const o = (first.cities || []).find(x => x.id === want && x.base != null);
       if (o && o.id !== first.id && !location.hash.slice(1)) {
-        base = o.base; const ld = $('#load'); ld.querySelector('b').textContent = o.ad; ld.querySelector('.ls').textContent = o.sub || '';
+        base = o.base; loadName(o);
         showHero(o);
-      } else showHero((first.cities || []).find(x => x.id === first.id));
+      } else { const o0 = (first.cities || []).find(x => x.id === first.id); if (o0) loadName(o0); showHero(o0); }
     } catch (e) {}
     const d = await fetchCity(base, 'Harita yükleniyor…');
     $('#lt').textContent = 'Harita hazırlanıyor…'; $('#lb').style.width = '100%';
