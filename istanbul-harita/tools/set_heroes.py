@@ -2,8 +2,9 @@
 data folder and write the credits into every city.json's list of cities, so the page can show the
 next city's photo before loading it.
 Usage: python3 set_heroes.py PHOTO_DIR SEHIR_DIR
-PHOTO_DIR holds credits.json ({city_id: {h: {by, url, lic, licUrl, title}, v: {...}}}) and
-<city_id>/hero-h.jpg, <city_id>/hero-v.jpg."""
+PHOTO_DIR holds credits.json ({city_id: {h: [...], v: [...]}}) and <city_id>/hero-h.jpg, <city_id>/hero-v.jpg:
+each file a sheet of photos stacked top to bottom, each credit {by, url, lic, licUrl, r: [x, y, w, h]}
+naming its photo's rectangle on the sheet (one photo: a credit object without r, the whole file)."""
 import json, os, shutil, sys
 
 
@@ -23,7 +24,8 @@ def main(photos, sehir):
         c = json.load(open(p, encoding="utf-8"))
         for e in c.get("cities", []):
             if e["id"] in credits:
-                e["hero"] = {k: {f: v[f] for f in ("by", "url", "lic", "licUrl")} for k, v in credits[e["id"]].items()}
+                keep = lambda v: {f: v[f] for f in ("by", "url", "lic", "licUrl", "r") if f in v}
+                e["hero"] = {k: [keep(x) for x in v] if isinstance(v, list) else keep(v) for k, v in credits[e["id"]].items()}
         with open(p, "w", encoding="utf-8") as f:
             json.dump(c, f, ensure_ascii=False, separators=(",", ":"))
         print(p, "ok")

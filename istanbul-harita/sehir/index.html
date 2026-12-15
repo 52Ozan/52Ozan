@@ -257,6 +257,7 @@ h3 .meta{font-weight:400;font-size:14px}
 /* the city's photo behind (landscape on wide screens, portrait on phones), darkened for the text */
 #hero{position:absolute;inset:0;background:#0b0f16 center/cover no-repeat;opacity:0;transform:scale(1.05);transition:opacity .7s ease,transform 7s ease-out}
 #hero.on{opacity:1;transform:scale(1)}
+#hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,15,22,.45) 0%,rgba(11,15,22,.5) 45%,rgba(11,15,22,.86) 100%)}
 #load .lw b,#load .ls{text-shadow:0 2px 18px rgba(0,0,0,.55)}
 #lcr{position:absolute;z-index:1;right:12px;bottom:10px;left:12px;text-align:right;font-size:11px;color:rgba(255,255,255,.62)}
@@ -351,7 +352,7 @@ h3 .meta{font-weight:400;font-size:14px}
     <div id="tl" class="glass" hidden>Bölge yükleniyor…</div>
     <div id="wxp" class="glass" role="dialog" aria-label="İstanbul hava durumu" hidden></div>
     <div id="histp" class="glass" role="dialog" aria-label="Tarihten notlar" hidden></div>
-    <div id="load"><div id="hero"></div><div id="lcr"></div><div class="lw"><b>İstanbul</b><span class="ls">39 ilçesiyle bütün İstanbul</span><i><em id="lb"></em></i><span id="lt">Harita yükleniyor…</span></div></div>
+    <div id="load"><div id="hero"><canvas></canvas></div><div id="lcr"></div><div class="lw"><b>İstanbul</b><span class="ls">39 ilçesiyle bütün İstanbul</span><i><em id="lb"></em></i><span id="lt">Harita yükleniyor…</span></div></div>
   </main>
 </div>
 <script>
@@ -1677,15 +1678,26 @@ function useCity(d) {
 }
 // show a city: the whole area first, then down to its centre (or to the place in the link)
 let heroAt = 0, heroGen = 0;
-function showHero(o) {   // o: an entry of the city list, with the credits of its two photos
+function showHero(o) {   // o: an entry of the city list, with the credits of its photos
   const el = $('#hero'), cr = $('#lcr'), g = ++heroGen;
   el.classList.remove('on'); cr.innerHTML = ''; heroAt = 0;
   const h = o && o.hero; if (!h) return;
-  const k = (innerHeight > innerWidth ? h.v && 'v' : h.h && 'h') || (h.h ? 'h' : 'v'), c = h[k], src = o.base + 'data/hero-' + k + '.jpg';
-  const im = new Image();
+  const k = (innerHeight > innerWidth ? h.v && 'v' : h.h && 'h') || (h.h ? 'h' : 'v');
+  // each orientation's photos share one file, stacked; a credit's r is its photo's rectangle there.
+  // A random one, never the one this city showed last time
+  const all = [].concat(h[k]), key = 'istanbul-harita:foto:' + o.id + ':' + k;
+  let last = -1; try { last = parseInt(localStorage.getItem(key) ?? '-1', 10); } catch (e) {}
+  let i = Math.floor(Math.random() * all.length);
+  if (all.length > 1 && last >= 0 && last < all.length) { i = Math.floor(Math.random() * (all.length - 1)); if (i >= last) i++; }
+  try { localStorage.setItem(key, i); } catch (e) {}
+  const c = all[i], src = o.base + 'data/hero-' + k + '.jpg', im = new Image();
   im.onload = () => {
     if (g !== heroGen || $('#load').classList.contains('hide')) return;
-    el.style.backgroundImage = `url("${src}")`; void el.offsetWidth; el.classList.add('on'); heroAt = performance.now();
+    const cv = el.querySelector('canvas'), d = Math.min(devicePixelRatio || 1, 2);
+    const W = cv.width = Math.max(1, Math.round(el.clientWidth * d)), H = cv.height = Math.max(1, Math.round(el.clientHeight * d));
+    const [x, y, w, hh] = c.r || [0, 0, im.naturalWidth, im.naturalHeight], f = Math.max(W / w, H / hh), sw = W / f, sh = H / f;
+    cv.getContext('2d').drawImage(im, x + (w - sw) / 2, y + (hh - sh) / 2, sw, sh, 0, 0, W, H);   // cover, centred
+    void el.offsetWidth; el.classList.add('on'); heroAt = performance.now();
     cr.innerHTML = `Fotoğraf: <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.by)}</a> · <a href="${esc(c.licUrl)}" target="_blank" rel="noopener">${esc(c.lic)}</a>`;
   };
   im.src = src;
