@@ -171,8 +171,166 @@ def v_taarruz():
     return dur, shots, ov, mus, cues
 
 
+def SF(*names, **kw):
+    """Ilk bulunan fotograf (indirilemeyen icin yedek)."""
+    for n in names:
+        for ext in (".jpg", ".png"):
+            if os.path.exists(os.path.join(IMG, n + ext)):
+                return S(n, **kw)
+    raise FileNotFoundError(names)
+
+
+# ------------------------------------------------------------------ 4) 57. Alay
+def v_alay():
+    dur = 42.0
+    tw = SF("a_trench_wait", "a_trench_right", mode="fill")
+    shots = [
+        Shot(S("a_trench_right", mode="fill"), 0.0, 3.6, 1.35, 1.15, (0.3, 0.45), (0.32, 0.5), xfade=0),
+        Shot(S("a_boats", mode="fill"), 3.6, 7.4, 1.0, 1.1, (0.2, 0.5), (0.6, 0.5)),
+        Shot(S("g_mk_gallipoli", mode="fill"), 7.4, 10.8, 1.05, 1.25, (0.45, 0.45), (0.45, 0.3)),
+        Shot(S("g_firing_art", mode="fill"), 10.8, 14.4, 1.05, 1.15, (0.7, 0.5), (0.35, 0.5)),
+        Shot(tw, 14.4, 18.0, 1.25, 1.4, (0.42, 0.4), (0.45, 0.38)),
+        Shot(tw, 18.0, 20.6, 1.5, 1.6, (0.65, 0.45), (0.62, 0.45), xfade=0.2),
+        Shot(S("g_trenches"), 20.6, 24.6, 1.2, 1.1, (0.4, 0.4), (0.38, 0.35), flash=[(20.6, 0.2)],
+             shake=[(20.6, 26, 0.5)]),
+        Shot(SF("a_observing", "a_turk_soldiers", "a_trench_right", mode="fill"), 24.6, 28.0, 1.05, 1.2, (0.5, 0.5),
+             (0.45, 0.5)),
+        Shot(S("a_assault", mode="fill"), 28.0, 31.4, 1.05, 1.2, (0.3, 0.6), (0.55, 0.55)),
+        Shot(S("g_mk_1915", mode="fill"), 31.4, 37.0, 1.0, 1.15, (0.5, 0.45), (0.5, 0.35)),
+        Shot(S("a_ridge", mode="fill"), 37.0, dur, 1.15, 1.0, (0.5, 0.5), (0.5, 0.5), flash=[(37.0, 0.15)]),
+    ]
+    ov = [
+        Tag("ÇANAKKALE · 25 NİSAN 1915"),
+        Caption(0.15, 3.5, "“Cephanemiz bitti” dediler. Verdiği cevap tarihi değiştirdi.", y=CAP_Y, size=80,
+                hl=["tarihi"]),
+        Stamp(3.8, 7.3, "25 NİSAN 1915", "ÇANAKKALE · ARIBURNU", y=330),
+        Caption(4.9, 7.35, "Şafakta Anzak askerleri Arıburnu kıyısına çıkar.", y=CAP_Y),
+        Caption(7.6, 10.75, "Yarbay Mustafa Kemal, 19. Tümen'in komutanı.", y=CAP_Y, hl=["Mustafa", "Kemal,"]),
+        Caption(11.0, 14.35, "Conkbayırı'na çıktığında geri çekilen askerler görür.", y=CAP_Y),
+        Caption(14.6, 17.95, "“Niçin kaçıyorsunuz?” “Efendim, düşman!”", y=CAP_Y, size=88, hl=["kaçıyorsunuz?”"]),
+        Caption(18.1, 20.55, "“Cephanemiz kalmadı!”", y=CAP_Y, size=100, red=["kalmadı!”"]),
+        Quote(20.7, 24.55, "Cephaneniz yoksa süngünüz var!", by="Mustafa Kemal", size=96, y=880),
+        Caption(24.8, 27.95, "Askerler süngü takıp yere yatar. Düşman da yere yatar.", y=CAP_Y, size=80,
+                hl=["süngü"]),
+        Caption(28.2, 31.35, "Kazanılan o dakikalarda 57. Alay yetişir.", y=CAP_Y, hl=["57."]),
+        Quote(31.6, 36.95, "Ben size taarruzu emretmiyorum, ölmeyi emrediyorum.", by="Mustafa Kemal · 57. Alay'a",
+              size=84, y=880),
+        Big(37.2, dur, "57. ALAY", "Çanakkale geçilmedi.", y=880, size=180),
+    ]
+    mus = M.score(dur, key=45, bpm=86, pulse_from=3.6, climax=(14.4, 21.0), quiet=[(18.0, 20.6)],
+                  hits=[(20.6, 1.0), (31.4, 0.8), (37.0, 1.0)], seed=4)
+    cues = [dict(kind="heartbeat", t=0.2 + 0.85 * i, g=-6) for i in range(4)]
+    cues += [dict(kind="whoosh", t=3.45, g=-14), dict(kind="typing", t=3.85, g=-14),
+             dict(kind="boom", t=5.5, g=-14, seed=31, dist=2.4), dict(kind="boom", t=8.6, g=-16, seed=32, dist=2.8),
+             dict(kind="boom", t=12.0, g=-10, seed=33, dist=1.8), dict(kind="footsteps", t=14.5, g=-10),
+             dict(kind="heartbeat", t=18.2, g=-4), dict(kind="heartbeat", t=19.1, g=-4),
+             dict(kind="impact", t=20.6, g=-4), dict(kind="swish", t=24.9, g=-8), dict(kind="swish", t=25.3, g=-10),
+             dict(kind="boom", t=28.2, g=-6, seed=34, dist=1.0), dict(kind="boom", t=29.4, g=-10, seed=35, dist=1.4),
+             dict(kind="whoosh", t=31.3, g=-16), dict(kind="sting", t=37.0, g=-6)]
+    return dur, shots, ov, mus, cues
+
+
+# ------------------------------------------------------------------ 5) Kara Fatma
+def v_fatma():
+    dur = 40.0
+    kf = S("k_fatma", mode="fill")
+    grp = S("k_fatma_group")
+    shots = [
+        Shot(kf, 0.0, 3.6, 1.45, 1.25, (0.5, 0.3), (0.5, 0.33), xfade=0),
+        Shot(S("k_sivas_committee"), 3.6, 7.4, 1.0, 1.15, (0.5, 0.5), (0.45, 0.45)),
+        Shot(kf, 7.4, 10.8, 1.05, 1.2, (0.5, 0.5), (0.5, 0.4)),
+        Shot(grp, 10.8, 14.4, 1.0, 1.2, (0.5, 0.5), (0.45, 0.55)),
+        Shot(S("b_bayonet", mode="fill"), 14.4, 17.8, 1.1, 1.3, (0.5, 0.4), (0.45, 0.3)),
+        Shot(S("s_ammo"), 17.8, 21.2, 1.0, 1.2, (0.4, 0.5), (0.55, 0.5)),
+        Shot(S("s_women", mode="fill"), 21.2, 24.6, 1.0, 1.1, (0.5, 0.75), (0.5, 0.8)),
+        Shot(kf, 24.6, 28.6, 1.6, 1.4, (0.55, 0.82), (0.55, 0.7)),
+        Shot(grp, 28.6, 32.0, 1.4, 1.6, (0.5, 0.55), (0.47, 0.55)),
+        Shot(kf, 32.0, 35.6, 1.2, 1.05, (0.5, 0.35), (0.5, 0.4)),
+        Shot(kf, 35.6, dur, 1.0, 1.1, (0.5, 0.45), (0.5, 0.35), xfade=0, flash=[(35.6, 0.15)]),
+    ]
+    ov = [
+        Tag("KURTULUŞ SAVAŞI · 1919–1922"),
+        Caption(0.15, 3.5, "Mustafa Kemal'in karşısına çıktı: “Ben de savaşacağım.”", y=CAP_Y, size=80,
+                hl=["savaşacağım.”"]),
+        Stamp(3.8, 7.3, "EYLÜL 1919", "SİVAS KONGRESİ GÜNLERİ", y=330),
+        Caption(4.9, 7.35, "Erzurumlu Fatma Seher, Sivas'ta Mustafa Kemal'le görüşür.", y=CAP_Y, size=78),
+        Caption(7.6, 10.75, "Tek bir isteği var: cephede savaşmak.", y=CAP_Y, hl=["cephede"]),
+        Caption(11.0, 14.35, "Bir milis müfrezesinin başına geçer.", y=CAP_Y, hl=["milis"]),
+        Caption(14.6, 17.75, "Cesareti dilden dile dolaşır. Adı artık: Kara Fatma.", y=CAP_Y, size=80,
+                hl=["Kara", "Fatma."]),
+        Caption(18.0, 21.15, "Ve yalnız değildi. Anadolu kadınları cepheye cephane taşıdı.", y=CAP_Y, size=78,
+                hl=["kadınları"]),
+        Caption(21.4, 24.55, "Kağnılarla, sırtlarında, karda kışta.", y=CAP_Y),
+        Caption(24.8, 28.55, "Savaştan sonra İstiklal Madalyası ve üsteğmen rütbesi alır.", y=CAP_Y, size=78,
+                hl=["İstiklal", "Madalyası"]),
+        Caption(28.8, 31.95, "Anlatılana göre maaşını bile Kızılay'a bağışlar.", y=CAP_Y),
+        Caption(32.2, 35.55, "Son yıllarını İstanbul'da, Darülaceze'de geçirir.", y=CAP_Y),
+        Big(35.8, dur, "KARA FATMA", "Kurtuluş Savaşı'nın kadın kahramanı", y=1330, size=150),
+    ]
+    mus = M.score(dur, key=50, bpm=80, pulse_from=3.6, climax=(14.0, 21.0), triumph_at=24.0,
+                  quiet=[(32.0, 35.6)], hits=[(35.6, 1.0)], seed=5)
+    cues = [dict(kind="heartbeat", t=0.2 + 0.85 * i, g=-7) for i in range(4)]
+    cues += [dict(kind="whoosh", t=3.45, g=-14), dict(kind="typing", t=3.85, g=-14),
+             dict(kind="gallop", t=11.0, dur=3.2, g=-14), dict(kind="boom", t=14.6, g=-8, seed=41, dist=1.2),
+             dict(kind="boom", t=16.0, g=-12, seed=42, dist=1.8), dict(kind="whoosh", t=17.65, g=-16),
+             dict(kind="footsteps", t=21.3, g=-12), dict(kind="stamp", t=25.2, g=-8),
+             dict(kind="whoosh", t=28.5, g=-16), dict(kind="sting", t=35.6, g=-8)]
+    return dur, shots, ov, mus, cues
+
+
+# ------------------------------------------------------------------ 6) Inonu
+def v_inonu():
+    dur = 41.0
+    tel = Source(E.telegram(["DÜŞMAN BİNLERCE ÖLÜLERİYLE DOLDURDUĞU MUHAREBE MEYDANINI SİLAHLARIMIZA TERK ETMİŞTİR."]),
+                 mode="fill", sharpen=False)
+    pas = S("i_pasalar", mode="fill")
+    shots = [
+        Shot(S("i_konusma", mode="fill"), 0.0, 3.6, 1.35, 1.15, (0.5, 0.3), (0.5, 0.35), xfade=0),
+        Shot(SF("i_greek_col", "i_greek_cav", "s_greek_adv"), 3.6, 7.4, 1.0, 1.15, (0.5, 0.5), (0.55, 0.5)),
+        Shot(pas, 7.4, 10.8, 1.1, 1.3, (0.5, 0.4), (0.7, 0.3)),
+        Shot(S("b_infantry", mode="fill"), 10.8, 14.4, 1.1, 1.3, (0.5, 0.5), (0.5, 0.4),
+             shake=[(11.0, 28, 0.5), (12.6, 22, 0.5)], flash=[(11.0, 0.15)]),
+        Shot(S("b_bayonet", mode="fill"), 14.4, 17.8, 1.05, 1.25, (0.5, 0.45), (0.45, 0.35)),
+        Shot(tel, 17.8, 23.0, 1.15, 1.0, (0.5, 0.5), (0.5, 0.5)),
+        Shot(S("i_teftis", mode="fill"), 23.0, 28.6, 1.0, 1.15, (0.4, 0.5), (0.6, 0.5), flash=[(23.0, 0.15)]),
+        Shot(S("i_teftis"), 28.6, 32.0, 1.0, 1.15, (0.5, 0.5), (0.45, 0.5)),
+        Shot(SF("i_album39", "i_album6", "k_sivas_committee", mode="fill"), 32.0, 35.4, 1.05, 1.2, (0.5, 0.4),
+             (0.5, 0.35)),
+        Shot(pas, 35.4, dur, 1.5, 1.2, (0.72, 0.25), (0.7, 0.35), flash=[(35.4, 0.12)]),
+    ]
+    ov = [
+        Tag("İNÖNÜ · 1921"),
+        Caption(0.15, 3.5, "Bir telgraf, tek cümleyle tarihe geçti.", y=CAP_Y, hl=["telgraf,"]),
+        Stamp(3.8, 7.3, "MART 1921", "ESKİŞEHİR · İNÖNÜ", y=330),
+        Caption(4.9, 7.35, "Yunan ordusu ikinci kez saldırıya geçer.", y=CAP_Y),
+        Caption(7.6, 10.75, "Karşısında Batı Cephesi Komutanı İsmet Paşa.", y=CAP_Y, hl=["İsmet", "Paşa."]),
+        Caption(11.0, 14.35, "Kilit nokta Metristepe. Tepe el değiştirir.", y=CAP_Y, hl=["Metristepe."]),
+        Caption(14.6, 17.75, "31 Mart: takviyeler yetişir, tepe geri alınır.", y=CAP_Y, hl=["31", "Mart:"]),
+        Caption(18.0, 22.95, "İsmet Paşa, Metristepe'den telgraf çeker.", y=1720, size=70),
+        Quote(23.1, 28.55, "Siz orada yalnız düşmanı değil, milletin makûs talihini de yendiniz.",
+              by="Mustafa Kemal · 1 Nisan 1921", size=78, y=880),
+        Caption(28.8, 31.95, "Makûs talih: hep ters giden kader.", y=CAP_Y, hl=["Makûs", "talih:"]),
+        Caption(32.2, 35.35, "Yıllar sonra, 1934'te Soyadı Kanunu çıkar.", y=CAP_Y, hl=["1934'te"]),
+        Caption(35.6, 37.9, "Atatürk, İsmet Paşa'ya o zaferin adını verir:", y=CAP_Y, size=80),
+        Big(37.9, dur, "İNÖNÜ", "Bir zaferin adı, bir soyadı oldu", y=880, size=200),
+    ]
+    mus = M.score(dur, key=48, bpm=88, pulse_from=3.6, climax=(10.8, 17.8), triumph_at=23.0,
+                  quiet=[(17.8, 23.0)], hits=[(23.0, 0.9), (37.9, 1.0)], seed=6)
+    cues = [dict(kind="tick", t=0.2 + 0.5 * i, g=-16) for i in range(7)]
+    cues += [dict(kind="whoosh", t=3.45, g=-14), dict(kind="typing", t=3.85, g=-14),
+             dict(kind="footsteps", t=4.0, g=-12),
+             dict(kind="boom", t=11.0, g=-2, seed=51, dist=0.8), dict(kind="boom", t=12.6, g=-5, seed=52, dist=1.0),
+             dict(kind="boom", t=13.6, g=-10, seed=53, dist=1.6), dict(kind="gallop", t=14.5, dur=3.2, g=-10),
+             dict(kind="typing", t=18.0, g=-8), dict(kind="typing", t=19.6, g=-9), dict(kind="typing", t=21.0, g=-9),
+             dict(kind="impact", t=23.0, g=-8), dict(kind="whoosh", t=28.5, g=-16),
+             dict(kind="paper", t=32.1, g=-10), dict(kind="impact", t=37.9, g=-5)]
+    return dur, shots, ov, mus, cues
+
+
 VIDEOS = {"saat": (v_saat, "Onu Bir Cep Saati Kurtardı"), "sakarya": (v_sakarya, "22 Gün 22 Gece Sakarya"),
-          "taarruz": (v_taarruz, "Herkes Onu Çay Davetinde Sanıyordu")}
+          "taarruz": (v_taarruz, "Herkes Onu Çay Davetinde Sanıyordu"),
+          "alay": (v_alay, "Cephaneniz Yoksa Süngünüz Var"), "fatma": (v_fatma, "Kara Fatma"),
+          "inonu": (v_inonu, "Milletin Makûs Talihi")}
 
 if __name__ == "__main__":
     key = sys.argv[1]

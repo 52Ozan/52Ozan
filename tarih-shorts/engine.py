@@ -513,3 +513,48 @@ def pocket_watch(cracked=False, size=1600):
         d.ellipse((ox - 16, oy - 16, ox + 16, oy + 16), fill=(120, 110, 100))
         # egilmis yelkovan
     return im.filter(ImageFilter.GaussianBlur(1.2))
+
+
+def telegram(lines, header="TELGRAF", meta="METRİSTEPE · 1 NİSAN 1921", sign="İSMET", size=1400):
+    """Kodla cizilmis eski telgraf kagidi."""
+    S = size
+    Hh = int(S * 1.78)
+    rng = np.random.default_rng(11)
+    # kagit dokusu
+    base = np.full((Hh, S, 3), (226, 214, 186), np.float32)
+    nz = rng.normal(0, 1, (Hh // 8, S // 8)).astype(np.float32)
+    nz = np.asarray(Image.fromarray(nz).resize((S, Hh), Image.BICUBIC))
+    base += nz[..., None] * 9
+    yy, xx = np.mgrid[0:Hh, 0:S].astype(np.float32)
+    r = np.sqrt(((xx - S / 2) / (S * 0.6)) ** 2 + ((yy - Hh / 2) / (Hh * 0.6)) ** 2)
+    base *= np.clip(1.08 - 0.35 * r ** 2, 0.55, 1)[..., None]
+    im = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    m = int(S * 0.08)
+    top = int(Hh * 0.22)
+    d.rectangle((m, top, S - m, Hh - int(Hh * 0.18)), outline=(90, 60, 40), width=6)
+    d.rectangle((m + 14, top + 14, S - m - 14, Hh - int(Hh * 0.18) - 14), outline=(90, 60, 40), width=2)
+    fh = ImageFont.truetype(FONT["serif"], int(S * 0.11))
+    d.text((S // 2, top + int(S * 0.13)), header, font=fh, fill=(110, 40, 30), anchor="mm")
+    fm = ImageFont.truetype(FONT["mono"], int(S * 0.038))
+    d.text((S // 2, top + int(S * 0.24)), meta, font=fm, fill=(60, 45, 35), anchor="mm")
+    d.line((m + 60, top + int(S * 0.29), S - m - 60, top + int(S * 0.29)), fill=(90, 60, 40), width=3)
+    ft = ImageFont.truetype(FONT["mono"], int(S * 0.052))
+    y = top + int(S * 0.37)
+    dd = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    for para in lines:
+        for ln in wrap_words(para.split(), ft, S - 2 * m - 140, dd):
+            d.text((m + 70, y), " ".join(ln), font=ft, fill=(30, 26, 30))
+            y += int(S * 0.075)
+        y += int(S * 0.03)
+    d.text((S - m - 80, y + int(S * 0.05)), sign, font=ImageFont.truetype(FONT["mono"], int(S * 0.06)),
+           fill=(30, 26, 30), anchor="rm")
+    # damga
+    st = Image.new("RGBA", (420, 420), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(st)
+    sd.ellipse((10, 10, 410, 410), outline=(150, 30, 30, 170), width=14)
+    sd.ellipse((50, 50, 370, 370), outline=(150, 30, 30, 150), width=5)
+    sd.text((210, 210), "ANKARA", font=ImageFont.truetype(FONT["cap"], 70), fill=(150, 30, 30, 170), anchor="mm")
+    st = st.rotate(-18, resample=Image.BICUBIC)
+    im.paste(st, (m + 40, Hh - int(Hh * 0.18) - 470), st)
+    return im.filter(ImageFilter.GaussianBlur(0.8))
