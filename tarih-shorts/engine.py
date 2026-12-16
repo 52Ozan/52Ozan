@@ -185,8 +185,9 @@ def draw_text(layer, xy, text, fnt, fill, stroke=6, shadow=True, alpha=255, anch
 class Caption:
     """Kelime kelime beliren altyazi. hl: vurgulanacak kelimeler (altin)."""
 
-    def __init__(self, t0, t1, text, y=1330, size=84, hl=(), red=(), wps=None):
+    def __init__(self, t0, t1, text, y=1330, size=84, hl=(), red=(), wps=None, times=None):
         self.t0, self.t1, self.text, self.y, self.size = t0, t1, text, y, size
+        self.times = times  # seslendirme: her kelimenin baslangic ani (sn)
         self.words = text.split()
         self.hl = {w.lower().strip(".,!?:;'\"") for w in hl}
         self.red = {w.lower().strip(".,!?:;'\"") for w in red}
@@ -226,7 +227,7 @@ class Caption:
             return
         out_a = 1.0 - ease((t - (self.t1 - 0.18)) / 0.18)
         for (x, y, wd, i) in self.pos:
-            tw = self.t0 + i * self.step
+            tw = self.times[i] - 0.05 if self.times else self.t0 + i * self.step
             if t < tw:
                 break
             p = ease_out((t - tw) / 0.16)

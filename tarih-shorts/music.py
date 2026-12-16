@@ -215,3 +215,38 @@ def mix(dur, music, cues, out, music_db=-6.0, crackle_db=-30.0):
     bus /= max(np.abs(bus).max(), 1e-9)
     bus *= 10 ** (-1.0 / 20)
     A.write_wav(out, bus)
+
+
+def mix_voice(dur, voice_path, music, cues, out, music_rel_db=-16.0, crackle_db=-34.0):
+    """Seslendirme + muzik (sesin ~16 dB alti) + efektler. Ses kesilmez, hizlandirilmaz."""
+    import subprocess, tempfile
+    tmp = tempfile.mktemp(suffix=".wav")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", voice_path, "-ac", "2", "-ar", str(SR), "-c:a", "pcm_s16le",
+                    tmp], check=True)
+    import wave
+    w = wave.open(tmp)
+    v = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float64).reshape(-1, 2).T / 32768
+    os.remove(tmp)
+    N = int(dur * SR)
+    voice = np.zeros((2, N))
+    voice[:, :min(N, v.shape[1])] = v[:, :N]
+    vr = A.rms_gated(voice)
+    vp = float(np.abs(voice).max())
+    m = np.zeros((2, N))
+    m[:, :min(N, music.shape[1])] = music[:, :N]
+    m *= vr * 10 ** (music_rel_db / 20) / max(A.rms_gated(m), 1e-9)
+    fx = np.zeros((2, N))
+    for c in cues:
+        s = sfx(c["kind"], **{k: v for k, v in c.items() if k not in ("kind", "t", "g")})
+        s = s / max(np.abs(s).max(), 1e-9) * vp * 0.6
+        add(fx, s, c["t"], 10 ** (c.get("g", -8) / 20))
+    cr = crackle(dur)
+    add(fx, cr / max(np.abs(cr).max(), 1e-9) * vp, 0, 10 ** (crackle_db / 20))
+    if np.abs(fx).max() > 0.7 * vp:
+        fx *= 0.7 * vp / np.abs(fx).max()
+    bus = voice + m + fx
+    fo = int(0.8 * SR)
+    bus[:, -fo:] *= np.linspace(1, 0, fo)
+    bus *= 10 ** (-1.0 / 20) / max(np.abs(bus).max(), 1e-9)
+    A.write_wav(out, bus)
+    print("ses RMS %.1f dBFS, muzik %+.1f dB (sese gore)" % (A.lin2db(vr), A.lin2db(A.rms_gated(m)) - A.lin2db(vr)))

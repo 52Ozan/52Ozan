@@ -327,10 +327,103 @@ def v_inonu():
     return dur, shots, ov, mus, cues
 
 
+# ------------------------------------------------------------------ 4b) 57. Alay, seslendirmeli
+VO_ALAY = os.path.join(HERE, "vo/alay/voice.mp3")
+# seslendirmedeki konusma parcalari (sessizlik analizi, sn) -> ekrandaki metin
+SEG_ALAY = [(0.0, 1.96), (2.49, 4.61), (5.28, 7.28), (7.67, 8.25), (8.58, 9.11), (9.73, 12.73), (13.29, 14.49),
+            (14.81, 16.35), (16.93, 20.0), (20.52, 21.56), (21.89, 22.94), (23.26, 24.41), (24.78, 26.78),
+            (27.23, 27.99), (28.46, 30.49), (30.88, 31.99), (32.52, 35.68), (36.2, 38.35), (38.84, 40.12),
+            (40.64, 41.47), (41.73, 42.74), (43.23, 44.31), (44.61, 46.29)]
+SPOKEN_SYL = {"19.": 4, "57.": 4, "1915.": 7, "25": 3}
+
+
+def _syl(w):
+    if w in SPOKEN_SYL:
+        return SPOKEN_SYL[w]
+    n = sum(1 for c in w if c in "aeıioöuüAEIİOÖUÜâîû")
+    return n
+
+
+def word_times(text, segs):
+    """Ekrandaki metnin kelimelerini, verilen konusma parcalarina hece sayisiyla dagit."""
+    groups = [g.split() for g in text.split("|")]
+    out = []
+    for words, (s, e) in zip(groups, segs):
+        sy = [_syl(w) for w in words]
+        tot = max(1, sum(sy))
+        acc = 0
+        for w, k in zip(words, sy):
+            out.append(s + (e - s) * acc / tot)
+            acc += k
+    return " ".join(" ".join(g) for g in groups), out
+
+
+def v_alay_vo():
+    dur = 47.0
+    G = SEG_ALAY
+
+    def C(t0, t1, text, segs, **kw):
+        txt, tms = word_times(text, [G[i] for i in segs])
+        return Caption(t0, t1, txt, times=tms, **kw)
+
+    tw = SF("a_trench_wait", "a_trench_right", mode="fill")
+    shots = [
+        Shot(S("a_trench_right", mode="fill"), 0.0, 4.95, 1.4, 1.15, (0.3, 0.45), (0.32, 0.5), xfade=0),
+        Shot(S("g_explaining", mode="fill"), 4.95, 9.45, 1.0, 1.12, (0.25, 0.5), (0.6, 0.5)),
+        Shot(S("a_boats", mode="fill"), 9.45, 13.0, 1.05, 1.2, (0.2, 0.55), (0.45, 0.6)),
+        Shot(S("g_mk_gallipoli", mode="fill"), 13.0, 16.65, 1.05, 1.25, (0.45, 0.45), (0.45, 0.3)),
+        Shot(S("g_firing_art", mode="fill"), 16.65, 20.3, 1.05, 1.15, (0.7, 0.5), (0.35, 0.5)),
+        Shot(tw, 20.3, 23.1, 1.25, 1.4, (0.42, 0.4), (0.45, 0.38)),
+        Shot(tw, 23.1, 24.6, 1.55, 1.65, (0.65, 0.45), (0.62, 0.45), xfade=0.2),
+        Shot(S("g_trenches"), 24.6, 28.3, 1.2, 1.1, (0.4, 0.4), (0.38, 0.35), flash=[(24.6, 0.2)],
+             shake=[(24.6, 26, 0.5)]),
+        Shot(SF("a_observing", "a_turk_soldiers", mode="fill"), 28.3, 32.3, 1.05, 1.2, (0.5, 0.5), (0.45, 0.5)),
+        Shot(S("a_assault", mode="fill"), 32.3, 35.95, 1.1, 1.25, (0.3, 0.72), (0.55, 0.68),
+             shake=[(32.5, 18, 0.4), (33.7, 14, 0.4)]),
+        Shot(S("g_mk_1915", mode="fill"), 35.95, 40.5, 1.0, 1.15, (0.5, 0.45), (0.5, 0.35)),
+        Shot(S("g_mk_gallipoli", mode="fill"), 40.5, 43.0, 1.3, 1.4, (0.45, 0.3), (0.45, 0.27)),
+        Shot(S("a_ridge", mode="fill"), 43.0, dur, 1.2, 1.0, (0.5, 0.5), (0.5, 0.5),
+             flash=[(43.0, 0.15)]),
+    ]
+    ov = [
+        Tag("ÇANAKKALE · 25 NİSAN 1915"),
+        C(0.0, 4.85, "“Cephanemiz bitti” dediler.|Verdiği cevap tarihi değiştirdi.", [0, 1], y=CAP_Y,
+          size=80, hl=["tarihi"]),
+        Stamp(5.2, 9.35, "25 NİSAN 1915", "ÇANAKKALE · ARIBURNU", y=330),
+        C(9.6, 12.95, "Şafakta Anzak askerleri Arıburnu kıyısına çıkar.", [5], y=CAP_Y),
+        C(13.15, 16.6, "Yarbay Mustafa Kemal,|19. Tümen'in komutanı.", [6, 7], y=CAP_Y, hl=["Mustafa", "Kemal,"]),
+        C(16.8, 20.25, "Conkbayırı'na çıktığında geri çekilen askerler görür.", [8], y=CAP_Y),
+        C(20.4, 23.1, "“Niçin kaçıyorsunuz?”|“Efendim, düşman!”", [9, 10], y=CAP_Y, size=88,
+          hl=["kaçıyorsunuz?”"]),
+        C(23.15, 24.55, "“Cephanemiz kalmadı!”", [11], y=CAP_Y, size=100, red=["kalmadı!”"]),
+        Quote(24.7, 28.25, "Cephaneniz yoksa süngünüz var!", size=96, y=880),
+        C(27.15, 28.2, "— Mustafa Kemal", [13], y=1080, size=52),
+        C(28.35, 32.25, "Askerler süngü takıp yere yatar.|Düşman da yere yatar.", [14, 15], y=CAP_Y, size=80,
+          hl=["süngü"]),
+        C(32.4, 35.9, "Kazanılan o dakikalarda 57. Alay yetişir.", [16], y=CAP_Y, hl=["57."]),
+        Quote(36.05, 42.95, "Ben size taarruzu emretmiyorum, ölmeyi emrediyorum.", size=84, y=860),
+        C(40.55, 42.95, "— Mustafa Kemal,|57. Alay'a", [19, 20], y=1130, size=52),
+        Big(43.15, dur, "57. ALAY", "", y=880, size=180),
+        C(44.5, dur, "Çanakkale geçilmedi.", [22], y=1040, size=70),
+    ]
+    mus = M.score(dur, key=45, bpm=86, pulse_from=4.9, climax=(16.6, 24.6), quiet=[(23.1, 24.6)],
+                  hits=[(24.6, 1.0), (36.0, 0.8), (43.0, 1.0)], seed=4)
+    cues = [dict(kind="heartbeat", t=0.1 + 0.85 * i, g=-10) for i in range(5)]
+    cues += [dict(kind="whoosh", t=4.85, g=-16), dict(kind="typing", t=5.25, g=-16),
+             dict(kind="boom", t=10.2, g=-16, seed=31, dist=2.4), dict(kind="boom", t=12.1, g=-18, seed=32, dist=2.8),
+             dict(kind="boom", t=17.5, g=-14, seed=33, dist=1.8), dict(kind="footsteps", t=20.35, g=-14),
+             dict(kind="heartbeat", t=23.2, g=-8), dict(kind="impact", t=24.6, g=-6),
+             dict(kind="swish", t=28.5, g=-10), dict(kind="swish", t=28.9, g=-12),
+             dict(kind="boom", t=32.4, g=-8, seed=34, dist=1.0), dict(kind="boom", t=33.6, g=-12, seed=35, dist=1.4),
+             dict(kind="whoosh", t=35.85, g=-18), dict(kind="sting", t=43.0, g=-8)]
+    return dur, shots, ov, mus, cues
+
+
 VIDEOS = {"saat": (v_saat, "Onu Bir Cep Saati Kurtardı"), "sakarya": (v_sakarya, "22 Gün 22 Gece Sakarya"),
           "taarruz": (v_taarruz, "Herkes Onu Çay Davetinde Sanıyordu"),
           "alay": (v_alay, "Cephaneniz Yoksa Süngünüz Var"), "fatma": (v_fatma, "Kara Fatma"),
-          "inonu": (v_inonu, "Milletin Makûs Talihi")}
+          "inonu": (v_inonu, "Milletin Makûs Talihi"),
+          "alay_vo": (v_alay_vo, "Cephaneniz Yoksa Süngünüz Var (Seslendirmeli)")}
 
 if __name__ == "__main__":
     key = sys.argv[1]
@@ -340,7 +433,10 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     wav = os.path.join(OUT, f"{key}.wav")
     if mode in ("audio", "full"):
-        M.mix(dur, mus, cues, wav)
+        if key == "alay_vo":
+            M.mix_voice(dur, VO_ALAY, mus, cues, wav)
+        else:
+            M.mix(dur, mus, cues, wav)
         print("ses:", wav)
     if mode == "stills":
         sd = os.path.join(OUT, "stills")
