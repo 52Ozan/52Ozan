@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Dev Dalga</title>
+<meta name="claude:search" content="Dev Dalga: tarayıcıda oynanan gerçekçi 3B büyük dalga sörf oyunu. Oyuncu 8 metreden 60 metrenin üstüne çıkan dalgalarda iner, tüpe girer, dudağa vurur ve puan toplar. Güneşle aydınlanan turkuaz su, köpük ve püskürme; klavye, dokunma ve oyun kolu ile oynanır. Big wave surfing game, surf simulator, WebGL.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..800&display=swap">
+<style>
+:root{color-scheme:dark;--foam:#f3faf9;--ink:#06222b;--red:#ff4b22;--sea:#0b3a45;--glow:#8ff0e2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#0a2d37;color:var(--foam);font:16px/1.45 Saira,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--glow);outline-offset:3px}
+.pane{position:fixed;inset:0;display:none;padding:max(20px,env(safe-area-inset-top)) max(clamp(18px,4.5vw,64px),env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(clamp(18px,4.5vw,64px),env(safe-area-inset-left))}
+[data-mode=menu] #menu,[data-mode=over] #over,.paused #pause{display:flex}
+[data-mode=play] #hud{display:block}
+#load{display:flex;flex-direction:column;justify-content:flex-end;gap:14px;background:linear-gradient(#0d4a56,#06222b);z-index:9;transition:opacity .7s}
+.ready #load{opacity:0;pointer-events:none}
+#load h1,#menu h1{margin:0;font-weight:800;font-stretch:125%;font-size:clamp(46px,10.5vw,132px);line-height:.88;letter-spacing:-.035em}
+#load i{display:block;height:6px;background:#ffffff26;border-radius:3px;overflow:hidden;max-width:420px}#bar{display:block;height:100%;background:var(--foam);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+#menu{flex-direction:column;justify-content:space-between;background:linear-gradient(#04202a66,#04202a00 34%,#04202a00 45%,#04202ae0)}
+#menu h1{text-shadow:0 2px 40px #04202a66}
+#menu header p{margin:.7em 0 0;max-width:36ch;font-size:clamp(16px,1.5vw,19px);text-shadow:0 1px 12px #04202acc}
+#menu footer{display:grid;gap:14px}
+#spots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:900px}
+#spots button{display:flex;flex-direction:column;align-items:flex-start;padding:12px 14px;border-radius:10px;background:#04202a8c;text-align:left;transition:background .15s}
+#spots button:hover{background:#0b4552cc}#spots button[aria-pressed=true]{background:var(--foam);color:var(--ink)}
+#spots strong{font-size:17px;font-weight:650}#spots em{font-style:normal;font-size:clamp(19px,2.4vw,28px);font-weight:750;font-stretch:112%;line-height:1.1}
+.info{max-width:62ch;min-height:2.9em}.info p{margin:0}#best{opacity:.82;font-size:15px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+.cta{background:var(--red);color:#190500;font-weight:750;font-size:19px;padding:13px 32px;border-radius:10px}.cta:hover{background:#ff6a45}
+.sub{padding:10px 18px;border-radius:10px;background:#04202a8c}.sub:hover{background:#0b4552cc}
+.keys{font-size:15px;display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;padding:0;list-style:none}.keys b{font-weight:700;color:var(--glow)}
+.busy #menu{cursor:progress}.busy #spots,.busy #go{opacity:.5}
+#hud{pointer-events:none;text-shadow:0 1px 10px #04202a99}#hud button{pointer-events:auto}
+#hud>div:not(#msg){transition:opacity .4s}#hud.sunk>div:not(#msg){opacity:0}
+#hud .tl,#hud .tr,#hud .bl{position:absolute;line-height:1}.tl{left:max(20px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top))}.tr{right:max(20px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));text-align:right}
+.big{font-size:clamp(46px,7.4vw,92px);font-weight:750;font-stretch:115%;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.unit{font-size:16px;font-weight:500;margin-left:.4em}
+#sco{font-size:clamp(24px,3vw,36px);font-weight:700;font-variant-numeric:tabular-nums}#mul{display:inline-block;margin-left:10px;font-weight:750;font-size:22px;color:var(--glow)}
+.wave{margin-top:8px;font-size:18px;font-weight:600}
+#msg{position:absolute;left:0;right:0;top:21%;text-align:center;opacity:0;transform:translateY(8px);transition:.22s}#msg.on{opacity:1;transform:none}#msg b{display:block;font-size:clamp(27px,4.6vw,56px);line-height:1.05;font-weight:780;font-stretch:118%;letter-spacing:-.02em;padding:0 16px}#msg span{font-size:clamp(17px,2vw,24px);font-weight:600}#msg.pts span{color:var(--glow)}#msg.bad b{color:#ffb39f}
+#tube{position:absolute;left:50%;bottom:112px;transform:translateX(-50%) scale(.9);opacity:0;transition:.25s;font-weight:650;white-space:nowrap}#tube.on{opacity:1;transform:translateX(-50%)}#tubeT{font-size:44px;font-weight:780;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.mid{position:absolute;left:50%;bottom:max(26px,env(safe-area-inset-bottom));width:min(360px,46vw);transform:translateX(-50%);font-size:14px;font-weight:600}
+#balw{height:8px;border-radius:4px;background:#04202a80;overflow:hidden;margin:3px 0 12px}#bal{height:100%;background:var(--foam);transform-origin:left}#balw.low #bal{background:var(--red)}
+.strip{position:relative;height:4px;border-radius:2px;background:linear-gradient(90deg,#fff 0 16%,#8ff0e2 34% 47%,#ffffff40 60%)}#dot{position:absolute;top:-5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--red);border:2px solid #fff}.ends{display:flex;justify-content:space-between;margin-top:9px}
+.tools{position:absolute;right:max(16px,env(safe-area-inset-right));top:112px;display:flex;gap:6px}.tools button{font-size:14px;font-weight:600;padding:0 13px;border-radius:9px;background:#04202a73}
+.touch{display:none}@media(pointer:coarse){.touch{display:flex;flex-direction:column;gap:12px;position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom))}.touch button{width:78px;height:78px;border-radius:50%;background:#04202a80;font-weight:650;touch-action:none}.touch button:active{background:var(--red)}.keys.kb{display:none}.mid{left:18px;transform:none;width:min(300px,56vw)}#tube{bottom:128px}}@media(pointer:fine){.keys.tc{display:none}}
+#over{flex-direction:column;justify-content:flex-end;gap:18px;background:linear-gradient(#04202a33,#04202ae8 70%)}
+#why{margin:0;font-size:clamp(30px,5.4vw,64px);font-weight:780;font-stretch:118%;line-height:1;letter-spacing:-.025em}
+#over .pt{margin:0;font-size:20px;font-weight:600}#fin{font-size:clamp(40px,6vw,72px);font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-right:10px}#rec{color:var(--glow)}
+#stats{margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,auto));gap:10px 34px;justify-content:start}#stats dt{font-size:14px;opacity:.85}#stats dd{margin:0;font-size:23px;font-weight:700;font-variant-numeric:tabular-nums}
+#pause{align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#04202ab8}#pause h2{margin:0;font-size:46px;font-weight:780;font-stretch:118%}
+@media(max-width:640px){#spots{grid-template-columns:repeat(2,minmax(0,1fr))}#spots button{padding:9px 12px}#stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}#stats dd{font-size:20px}#menu header p{font-size:16px}}
+@media(max-height:480px){#load h1,#menu h1{font-size:44px}#menu header p,#best{display:none}#menu footer{gap:8px}#spots{grid-template-columns:repeat(4,minmax(0,1fr))}#spots button{padding:6px 10px}.info{min-height:0}.tools{top:100px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-mode="load">
+<canvas id="gl" tabindex="-1" aria-label="Oyun sahnesi"></canvas>
+<div class="pane" id="hud">
+  <div class="tl"><span class="big" id="spd">0</span><span class="unit">km/s</span><div class="wave"><span id="hgt">0</span> m dalga</div></div>
+  <div class="tr"><span id="sco">0</span><span id="mul">×1</span></div>
+  <div class="tools"><button type="button" id="cm">Kamera</button><button type="button" id="pz">Durdur</button></div>
+  <div id="msg" role="status"></div>
+  <div id="tube">Tüpte <span id="tubeT">0,0</span> sn</div>
+  <div class="mid">Denge<div id="balw"><div id="bal"></div></div><div class="strip"><span id="dot"></span></div><div class="ends"><span>Köpük</span><span>Tüp</span><span>Omuz</span></div></div>
+  <div class="touch"><button type="button" id="bs">Yavaşla</button><button type="button" id="bt">Çömel</button></div>
+</div>
+<main class="pane" id="menu">
+  <header><h1>Dev Dalga</h1><p>Jet ski ipini bırak, duvardan in, dudak kapanmadan tüpe gir.</p></header>
+  <footer>
+    <div id="spots" role="group" aria-label="Dalga seç"></div>
+    <div class="info"><p id="brief"></p><p id="best"></p></div>
+    <div class="row"><button type="button" class="cta" id="go">Dalgaya gir</button><button type="button" class="sub" id="snd" aria-pressed="true">Ses açık</button></div>
+    <ul class="keys kb"><li><b>←</b> yukarı tırman</li><li><b>→</b> aşağı in</li><li><b>Boşluk</b> çömel, hızlan</li><li><b>↓</b> elini suya sok, yavaşla</li><li><b>C</b> kamera</li><li><b>P</b> durdur</li></ul>
+    <ul class="keys tc"><li><b>Sola sürükle</b> tırman</li><li><b>Sağa sürükle</b> in</li><li><b>Çömel</b> hızlan</li><li><b>Yavaşla</b> tüpe gömül</li></ul>
+  </footer>
+</main>
+<section class="pane" id="over"><h2 id="why"></h2><p class="pt"><span id="fin"></span>puan <span id="rec"></span></p><dl id="stats"></dl><div class="row"><button type="button" class="cta" id="again">Yeniden sür</button><button type="button" class="sub" id="back">Dalga seç</button></div></section>
+<section class="pane" id="pause"><h2>Durduruldu</h2><button type="button" class="cta" id="res">Devam et</button><button type="button" class="sub" id="quit">Menüye dön</button></section>
+<div class="pane" id="load"><h1>Dev Dalga</h1><p id="loadt" style="margin:0">Okyanus ve gökyüzü hesaplanıyor</p><i><span id="bar"></span></i></div>
+<script src="vendor/three.min.js"></script>
+<script src="js/wave.js"></script>
+<script src="js/ride.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/body.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
