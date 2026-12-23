@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Boğaz Ejderhası</title>
+<meta name="claude:search" content="Tarayıcıda çalışan üç boyutlu ejderha uçuş oyunu. Oyuncu, gerçek kıyı, yükseklik ve bina verileriyle kurulmuş İstanbul Boğazı üzerinde ejderha sürer, simge yapıları keşfeder, köprülerin altından yarışır, hayalet donanmayı yakar. Gün batımı ışığı, su yansımaları ve gece aydınlatmasıyla gerçekçi görünümlü açık dünya uçuş simülatörü.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="style.css"></head>
+<body data-s="load">
+<canvas id="gl" tabindex="0" aria-label="Oyun görüntüsü"></canvas>
+<div id="shade"></div>
+
+<section id="load"><h1>Boğaz Ejderhası</h1><div class="bar"><i id="lbar"></i></div><p id="ltxt">Harita indiriliyor</p></section>
+
+<section id="menu" hidden>
+  <div class="col">
+    <h1>Boğaz Ejderhası</h1>
+    <p class="lead">Gerçek İstanbul haritası üzerinde, sırtına bindiğin bir ejderhayla Marmara’dan Karadeniz’e uç.</p>
+    <div id="modes" role="radiogroup" aria-label="Oyun türü"></div>
+    <div class="row"><fieldset><legend>Ejderhan</legend><div id="skins" class="seg"></div></fieldset><fieldset><legend>Saat</legend><div id="hours" class="seg"></div></fieldset></div>
+    <button id="go" class="cta">Uçuşa başla</button>
+    <p id="keys"></p>
+  </div>
+</section>
+
+<div id="hud" hidden>
+  <canvas id="comp" width="720" height="104" aria-hidden="true"></canvas>
+  <div id="obj"></div>
+  <div id="inst"><div><b id="spd">0</b><span>km/sa</span></div><div><b id="alt">0</b><span>metre</span></div><div class="g"><label>Güç<i><u id="gen"></u></i></label><label>Ateş<i><u id="gfi"></u></i></label><label id="lhp" hidden>Can<i><u id="ghp"></u></i></label></div></div>
+  <canvas id="mini" width="360" height="432" aria-label="Boğaz haritası"></canvas>
+  <div id="aim"></div><div id="arrow"><svg viewBox="0 0 40 40"><path d="M20 4 33 34 20 27 7 34Z"/></svg><span></span></div>
+  <div id="hint"></div>
+  <div class="tools"><button id="bmap" aria-label="Harita">Harita</button><button id="bpause" aria-label="Duraklat">Duraklat</button></div>
+  <div id="touch"><div id="stick"><i></i></div><div id="tb"><button data-k="flap">Çırp</button><button data-k="fire">Ateş</button><button data-k="dive">Dal</button><button data-k="land">Kon</button><button data-k="cam">Kamera</button></div></div>
+</div>
+<div id="toast" role="status"><h2></h2><p></p></div>
+<div id="blood"></div>
+
+<section id="map" hidden><div class="sheet"><canvas id="big" aria-label="Boğaz haritası, bir noktaya dokununca oraya gidilir"></canvas><div class="side"><header><h2>Boğaz haritası</h2><button data-x="map">Kapat</button></header><p>Haritada bir noktaya ya da listeden bir yere dokun, ejderhan orada uçmaya başlasın.</p><div id="plist"></div></div></div></section>
+
+<section id="pause" hidden><div class="sheet"><header><h2>Duraklatıldı</h2><button data-x="pause">Devam et</button></header>
+  <div class="grid">
+    <label for="sh">Saat <output id="oh"></output></label><input id="sh" type="range" min="0" max="24" step="0.05">
+    <label for="sc">Bulut</label><input id="sc" type="range" min="0" max="1" step="0.01">
+    <label for="sf">Deniz sisi</label><input id="sf" type="range" min="0" max="1" step="0.01">
+    <label for="sv">Ses</label><input id="sv" type="range" min="0" max="1" step="0.01">
+    <label for="sq">Görüntü kalitesi</label><select id="sq"><option value="low">Düşük</option><option value="med">Orta</option><option value="high">Yüksek</option></select>
+    <label for="cm">Müzik</label><input id="cm" type="checkbox"><label for="ct">Zaman aksın</label><input id="ct" type="checkbox"><label for="ci">Dikey ekseni ters çevir</label><input id="ci" type="checkbox">
+  </div>
+  <table id="klist"><tbody></tbody></table>
+  <div class="row2"><button id="restart">Baştan başla</button><button id="home">Ana menü</button></div>
+  <p class="cred">Harita verileri: © OpenStreetMap katkıcıları (ODbL), Overture Maps Foundation. Uydu görüntüsü: Copernicus Sentinel-2 (2025, değiştirilmiş). Yükseklik: Mapzen / AWS Terrain Tiles. Kat sayısı bilinmeyen binaların yüksekliği tahminidir.</p></div></section>
+
+<section id="end" hidden><div class="sheet small"><h2 id="eh"></h2><p id="ep"></p><div class="row2"><button id="again" class="cta">Tekrar dene</button><button id="free">Serbest uçuşa geç</button><button id="ehome">Ana menü</button></div></div></section>
+
+<script>
+{ /* dosyaları sırayla yükle, ilerlemeyi boyuta göre göster */
+  window.BGZ = {};
+  const F = [['vendor/three.min.js', 668], ['js/core.js', 6], ['data/map.js', 2350], ['data/routes.js', 5], ['data/dragon.js', 1510], ['data/sat.js', 2790], ['data/buildings.js', 5270], ['js/sky.js', 10], ['js/terrain.js', 14], ['js/city.js', 10], ['js/water.js', 9], ['js/post.js', 12], ['js/landmarks.js', 30], ['js/ships.js', 18], ['js/dragon.js', 20], ['js/effects.js', 7], ['js/flight.js', 9], ['js/audio.js', 10], ['js/modes.js', 9], ['js/ui.js', 12], ['js/main.js', 14]];
+  const T = F.reduce((a, f) => a + f[1], 0), bar = document.getElementById('lbar'), txt = document.getElementById('ltxt'); let done = 0;
+  const one = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = f[0]; s.async = false; s.onload = () => { done += f[1]; bar.style.width = (done / T * 82) + '%'; txt.textContent = done / T < .95 ? `Harita indiriliyor, ${(done / 1024).toFixed(1)} / ${(T / 1024).toFixed(1)} MB` : 'Şehir kuruluyor'; ok(); }; s.onerror = () => no(f[0]); document.body.append(s); });
+  Promise.all(F.map(one)).then(() => BGZ.boot()).catch(e => { txt.textContent = 'Oyun yüklenemedi: ' + (e.message || e) + '. Sayfayı yenilemeyi dene.'; console.error(e); });
+}
+</script>
+</body></html>
