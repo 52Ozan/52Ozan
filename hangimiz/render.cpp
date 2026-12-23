@@ -86,7 +86,7 @@ static Sc state(double t){Sc s;s.t=t;s.arms=0;s.post=0;s.b1=s.b2=1;s.m1=s.m2=1;s
     s.b1=ss(1.6f,4.2f,t);s.b2=ss(8.5f,10.6f,t)*3.0f;tgt={0,mixf(-.5f,-1.75f,ss(.1f,.9f,u)),0};roll=-.12f+.05f*u;}
   else{f32 a=(f32)sep(t);double p=phi(t);s.a=a;V3 d={(f32)cos(p),0,(f32)sin(p)};s.c1=d*(-.5f*a);s.c2=d*(.5f*a);f32 al=ss(24.f,3.f,(f32)(TC-t));s.n1=tilt(.26f*(1-al),.6f);s.n2=tilt(.34f*(1-al),3.6f);
     f32 in=max(1.55f,min(2.9f,.42f*a)),out=min(7.4f,.46f*a+.5f);s.in1=s.in2=in;s.out1=s.out2=max(out,in+.7f);f32 hot=1+2.2f*powf(clamp01(1-(f32)(TC-t)/3.f),2);s.b1=s.b2=hot;
-    f32 mg=ss(2.7f,1.1f,a);s.cap1=s.cap2=1.04f+.86f*mg;s.in1=s.in2=mixf(in,max(in,s.cap1+.16f),mg);s.out1=s.out2=max(s.out1,s.in1+.75f);s.arms=1;
+    f32 mg=ss(2.7f,1.1f,a);s.cap1=s.cap2=1.04f+.86f*mg;s.in1=s.in2=mixf(in,max(in,s.cap1+.16f),mg);s.out1=s.out2=max(s.out1,s.in1+.7f);s.arms=1;
     if(t>=TC){f32 q=(f32)(t-TC);s.b1=s.b2=0;s.m1=s.m2=.95f;f32 dl=.62f*expf(-q/.42f);f32 an=(f32)(p+q*15);V3 e={cosf(an),0,sinf(an)};s.c1=e*(-dl);s.c2=e*dl;s.cap1=s.cap2=1.93f;s.post=ss(.6f,6.5f,q);}
     if(t<30.6){f32 u=(f32)((t-T2)/(30.6-T2));f32 az=-.15f+.32f*u,el=.13f+.10f*u,D=mixf(29,23.5f,u);cam={D*sinf(az)*cosf(el),D*sinf(el),-D*cosf(az)*cosf(el)};tgt={0,-1.2f,0};roll=.05f-.07f*u;}
     else if(t<37){f32 u=(f32)((t-30.6)/6.4);f32 az=.9f+.18f*u,el=.52f+.10f*u,D=mixf(27,23,u);cam={D*sinf(az)*cosf(el),D*sinf(el),-D*cosf(az)*cosf(el)};tgt={0,-1.6f,0};roll=-.08f;}
