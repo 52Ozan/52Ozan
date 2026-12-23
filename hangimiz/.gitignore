@@ -1,0 +1,8 @@
+assets/
+out/
+seg/
+node_modules/
+render
+package.json
+package-lock.json
+*.mp4
