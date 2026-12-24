@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from isle import oku, grade
 
 W, H, FPS = 1920, 1080, 24
-UI, FIN = 588, 276
+UI, FIN = 588, 312
 F = "/usr/share/fonts/truetype/montserrat/Montserrat-%s.ttf"
 for kok in ("/usr/share/fonts/opentype/montserrat/Montserrat-%s.otf", F):
     if os.path.exists(kok % "Medium"): F = kok; break
@@ -16,7 +16,7 @@ LOGO = os.environ.get("BLENDER_LOGO", "")
 YAZI = [  # bas, son (sn), x, y, metin
     (0.45, 3.9, 960, 540, "Blender'da\nbir kara delik"),
     (4.85, 8.3, 960, 400, "Ekran kartı olmadan\nrender'ı {SURE} sürdü"),
-    (8.95, 14.1, 1215, 540, "Işığı büken şey:\nEinstein'ın denklemleri"),
+    (10.7, 14.2, 1215, 540, "Işığı büken şey:\nEinstein'ın denklemleri"),
     (14.85, 17.3, 960, 540, "Interstellar'a selam olsun"),
     (20.2, 23.4, 960, 860, "sonucu bekle!"),
 ]

@@ -4,7 +4,7 @@ from scipy.signal import fftconvolve, butter, sosfilt
 from scipy.io import wavfile
 
 SR = 48000
-SURE = 36.0
+SURE = 37.5
 T_RENDER = 17.5      # "Rendered" dugmesine tiklama
 T_BELIRME = 17.625   # kara deligin goruntu alaninda belirdigi kare (423)
 T_FINAL = 24.5       # final cekiminin basi
@@ -96,7 +96,7 @@ for q, m in enumerate((74, 81, 77)): ekle(cimbiz(m, 2.5, 0.4), T_FINAL + 0.6 + q
 # --- Kara delik: org + darbeler --------------------------------------------------
 OLCU = 2.0
 FINAL = [(T_GIRIS, OLCU, 26, [50, 57, 62, 65, 69, 74]), (T_GIRIS + OLCU, OLCU, 34, [50, 58, 62, 65, 70, 77]),
-         (T_GIRIS + 2 * OLCU, OLCU, 31, [50, 55, 62, 67, 70, 79]), (T_GIRIS + 3 * OLCU, OLCU, 26, [50, 57, 62, 66, 69, 74, 78])]
+         (T_GIRIS + 2 * OLCU, OLCU, 31, [50, 55, 62, 67, 70, 79]), (T_GIRIS + 3 * OLCU, 3.6, 26, [50, 57, 62, 66, 69, 74, 78])]
 for i, (t0, d, bas, ust) in enumerate(FINAL):
     ekle(darbe(1.15, 4.5), t0, 0.62, 0, 0.5)
     ekle(darbe(0.7, 2.0), t0 + OLCU / 2, 0.26, 0, 0.35)

@@ -11,7 +11,7 @@ if [ ! -x "$BL" ]; then
 fi
 [ -d venv ] || { python3 -m venv venv; venv/bin/pip install -q numpy scipy pillow opencv-python-headless OpenEXR cairosvg; }
 
-# 1) Final çekimi: 276 kare, Cycles (yarıda kalırsa kaldığı yerden sürer)
+# 1) Final çekimi: 312 kare, Cycles (yarıda kalırsa kaldığı yerden sürer)
 BAS=$(date +%s); "$BL" -b --python render.py -- "$PWD/out/exr$G" "$G" "$Y" 4 > out/render.log 2>&1; SN=$(($(date +%s) - BAS))
 
 # 2) Arayüz çekimi: Blender'ın kendisi sanal ekranda açılır, her sahne ayrı oturumda

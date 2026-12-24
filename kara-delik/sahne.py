@@ -101,7 +101,7 @@ def bak(kam, konum, hedef, yatis=0.0):
     kam.rotation_mode = 'QUATERNION'
     kam.location = konum; kam.rotation_quaternion = q
 
-# --- Final cekimi: 11,5 sn, 24 kare/sn -------------------------------------
+# --- Final cekimi: 11,5 sn hareket + 1,5 sn bekleme, 24 kare/sn -------------------------------------
 # sn, uzaklik, yukseklik(der), cevrim(der), yatis(der), ekranda yer x, y (kare genisligi = 1)
 CEKIM = [
     (0.0, 27.0, 4.6,  0.0,  -9,  1.35, -0.95),
@@ -111,7 +111,7 @@ CEKIM = [
     (9.2, 18.5, 3.8, 33.0, -14,  0.07,  0.00),
     (11.5, 28.0, 6.8, 42.0, -13,  0.00,  0.01),
 ]
-KARE = 276
+KARE = 312
 LENS = 46
 
 def ara(t):

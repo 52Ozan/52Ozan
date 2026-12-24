@@ -1,6 +1,6 @@
 # Kara delik
 
-"I made Black hole in Blender" reels'inin aynısı, sıfırdan: 36 saniyelik yapım videosu ve final çekimi.
+"I made Black hole in Blender" reels'inin aynısı, sıfırdan: 37,5 saniyelik yapım videosu ve final çekimi.
 Görüntüdeki arayüz gerçek Blender 5.3.1, kara delik gerçek Cycles render'ı, müzik sentez.
 
 `./yap.sh` videoyu baştan üretir (4 çekirdekte, ekran kartı olmadan 1,5–2 saat; `./yap.sh 480` hızlı deneme).
@@ -31,7 +31,7 @@ yörüngeden (3 rs) daha içeride (2,15 rs); Doppler parlaması da kısıldı. �
 | 4,5–8,5 sn | Malzeme düğümleri |
 | 8,5–14,5 sn | Işığı büken OSL kodu |
 | 14,5–24,5 sn | "Rendered" moduna geçiş, Cycles canlı hesaplıyor |
-| 24,5–36 sn | Final çekimi: 276 kare, 1080p |
+| 24,5–37,5 sn | Final çekimi: 312 kare, 1080p |
 
 ## Dosyalar
 
