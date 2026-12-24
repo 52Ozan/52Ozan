@@ -1,10 +1,10 @@
-"""Kurgu: kareler + yazılar + gren + ses -> MP4.  montaj.py <kare klasörü> <ses.wav> <font> <font_mono> <cikti.mp4> [adım]"""
+"""Kurgu: kareler + yazılar + gren + ses -> MP4.  montaj.py <kare klasörü> <ses.wav> <font> <font_mono> <cikti.mp4> [adım [ilk son]]"""
 import numpy as np, cv2, sys, os, subprocess
 from PIL import Image, ImageDraw, ImageFont
 Z = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'motor', 'kareler.npz')); FPS = 24; W, H = 1920, 804; n = Z['n']; b = np.concatenate([[0], np.cumsum(n)]); N = int(b[-1]); KUYRUK = 8*FPS
 tk = Z['telemetri'][:, 0]; ufuk = int(b[4]+np.argmin(np.abs(tk))); MSN = 4.925e-6*1e8      # 1 GM/c³ = 492,5 s (100 milyon Güneş)
 yum = lambda a, c, x: (lambda q: q*q*(3-2*q))(min(max((x-a)/(c-a), 0), 1))
-def main(kl, ses, fy, fm, cikti, adim=1):
+def main(kl, ses, fy, fm, cikti, adim=1, ilk=1, bit=N+KUYRUK):
     F = {}
     def font(y, b_, kal=400):
         if (y, b_, kal) not in F:
@@ -40,22 +40,21 @@ def main(kl, ses, fy, fm, cikti, adim=1):
             j = i-N; e = kf(j, 48, KUYRUK, 36, 34)
             if e: o.append((e, katman('s', lambda D: (yaz(D, W/2, H/2-62, 'TEPEGÖZ', font(fy, 76, 300), 40, True), yaz(D, W/2, H/2+48, 'Blender ile, gerçek Kerr denklemlerinden hesaplandı', font(fy, 20, 300), 2, True)))))
         return o
-    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', ses, '-c:v', 'libx264', '-preset', 'slow' if adim == 1 else 'veryfast', '-crf', '18.5', '-tune', 'grain' if adim == 1 else 'film', '-maxrate', '14M', '-bufsize', '28M', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-shortest', cikti], stdin=subprocess.PIPE)
+    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-ss', str((ilk-1)/FPS), '-i', ses, '-c:v', 'libx264', '-preset', 'slow' if adim == 1 else 'veryfast', '-crf', '18.5', '-tune', 'grain' if adim == 1 else 'film', '-maxrate', '14M', '-bufsize', '28M', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-shortest', cikti], stdin=subprocess.PIPE)
     r = np.random.default_rng(1); G = [cv2.GaussianBlur(r.standard_normal((H+128, W+128)).astype(np.float32), (0, 0), .75) for _ in range(6)]; G = [g/g.std() for g in G]
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); vin = 1-.20*(((xx/W-.5)*2)**2*.6+((yy/H-.5)*2)**2*.4)**1.3
     son = None
-    for i in range(N+KUYRUK):
+    for i in range(ilk-1, bit):
         if i < N:
             y = os.path.join(kl, f'{(i//adim)*adim+1:05d}.png'); im = cv2.imread(y)
             if im is None: raise SystemExit('eksik kare '+y)
             if im.shape[1] != W: im = cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC)
             f = im.astype(np.float32)/255; son = f
             if i < 48: f = f*yum(0, 48, i)
-            if i >= b[3]-10 and i < b[3]: f = f*(1-yum(b[3]-10, b[3], i)*.0)
         else: f = son+(1-son)*yum(0, 3, i-N) if i-N < 4 else np.ones_like(son)*np.exp(-(i-N-4)/5.0); f = f if i-N < 60 else np.zeros_like(son)
         f = f*vin[..., None]; L = f.mean(-1); g = G[i % 6][(i*37) % 128:(i*37) % 128+H, (i*53) % 128:(i*53) % 128+W]
         f = f+(g*(.006+.020*np.sqrt(np.clip(L, 0, 1))*(1-.75*L)))[..., None]
         for e, m in yazilar(i): m = (m*e)[..., None]; f = f*(1-m*.95)+m*np.array([.97, .95, .93], np.float32)*.93
         ff.stdin.write((np.clip(f, 0, 1)*255+.5).astype(np.uint8).tobytes())
     ff.stdin.close(); sys.exit(ff.wait())
-if __name__ == '__main__': a = sys.argv; main(*a[1:6], adim=int(a[6]) if len(a) > 6 else 1)
+if __name__ == '__main__': a = sys.argv; main(*a[1:6], *map(int, a[6:9]))

@@ -16,11 +16,12 @@ def kompozit(sc, ad):
     im = N('CompositorNodeImage'); im.name = im.label = 'Basat katmanı'; im.location = (-900, -350); ao = N('CompositorNodeAlphaOver'); ao.name = 'Basat üstte'; ao.location = (-600, 0); ao.mute = True
     s = [i for i in ao.inputs if i.type == 'RGBA']; L(rl.outputs['Image'], s[0]); L(im.outputs[0], s[1])
     son = ao.outputs[0]
-    for i, (boy, guc, esik) in enumerate(((.35, .10, 1.2), (.85, .085, 1.6))):
-        g = N('CompositorNodeGlare'); g.location = (-350+230*i, 0); g.inputs['Type'].default_value = 'Bloom' if i == 0 else 'Fog Glow'; g.inputs['Quality'].default_value = 'Medium'; g.inputs['Threshold'].default_value = esik; g.inputs['Smoothness'].default_value = .6; g.inputs['Strength'].default_value = guc; g.inputs['Size'].default_value = boy; g.inputs['Clamp'].default_value = True; g.inputs['Maximum'].default_value = 60.
+    for i, (boy, guc, esik) in enumerate(((.35, .065, 1.2), (.85, .042, 1.6))):
+        g = N('CompositorNodeGlare'); g.location = (-350+230*i, 0); g.inputs['Type'].default_value = 'Bloom' if i == 0 else 'Fog Glow'; g.inputs['Quality'].default_value = 'Medium'; g.inputs['Threshold'].default_value = esik; g.inputs['Smoothness'].default_value = .6; g.inputs['Strength'].default_value = guc; g.inputs['Size'].default_value = boy; g.inputs['Clamp'].default_value = True; g.inputs['Maximum'].default_value = 8.
         L(son, g.inputs['Image']); son = g.outputs['Image']
-    d = N('CompositorNodeLensdist'); d.location = (300, 0); d.inputs['Dispersion'].default_value = .006; L(son, d.inputs['Image']); L(d.outputs['Image'], go.inputs[0]); return ng
-def renk(sc, look='AgX - Medium High Contrast'):
+    d = N('CompositorNodeLensdist'); d.location = (300, 0); d.inputs['Dispersion'].default_value = .006; L(son, d.inputs['Image'])
+    h = N('CompositorNodeHueSat'); h.location = (500, 0); h.inputs['Saturation'].default_value = 1.26; L(d.outputs['Image'], h.inputs['Image']); L(h.outputs[0], go.inputs[0]); return ng   # AgX doygunluğu kırar; geri verilir
+def renk(sc, look='AgX - High Contrast'):
     sc.view_settings.view_transform = 'AgX'
     try: sc.view_settings.look = look
     except TypeError: print('görünüm bulunamadı', look)
