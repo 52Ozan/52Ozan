@@ -6,6 +6,7 @@ from scipy.io import wavfile
 SR = 48000
 SURE = 36.0
 T_RENDER = 17.5      # "Rendered" dugmesine tiklama
+T_BELIRME = 17.625   # kara deligin goruntu alaninda belirdigi kare (423)
 T_FINAL = 24.5       # final cekiminin basi
 T_GIRIS = 27.9       # kara deligin kadraja girisi
 N = int(SR * SURE)
@@ -76,7 +77,7 @@ for s in (12, 14, 16, 18, 20, 21, 22, 23): ekle(darbe(0.5, 1.6), s, 0.20, 0, 0.2
 
 # Tiklama sesleri: duzen degisimleri ve "Rendered" dugmesi
 for tt in (4.5, 8.5, 14.5): ekle(tik(0.3), tt, 0.22, 0.2, 0.15)
-ekle(tik(1.4), T_RENDER, 0.55, 0.5, 0.25); ekle(darbe(0.8, 3.0), T_RENDER + 0.03, 0.34, 0, 0.45)
+ekle(tik(1.4), T_RENDER, 0.55, 0.5, 0.25); ekle(darbe(0.9, 3.0), T_BELIRME, 0.42, 0, 0.45)
 
 # Finale tirmanis ve emilme
 n = int(3.0 * SR); t = np.linspace(0, 1, n)

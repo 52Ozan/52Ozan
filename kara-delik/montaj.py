@@ -107,7 +107,7 @@ if __name__ == "__main__":
             cv2.imwrite(os.path.join(ARG[7], f"o{i:04d}.png"), kare(i)[..., ::-1])
         sys.exit()
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-        "-i", ARG[2], "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p", "-profile:v", "high",
+        "-i", ARG[2], "-c:v", "libx264", "-preset", os.environ.get("X264", "slow"), "-crf", os.environ.get("CRF", "16"), "-pix_fmt", "yuv420p", "-profile:v", "high",
         "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
         "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-shortest", ARG[3]], stdin=subprocess.PIPE)
     with Pool(4) as p:

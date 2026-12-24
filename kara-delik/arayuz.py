@@ -23,10 +23,17 @@ def kur_arayuz():
     s.render.image_settings.file_format = 'OPEN_EXR'
     s.render.filepath = "//render/"
     ufuk, disk = rehberler(s)
+    mercek.display_type = 'BOUNDS'; mercek.display_bounds_type = 'SPHERE'   # katı görünümde görüşü kapatmasın
     m[1].width = 300; m[2].location = (420, 0); m[3].location = (660, 0)
     return s, mercek, kam, m, w, ufuk, disk
 
 if __name__ == "__main__":
-    kur_arayuz()
+    s = kur_arayuz()[0]
+    s.frame_set(220); s.cycles.preview_samples = 32
+    for ekran in bpy.data.screens:              # dosya kamera görünümünde açılsın
+        for a in ekran.areas:
+            if a.type == 'VIEW_3D':
+                a.spaces.active.clip_end = 2000
+                a.spaces.active.region_3d.view_perspective = 'CAMERA'
     arg = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if arg: bpy.ops.wm.save_as_mainfile(filepath=arg[0], compress=True)

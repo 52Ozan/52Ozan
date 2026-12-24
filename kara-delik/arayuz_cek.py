@@ -133,6 +133,7 @@ def basla():
     global mercek, disk
     mercek, disk = (bpy.data.objects[a] for a in ('Mercek', 'Toplanma diski'))
     durum["alan"] = alan('VIEW_3D')
+    bpy.context.scene.frame_set(1)
     for a in pencere().screen.areas:
         if a.type == 'PROPERTIES': a.spaces.active.context = 'OUTPUT'
     bpy.app.timers.register(adim, first_interval=1.5)
