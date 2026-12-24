@@ -13,9 +13,9 @@ def main(kl, ses, fy, fm, cikti, adim=1, ilk=1, bit=N+KUYRUK):
             except Exception: pass
             F[(y, b_, kal)] = f
         return F[(y, b_, kal)]
-    def yaz(D, x, y, s, f, ara, orta=False):
+    def yaz(D, x, y, s, f, ara, orta=False, sag=False):
         """harf aralıklı yazı"""
-        w = sum(f.getlength(c)+ara for c in s)-ara; x = x-w/2 if orta else x
+        w = sum(f.getlength(c)+ara for c in s)-ara; x = x-w/2 if orta else x-w if sag else x
         for c in s: D.text((x, y), c, font=f, fill=255); x += f.getlength(c)+ara
     hz = {}
     def katman(anahtar, ciz):
@@ -27,7 +27,7 @@ def main(kl, ses, fy, fm, cikti, adim=1, ilk=1, bit=N+KUYRUK):
     def yazilar(i):
         o = []
         e = kf(i, 60, 218, 30, 30)
-        if e: o.append((e, katman('t', lambda D: (yaz(D, 96, H-126, 'TEPEGÖZ', font(fy, 27, 500), 9), yaz(D, 97, H-84, '100 milyon Güneş kütlesinde, dönen bir kara delik', font(fy, 19, 300), 1.2)))))
+        if e: o.append((e, katman('t', lambda D: (yaz(D, W-96, H-126, 'TEPEGÖZ', font(fy, 27, 500), 9, sag=True), yaz(D, W-96, H-84, '100 milyon Güneş kütlesinde, dönen bir kara delik', font(fy, 19, 300), 1.2, sag=True)))))
         e = kf(i, b[2]+40, b[2]+175, 20, 24)
         if e: o.append((e, katman('b', lambda D: (yaz(D, 96, H-126, 'BASAT', font(fy, 27, 500), 9), yaz(D, 97, H-84, 'geri dönmeyecek bir sonda', font(fy, 19, 300), 1.2)))))
         e = kf(i, b[4]+20, ufuk, 24, 6)
@@ -53,7 +53,7 @@ def main(kl, ses, fy, fm, cikti, adim=1, ilk=1, bit=N+KUYRUK):
             if i < 48: f = f*yum(0, 48, i)
         else: f = son+(1-son)*yum(0, 3, i-N) if i-N < 4 else np.ones_like(son)*np.exp(-(i-N-4)/5.0); f = f if i-N < 60 else np.zeros_like(son)
         f = f*vin[..., None]; L = f.mean(-1); g = G[i % 6][(i*37) % 128:(i*37) % 128+H, (i*53) % 128:(i*53) % 128+W]
-        f = f+(g*(.006+.020*np.sqrt(np.clip(L, 0, 1))*(1-.75*L)))[..., None]
+        f = f+(g*(.004+.011*np.sqrt(np.clip(L, 0, 1))*(1-.75*L)))[..., None]
         for e, m in yazilar(i): m = (m*e)[..., None]; f = f*(1-m*.95)+m*np.array([.97, .95, .93], np.float32)*.93
         ff.stdin.write((np.clip(f, 0, 1)*255+.5).astype(np.uint8).tobytes())
     ff.stdin.close(); sys.exit(ff.wait())
