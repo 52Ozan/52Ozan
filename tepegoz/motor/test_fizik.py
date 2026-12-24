@@ -37,5 +37,9 @@ def main(lib, tmp):
     v = np.sqrt(2/30.); l = F.ks(a,X)[2]; ut = 1/(1-2/30.); ur = -v; ut_ks = (1 + 2/30/(1-2/30.)*ur/1.0/1.0*1.0)  # t_KS = t + 2 ln|r/2-1|
     ut_ks = ut + (2/30.)/(1-2/30.)*ur; u = np.array([ut_ks, 0, 0, ur]); sol, pt = F.serbest_dusus(a, X, u, 2.0)
     kontrol('Serbest düşüş süresi 30M → ufuk', sol.t[-1], 2/3*(30**1.5-2**1.5)/np.sqrt(2), 1e-4); kontrol('Düşen gözlemcinin enerjisi', -pt, 1.0, 1e-6)
+    # ufuk geçişinde kum: aynı kare iki ayrı rastgele tohumla aynı çıkmalı (örnek aralığı gaz ayrıntısından kaba kalırsa fark büyür)
+    Z = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kareler.npz')); g = lambda n: Z['dusus_'+n][460]; X = g('X'); c = (X, F.tetrad(.9, X, F.dort_hiz(.9, X, g('v')), *g('R')), g('t')); t = np.tan(np.radians(g('fov')/2)); s = 780/1920
+    im = [255*(1-np.exp(-1.1*np.maximum(M.ciz(780, 380, c, c, t*s, t*s*380/780, (690/1920*2-1)*t, (1-610/804*2)*t*804/1920, aa=6, seed=q, disk=dict(wb=g('wb')))[..., :3]*2.0**g('ev'), 0)))**(1/2.2) for q in (1, 2)]
+    e = np.sqrt(np.mean((im[0]-im[1])**2)/2); ok &= e < 3; print(f"{'GECTI' if e<3 else 'KALDI'}  Ufuk geçişinde görüntü gürültüsü {e:.2f}/255 (sınır 3)")
     print('SONUÇ:', 'hepsi geçti' if ok else 'HATA VAR'); return 0 if ok else 1
 if __name__ == '__main__': sys.exit(main(sys.argv[1], sys.argv[2]))

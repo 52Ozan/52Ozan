@@ -41,6 +41,7 @@ struct Params {
     // gökyüzü
     int   skyW, skyH, skyL;
     float skygain;
+    float ince;         // disk içi örnek sıklığı: kamera gaza yaklaşınca artar, yoksa ince doku kum gibi görünür
 };
 
 #ifndef PI
@@ -342,8 +343,9 @@ export void kerr_trace(uniform const Params * uniform Pp, uniform const float * 
                 float cz = abs(dzz)/seg;
                 float del = clamp(0.28f*hh/max(cz, 0.02f), 0.28f*hh, 0.75f*hh);
                 del = min(del, 0.08f*hh + 0.12f*(scam + ta*seg) + 0.004f);
+                del /= P.ince;
                 float len = (tb-ta)*seg;
-                int ns = clamp((int)ceil(len/del), 2, 56);
+                int ns = clamp((int)ceil(len/del), 2, (int)(56*P.ince));
                 float du = (tb-ta)/ns;
                 float turnf = exp(min(0.9f*max(turn - 2.3f, 0.0f), 3.5f));
                 for (int j = 0; j < ns; j++) {

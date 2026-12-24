@@ -7,9 +7,9 @@ class Params(C.Structure):
     _fields_ = [('a',f),('rplus',f),('camA',f*3),('camB',f*3),('tetA',f*16),('tetB',f*16),('tA',f),('tB',f),('tanx',f),('tany',f),
         ('shx',f),('shy',f),('W',i),('H',i),('pano',i),('pixang',f),('rin',f),('rout',f),('h0',f),('kappa',f),('Tin',f),('tslope',f),('gain',f),
         ('beta',f),('contrast',f),('stream',f),('jet',f),('warp',f),('warpr',f),('arms',f),('tvar',f),('ipow',f),('wb',f),('flash',f),('flashw',f),('flashd',f*3),('eps',f),('maxsteps',i),('resc',f),('nvel',i),('vel_r0',f),('vel_dr',f),
-        ('nbb',i),('bb_l0',f),('bb_dl',f),('skyW',i),('skyH',i),('skyL',i),('skygain',f)]
+        ('nbb',i),('bb_l0',f),('bb_dl',f),('skyW',i),('skyH',i),('skyL',i),('skygain',f),('ince',f)]
 VARSAYILAN = dict(a=0.9, rin=3.7, rout=24.0, h0=0.022, kappa=3.0, Tin=11500., tslope=0.92, gain=0.8, beta=3.0, contrast=3.2, stream=0.30,
-                  jet=0.30, warp=0.26, warpr=7.0, arms=0.9, tvar=0.95, ipow=2.9, wb=1.0, flash=0.0, flashw=0.3, flashd=(0.,0.,1.), eps=0.075, maxsteps=420, resc=900.0, skygain=0.06)
+                  jet=0.30, warp=0.26, warpr=7.0, arms=0.9, tvar=0.95, ipow=2.9, wb=1.0, flash=0.0, flashw=0.3, flashd=(0.,0.,1.), eps=0.075, maxsteps=420, resc=900.0, skygain=0.06, ince=0.)   # ince=0: kamera yarıçapından otomatik
 class Motor:
     def __init__(self, lib=None, gok=None):
         lib = lib or os.environ.get('KERR_LIB') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'libkerr.so')
@@ -34,6 +34,7 @@ class Motor:
         a = float(np.float32(d['a'])); P.rplus = F.ufuklar(a)[0]
         for n, c in (('A', camA), ('B', camB)):
             setattr(P, 'cam'+n, (f*3)(*c[0])); setattr(P, 'tet'+n, (f*16)(*np.asarray(c[1]).ravel())); setattr(P, 't'+n, c[2])
+        if not d['ince']: q = min(max((10.9-F.ks(a, np.asarray(camA[0], float))[0])/3.9, 0), 1); P.ince = 1+3*q*q*(3-2*q)
         P.tanx, P.tany, P.shx, P.shy, P.W, P.H, P.pano = tanx, tany, shx, shy, W, H, int(pano)
         P.pixang = (np.pi/H) if pano else 2*tanx/W
         if a not in self._vel: self._vel[a] = F.hiz_tablosu(a)
