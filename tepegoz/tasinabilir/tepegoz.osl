@@ -1,0 +1,75 @@
+// Tepegöz — taşınabilir sürüm: Kerr kara deliği, saf OSL (Cycles: CPU veya OptiX). M = 1, dönme ekseni nesnenin +Z'si.
+// Işığın yolu Kerr-Schild koordinatlarında adım adım çözülür; ana motorun (motor/kerr.ispc) sadeleştirilmiş hâli.
+#define A2 (Donme*Donme)
+void turev(float a, float pt, point X, vector p, output vector dX, output vector dp, output float r, output float dt) {
+    float R2 = dot(X, X), b = R2 - a*a; float r2 = 0.5*(b + sqrt(b*b + 4*a*a*X[2]*X[2])); r = sqrt(r2); float ir = 1/r;
+    float iS4 = 1/(r2*r2 + a*a*X[2]*X[2]), f = 2*r2*r*iS4, iSig = r2*iS4, irho = 1/(r2 + a*a);
+    vector l = vector((r*X[0] + a*X[1])*irho, (r*X[1] - a*X[0])*irho, X[2]*ir);
+    float S = -pt + dot(l, p), fS = f*S; dX = p - fS*l; dt = -pt + fS;
+    vector dr = vector(r*X[0]*iSig, r*X[1]*iSig, X[2]*(r2 + a*a)*ir*iSig);
+    float A = (X[0]*p[0] + X[1]*p[1])*irho - 2*r*(l[0]*p[0] + l[1]*p[1])*irho - X[2]*p[2]*ir*ir;
+    vector B = vector((r*p[0] - a*p[1])*irho, (a*p[0] + r*p[1])*irho, p[2]*ir);
+    float k = 0.5*S*S*f*(3*ir - 4*r2*r*iS4) + fS*A; dp = k*dr + fS*B; dp[2] -= S*S*f*a*a*X[2]*iS4;
+}
+float egim(point X, float egik, float dis) { float w = hypot(X[0], X[1]) + 1e-6, tw = 0.55*log(w*0.1); return egik*smoothstep(7, dis*1.05, w)*(X[1]*cos(tw) - X[0]*sin(tw)); }
+float turbulans(float lnr, float phi, float zh, float t, float a, int okt, output float ince) {
+    float db = 0.22, b = lnr/db, ib = floor(b), s = smoothstep(0, 1, b - ib), kaba = 0; ince = 0;
+    for (int k = 0; k < 2; k++) {
+        float cb = ib + k, rb = max(exp(cb*db), 1.4), Om = 1/(pow(rb, 1.5) + a), wt = (k == 0) ? cos(M_PI_2*s) : sin(M_PI_2*s);
+        float ph = (phi - Om*t + 2.399963*cb)/M_2PI, amp = wt, kr = 4.4, kz = 0.55; ph -= floor(ph); int P = 5;
+        for (int o = 0; o < okt; o++) { // φ bir çembere gömülür: dikişsiz
+            float n2 = noise("perlin", point(kr*lnr + 0.8*P*sin(M_2PI*ph)*0.1, 0.17*P*cos(ph*M_2PI), 0.17*P*sin(ph*M_2PI)), kz*zh + 0.05*Om*t + 17*o + 3*cb);
+            float m = 1.35*n2; if (o < 3) kaba += amp*m; else ince += amp*m; amp *= 0.757; kr *= 2.3; P *= 2; kz *= 1.6; }
+    }
+    return kaba;
+}
+color palet(float T) {   // kara cisim + Tepegöz grenajı (soğuk gaz kızıl-mor)
+    color c = blackbody(clamp(T, 900, 40000)); float L = max(luminance(c), 1e-9); c = max(c/L, color(0.002)); c = pow(c, 1.75); c /= luminance(c);
+    float k = 1/(1 + exp((T - 4500)/700)); c = mix(c, c*color(1.10, 0.44, 0.95) + color(0.10, 0, 0.34)*c[0]*0.42, k); c = c/luminance(c)*(1 - 0.25*k); return c/max(1, max(c[0], max(c[1], c[2]))/4);
+}
+shader tepegoz(float Donme = 0.9 [[float min = 0, float max = 0.998]], float Disk_ic = 3.7, float Disk_dis = 24, float Kalinlik = 0.022, float Opaklik = 3, float Sicaklik = 11500, float Parlaklik = 0.8,
+    float Doppler = 3, float Karsitlik = 3.2, float Egiklik = 0.26, float Jet = 0.30, float Zaman = 1200, float Gokyuzu = 0.10, float Adim = 0.09, int Oktav = 6, string Gok = "", output color Isik = 0)
+{
+    float a = Donme, R = 60, len = 0; getattribute("path:ray_length", len);
+    point X = transform("object", P); vector d = -normalize(transform("object", I)); point O = transform("object", P + I*len);   // Cycles: I kameraya bakar
+    if (dot(O, O) < R*R*1.02) X = O;             // kamera kürenin içindeyse ışın kameradan başlar
+    float r2 = 0.5*(dot(X, X) - a*a + sqrt((dot(X, X) - a*a)*(dot(X, X) - a*a) + 4*a*a*X[2]*X[2])), r = sqrt(r2), f = 2*r2*r/(r2*r2 + a*a*X[2]*X[2]);
+    vector l = vector((r*X[0] + a*X[1])/(r2 + a*a), (r*X[1] - a*X[0])/(r2 + a*a), X[2]/r);
+    // durağan gözlemci: q = -u + n (yerel birim çerçeve, f'nin birinci mertebesi yeterli)
+    float ut = 1/sqrt(max(1 - f, 0.02)); float ln = dot(l, d); vector n = d - l*ln*(1 - sqrt(max(1 - f, 0.02))); float qt = -ut + f*ln*sqrt(1/max(1 - f, 0.02));
+    float lq = qt + dot(l, n); float pt = -qt + f*lq; vector p = n + f*lq*l; float t = Zaman, Tr = 1, q0 = length(p), yol = 0; color C = 0; int durum = 0; float jit = noise("hash", transform("object", P)*9173.0);
+    for (int i = 0; i < 320; i++) {
+        vector d1, m1, d2, m2, d3, m3, d4, m4; float rr, dum, t1, t2, t3, t4; turev(a, pt, X, p, d1, m1, rr, t1);
+        if (length(p) > 300*q0 || rr < 0.35) { durum = 2; break; }
+        if (rr > 400 && dot(X, d1) > 0) { durum = 1; break; }
+        float h = Adim*(1 + 1.4*smoothstep(5, 40, rr))*rr/max(length(d1), 0.7*length(p));
+        turev(a, pt, X + 0.5*h*d1, p + 0.5*h*m1, d2, m2, dum, t2); turev(a, pt, X + 0.5*h*d2, p + 0.5*h*m2, d3, m3, dum, t3); turev(a, pt, X + h*d3, p + h*m3, d4, m4, dum, t4);
+        point X1 = X + h/6*(d1 + 2*(d2 + d3) + d4); vector p1 = p + h/6*(m1 + 2*(m2 + m3) + m4); float T1 = t + h/6*(t1 + 2*(t2 + t3) + t4);
+        float seg = distance(X, X1), w0 = hypot(X[0], X[1]), w1 = hypot(X1[0], X1[1]), z0 = X[2] - egim(X, Egiklik, Disk_dis), z1 = X1[2] - egim(X1, Egiklik, Disk_dis), zm = 3.2*Kalinlik*max(w0, w1) + 0.08*seg;
+        if (Tr > 0.01 && min(w0, w1) < Disk_dis*1.1 && !((z0 > zm && z1 > zm) || (z0 < -zm && z1 < -zm))) {
+            float ta = 0, tb = 1; if (abs(z1 - z0) > 1e-6) { float q1 = (-zm - z0)/(z1 - z0), q2 = (zm - z0)/(z1 - z0); ta = clamp(min(q1, q2), 0, 1); tb = clamp(max(q1, q2), 0, 1); }
+            float hh = Kalinlik*0.5*(w0 + w1); int ns = clamp((int)ceil((tb - ta)*seg/(0.45*hh*max(1, 0.6*seg/max(abs(z1 - z0), 0.05*seg)))), 2, 24); float du = (tb - ta)/ns;
+            for (int j = 0; j < ns; j++) {
+                float u = ta + (j + jit)*du, u2 = u*u, u3 = u2*u; vector Q = (2*u3 - 3*u2 + 1)*vector(X) + (u3 - 2*u2 + u)*h*d1 + (3*u2 - 2*u3)*vector(X1) + (u3 - u2)*h*d4;
+                float w = hypot(Q[0], Q[1]), rd = sqrt(max(w*w - a*a, 0.05)), z = Q[2] - egim(point(Q), Egiklik, Disk_dis), H = Kalinlik*w*(0.55 + 0.45*smoothstep(Disk_ic*0.9, Disk_ic*2.2, rd));
+                if (abs(z) < 3.4*H && rd > 1.1) {
+                    float lnr = log(rd), phi = atan2(Q[1], Q[0]), ince, tt = mix(t, T1, u), kaba = turbulans(lnr, phi, z/H, tt, a, Oktav, ince), he = max(1 + 0.6*kaba, 0.3), zz = z/H/he;
+                    float g1 = 0.5 + 0.5*sin(8.3*lnr + 1.7*sin(3.7*lnr) + 0.7*kaba), g2 = 0.5 + 0.5*sin(26*lnr + 2.3*sin(6.1*lnr) + 1.1*kaba), pa = (phi + 2.7*lnr)/M_PI - 0.0072*tt + 0.16*kaba; pa -= floor(pa);
+                    float kol = exp(-5*pa) + exp(-22*(1 - pa)); float ro = exp(-0.5*zz*zz + Karsitlik*(1.15*(kaba + ince) - 0.2))*(0.05 + 0.95*smoothstep(0.05, 0.75, g1))*(0.45 + 0.55*g2)*max(1 + 0.9*(2.2*kol - 0.55), 0);
+                    float ei = smoothstep(Disk_ic*0.80, Disk_ic*1.22, rd); ro = ei*(1 - smoothstep(Disk_dis*0.55, Disk_dis*1.05, rd))*ro*pow(Disk_ic/max(rd, Disk_ic), 0.55) + 0.18*(1 - ei)*smoothstep(1.3, 2.4, rd)*ro*ro;
+                    float Om = 1/(pow(max(rd, 1.6), 1.5) + a), ff = 2/rd, lp = -a; float g_tt = -1 + ff, g_tp = ff*lp, g_pp = w*w + ff*lp*lp; float nn = -(g_tt + 2*g_tp*Om + g_pp*Om*Om); float U = 1/sqrt(max(nn, 0.02));
+                    vector pu = mix(p, p1, u); float nu = pt*U + U*Om*(Q[0]*pu[1] - Q[1]*pu[0]);
+                    if (nu > 1e-4) { float g = 1/nu, al = 1 - exp(-Opaklik*ro*du*h*nu/(Kalinlik*rd)), Tl = Sicaklik*pow(max(rd/Disk_ic, 0.75), -0.92)*max(exp(0.95*(0.55*kaba + ince) + 0.14*kol)*(1.05 - 0.34*smoothstep(0.1, 2.4, abs(zz))), 0.25);
+                        C += Parlaklik*pow(Tl/Sicaklik, 2.9)*pow(g, Doppler)*al*Tr*palet(Tl*g); Tr *= 1 - al; }
+                }
+            }
+        }
+        if (Jet > 0) { float zz = 0.5*(X[2] + X1[2]), ww = 0.5*(w0 + w1), az = abs(zz); if (az > 1.2 && ww < 20) { float wj = 0.35 + 0.30*pow(az, 0.66), q1 = (ww - 0.85*wj)/(0.30*wj), hel = 0.55 + 0.45*sin(2*atan2(X[1], X[0]) - 8*log(az) + 0.22*t);
+            C += color(0.55, 0.38, 1.25)*Jet*Tr*seg*(exp(-q1*q1)*(0.35 + 0.9*hel*hel) + 0.8*exp(-ww*ww/(0.10*wj*wj)))*smoothstep(1.2, 4, az)*exp(-az/34)/(1 + 0.16*az)*0.36*(1 - exp(-0.02*yol*yol)); } }
+        X = X1; p = p1; t = T1; yol += seg;
+        if (Tr < 0.004) { durum = 3; break; }
+    }
+    if (durum == 1 && Gok != "") { vector dd, mm; float rr, tt; turev(a, pt, X, p, dd, mm, rr, tt); dd = normalize(dd); float u = atan2(dd[1], dd[0])/M_2PI; u -= floor(u); float v = 1 - acos(clamp(dd[2], -1, 1))/M_PI;
+        color s = texture(Gok, u, v, 0, 0, 0, 0, "wrap", "periodic", "interp", "linear"); C += Tr*Gokyuzu*s; }
+    Isik = C;
+}
