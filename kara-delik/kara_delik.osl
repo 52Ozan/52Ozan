@@ -1,0 +1,144 @@
+// Kara delik: ışık ışınlarını Schwarzschild geodeziği boyunca adım adım yürütür,
+// yol üzerindeki toplanma diskini hacimsel olarak toplar.
+// Birim: 1 = Schwarzschild yarıçapı (rs). Foton küresi 1.5, gölge yarıçapı 2.598.
+
+float fbm(point p, int oktav)
+{
+    float t = 0, g = 0.5; point q = p;
+    for (int i = 0; i < oktav; i++) {
+        t += g * noise("snoise", q);
+        q = q * 2.03 + vector(17.1, 3.7, 9.2);
+        g *= 0.55;
+    }
+    return t;
+}
+
+color yildiz_katmani(vector d, float olcek, float yaricap, float olasilik, float tohum)
+{
+    point p = d * olcek + vector(tohum);
+    point h = floor(p);
+    color r = noise("cell", h + 0.5);
+    if (r[0] > olasilik) return color(0);
+    vector k = noise("cell", h + 71.5);
+    point y = h + 0.2 + 0.6 * k;
+    float u = distance(p, y) / (yaricap * (0.5 + r[1]));
+    float renk = r[2];
+    color c = mix(color(0.62, 0.75, 1.0), color(1.0, 0.82, 0.64), renk * renk);
+    return c * exp(-u * u) * (0.25 + 2.2 * pow(r[1], 4));
+}
+
+color gokyuzu(vector yon)
+{
+    vector d = normalize(yon);
+    color c = yildiz_katmani(d, 60, 0.050, 0.17, 0.0);
+    c += 0.45 * yildiz_katmani(d, 130, 0.10, 0.13, 40.0);
+    c += 2.2 * yildiz_katmani(d, 16, 0.034, 0.45, 90.0);
+    float bulut = max(0.0, fbm(d * 2.1 + vector(4, 1, 7), 4) + 0.05);
+    c += color(0.10, 0.14, 0.30) * 0.035 * bulut;
+    return c;
+}
+
+// Disk yoğunluğu
+float disk(point p, float zaman, float ic, float dis, float kalin, output float r)
+{
+    r = hypot(p[0], p[1]);
+    float h = kalin * (0.45 + 0.12 * r);
+    float dz = p[2] / h;
+    if (abs(dz) > 3.2 || r < ic - 0.25 || r > dis + 1.0) return 0;
+
+    float w = 1.15 * pow(ic / r, 1.5) * zaman;        // Kepler dönüşü
+    float cw = cos(w), sw = sin(w);
+    float x = (p[0] * cw + p[1] * sw), y = (p[1] * cw - p[0] * sw);
+
+    float profil = smoothstep(ic - 0.20, ic + 0.55, r)
+                 * (0.07 + 0.93 * (1 - smoothstep(3.8, 9.0, r)))
+                 * (1 - smoothstep(dis * 0.62, dis, r));
+    float dikey = exp(-0.5 * dz * dz);
+    float taban = profil * dikey;
+    if (taban < 0.012) return 0;
+
+    vector u = vector(x, y, 0) / r;
+    // Yörünge boyunca uzayan şeritler (plak izleri)
+    float serit = fbm(point(u[0] * 2.2, u[1] * 2.2, r * 4.6 + dz * 0.30), 5);
+    // Kabarık bulut dokusu
+    float bulut = fbm(point(x * 0.9 + u[0] * 2.0, y * 0.9 + u[1] * 2.0, p[2] * 7.0 + r * 1.9), 5);
+
+    float dis_pay = smoothstep(2.4, 6.0, r);
+    float doku = mix(1.75 * serit + 0.40 * bulut, 0.55 * serit + 1.25 * bulut, dis_pay);
+    // Kenarlar önce aşınır: ince yerde doku yoğunluğu yarar, kalın yerde yalnız dalgalandırır
+    float yog = taban * (1.0 + 3.0 * doku) - (0.06 + 0.26 * dis_pay) * (1 - taban) * (0.75 - 1.6 * doku);
+    return clamp(yog, 0, 2.5);
+}
+
+shader kara_delik(
+    float Zaman = 0,
+    float IcYaricap = 2.15,
+    float DisYaricap = 13.0,
+    float Kalinlik = 0.115,
+    float Opaklik = 5.0,
+    float Parlaklik = 1.45,
+    float Doppler = 0.35,
+    float MercekYaricapi = 30,
+    float AdimBoyu = 0.085,
+    int   AzamiAdim = 420,
+    color SicakRenk = color(1.0, 0.73, 0.63),
+    color SogukRenk = color(0.72, 0.37, 0.26),
+    output color Renk = 0)
+{
+    float boy = 0;
+    getattribute("path:ray_length", boy);
+    point P0 = transform("object", P);
+    vector hiz = normalize(transform("object", -I));   // Cycles'ta I kameraya bakar
+    point x = backfacing() ? transform("object", P + I * boy) : P0;
+
+    float seg = noise("hash", P0 * 7919.0);
+    float hh = dot(cross(vector(x), hiz), cross(vector(x), hiz));
+    float T = 1; color top = 0;
+    int yutuldu = 0;
+
+    for (int i = 0; i < AzamiAdim; i++) {
+        float r2 = dot(vector(x), vector(x));
+        float r = sqrt(r2);
+        if (r < 1.02) { yutuldu = 1; break; }
+        if (r > MercekYaricapi * 1.001 && dot(vector(x), hiz) > 0) break;
+
+        float rho = hypot(x[0], x[1]);
+        float kal3 = 3.2 * Kalinlik * (0.45 + 0.12 * rho);
+        float ds = AdimBoyu * r * (1 + smoothstep(3.0, 9.0, r));
+        int icerde = 0;
+        if (rho > IcYaricap - 0.6 && rho < DisYaricap + 1.6) {
+            float bosluk = abs(x[2]) - kal3;
+            if (bosluk < 0) { ds = min(ds, 0.060 + 0.012 * rho); icerde = 1; }
+            else ds = min(ds, max(0.05, 0.85 * bosluk / max(abs(hiz[2]), 0.05)));
+        }
+
+        // Einstein'ın denklemlerinden ışık yolu:  x'' = -3/2 · h² · x / r⁵
+        vector a0 = -1.5 * hh * vector(x) / (r2 * r2 * r);
+        vector vm = hiz + 0.5 * ds * a0;
+
+        if (icerde) {
+            float rd;
+            point ps = x + vm * (ds * seg);
+            float yog = disk(ps, Zaman, IcYaricap, DisYaricap, Kalinlik, rd);
+            if (yog > 0) {
+                float sig = Opaklik * yog;
+                float g = 1 - exp(-sig * ds * length(vm));
+                vector teg = vector(-ps[1], ps[0], 0) / rd;
+                float beta = 0.62 / sqrt(rd);
+                float dop = pow(1.0 / (1.0 + Doppler * beta * dot(teg, normalize(vm))), 4);
+                float isi = pow(IcYaricap / rd, 0.42) * (0.16 + 1.15 * pow(yog, 1.25));
+                color k = mix(SogukRenk, SicakRenk, smoothstep(0.05, 0.75, isi));
+                top += T * g * k * isi * dop * Parlaklik;
+                T *= 1 - g;
+                if (T < 0.025) { T = 0; break; }
+            }
+        }
+
+        x = x + ds * vm;
+        float q2 = dot(vector(x), vector(x));
+        float q = sqrt(q2);
+        hiz = vm + 0.5 * ds * (-1.5 * hh * vector(x) / (q2 * q2 * q));
+    }
+    if (!yutuldu && T > 0) top += T * gokyuzu(transform("object", "world", hiz));
+    Renk = top;
+}
