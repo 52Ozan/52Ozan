@@ -13,9 +13,6 @@ static inline float rnd(uint32_t a, uint32_t b, uint32_t c) {
     uint32_t h = a*0x8da6b343u ^ b*0xd8163841u ^ c*0xcb1ab31fu; h ^= h>>16; h *= 0x7feb352du; h ^= h>>15; h *= 0x846ca68bu; h ^= h>>16;
     return (h & 0xffffff) / 16777216.0f;
 }
-// Interleaved gradient noise: göze mavi gürültü gibi gelen titreme
-static inline float ign(float x, float y) { float v = 52.9829189f*fmodf(0.06711056f*x + 0.00583715f*y, 1.0f); return v - floorf(v); }
-
 struct Buf { VF px, py, ju, jn, rgb, tr, dx, dy, dz, gs, turn, lod; std::vector<int> st;
     void size(size_t n) { px.resize(n); py.resize(n); ju.resize(n); jn.resize(n); rgb.resize(3*n); tr.resize(n); dx.resize(n); dy.resize(n); dz.resize(n); gs.resize(n); turn.resize(n); lod.resize(n); st.resize(n);} };
 
@@ -51,7 +48,7 @@ extern "C" void kerr_frame(const Params *Pp, const float *vel, const float *bb, 
     Buf b; b.size(N);
     #pragma omp parallel for
     for (long i = 0; i < (long)N; i++) { int p = ord[i]; int x = p%W, y = p/W;
-        b.px[i] = x+0.5f; b.py[i] = y+0.5f; b.ju[i] = 0.5f; b.jn[i] = ign(x + 5.588238f*(seed%64), y + 5.588238f*(seed%64)); }
+        b.px[i] = x+0.5f; b.py[i] = y+0.5f; b.ju[i] = 0.5f; b.jn[i] = rnd(p, 77, seed); }
     trace_all(P, vel, bb, b, N);
     // gökyüzü LOD: komşu yön farkı
     const float texel = 2*M_PI/P.skyW;
@@ -154,7 +151,7 @@ extern "C" void kerr_frame(const Params *Pp, const float *vel, const float *bb, 
                         float Y = tri ? (y+1.5f)*(1-g1-g2)+(y+0.5f)*g1+(y+1.5f)*g2 : (y+0.5f)+g2;
                         float mag=std::min(0.5f*pixsr/area, magcap);
                         float g=b.gs[ia]*(1-g1-g2)+b.gs[ib]*g1+b.gs[ic]*g2;
-                        float gg=std::min(std::pow(g,4.0f), 60.0f+6*g)*mag*tmean*stargain; float sh=std::clamp(std::log(g),-1.5f,1.8f);
+                        float gg=std::min(std::pow(g,2.5f), 12.0f+g)*mag*tmean*stargain; float sh=std::clamp(std::log(g),-1.5f,1.8f);
                         lst.push_back({X,Y,st[3]*gg*std::exp(-0.55f*sh),st[4]*gg,st[5]*gg*std::exp(0.75f*sh)});
                     } }
             } } }

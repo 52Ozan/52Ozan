@@ -1,0 +1,11 @@
+__pycache__/
+*.o
+*.so
+*.log
+kerr_ispc.h
+gok.npz
+kareler/
+basat/
+*.mp4
+*.wav
+*.blend1

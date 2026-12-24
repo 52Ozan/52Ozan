@@ -37,7 +37,7 @@ def main(cel, cikti):
     # salma bulutsuları: zümrüt ve mor (özgün palet)
     neb = np.exp(-(np.abs(bb)/0.16)**1.5)*np.clip(kure_fbm(g,4.0,7,7)-1.15,0,None)**1.4; neb2 = np.exp(-(np.abs(bb)/0.22)**1.5)*np.clip(kure_fbm(g,3.0,7,11)-1.25,0,None)**1.4
     sky += neb[...,None]*np.array([.85,.20,.34])*.55+neb2[...,None]*np.array([.12,.50,.52])*.5
-    sky += 0.010*(1+.5*w1[...,None])*np.array([.55,.72,1.0])
+    sky = sky**1.25*1.15; sky += 0.004*(1+.5*w1[...,None])*np.array([.55,.72,1.0])
     sky = sky.astype(np.float32); sky = np.repeat(np.repeat(sky,2,0),2,1); sky = np.stack([gaussian_filter(sky[...,c],1.0,mode=('nearest','wrap')) for c in range(3)],-1)
     # yıldızlar
     d = json.load(open(cel))['features']; mag = np.array([float(x['properties']['mag']) for x in d]); bv = np.array([float(x['properties']['bv'] or 0.6) for x in d])

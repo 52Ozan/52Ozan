@@ -97,6 +97,9 @@ def bb_tablosu(n=512, T0=700., T1=60000., doygunluk=1.75):
     """doygunluk > 1: film grenajı — kara cisim renginin tonu korunur, doygunluğu artar"""
     l = np.linspace(np.log(T0), np.log(T1), n); c = kara_cisim_rgb(np.exp(l))
     c = np.maximum(c, 2e-3)**doygunluk; c = c/(c @ np.array([0.2126,0.7152,0.0722]))[:, None]
+    # Tepegöz paleti: soğuk gazda turuncu yerine kızıl-mor (hidrojenin H-alfa ışımasına öykünür)
+    k = 1/(1+np.exp((np.exp(l)-4500)/700))[:, None]; c = c*(1-k) + k*(c*np.array([1.10, .44, .95]) + np.array([.10, .0, .34])*c[:, :1]*.42)
+    c = c/(c @ np.array([0.2126,0.7152,0.0722]))[:, None]*(1-.25*k)
     # çok soğuk gaz: gamut dışı kırmızıyı yumuşat
     c = c/np.maximum(1, c.max(1, keepdims=True)/4.0)
     return np.ascontiguousarray(c, np.float32), float(l[0]), float(l[1]-l[0])

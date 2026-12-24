@@ -28,6 +28,10 @@ struct Params {
     float arms;         // sarmal kol gücü
     float tvar;         // sıcaklık dalgalanması
     float ipow;         // parlaklık ~ T^ipow (4 = fiziksel, düşük = pozlama sıkıştırması)
+    float wb;           // kamera beyaz dengesi (sıcaklık çarpanı)
+    float flash;        // iç ufuk parlaması
+    float flashw;       // açısal genişliği
+    float flashd[3];    // yönü (yerel: sağ, yukarı, ileri)
     float eps;          // adım ölçeği
     int   maxsteps;
     float resc;         // kaçış yarıçapı
@@ -142,6 +146,8 @@ static void disc_field(const uniform Params &P, float lnr, float r, float phi, f
     float b = lnr/DB; float ib = floor(b); float fb = b - ib;
     float sb = fb*fb*(3-2*fb);
     float w1 = sin(0.5f*PI*sb), w0 = cos(0.5f*PI*sb);
+    // iç boşlukta düşen gaz hızla burulur: akıntılar ince sarmal şeritlere uzar
+    phi += 2.2f*max(P.rin*0.95f/r - 1.0f, 0.0f) + 0.5f*max(P.rin*1.6f/r - 1.0f, 0.0f);
     float zh = z/h;
     uniform const int KR0 = 2, P0 = 5, M0 = 5;
     float lo = 0, hi = 0, rid = 0;
@@ -157,7 +163,7 @@ static void disc_field(const uniform Params &P, float lnr, float r, float phi, f
         float wx = pnoise(3.0f*lnr + 3*ph, 3*ph, 0.35f*zh + 0.05f*Om*t, 3, 3, sd + 900);
         float kr = KR0, amp = 1.0f, bo = 1.0f, kz = 0.55f;
         uniform int PP = P0, MM = M0;
-        float s0 = lnr + 0.10f*wx;
+        float s0 = lnr + 0.030f*wx;      // |d(eğme)/d(lnr)| < 1 kalmalı, yoksa desen katlanır
         for (uniform int oc = 0; oc < 11; oc++) {
             float lam = r/(kr*2.2f);
             float lw = sstep(1.2f, 3.5f, lam/foot);
@@ -170,7 +176,7 @@ static void disc_field(const uniform Params &P, float lnr, float r, float phi, f
                 if (oc < 3) lo += c*n; else hi += c*n;
                 rid += c*(0.42f - abs(n));
             }
-            kr *= 2.3f; PP *= 2; MM *= 2; amp *= (oc < 2) ? 0.78f : 0.62f; bo *= 1.5f; kz *= (oc < 4) ? 1.55f : 1.9f;
+            kr *= 2.3f; PP *= 2; MM *= 2; amp *= 0.757f; bo *= 1.5f; kz *= (oc < 4) ? 1.55f : 1.9f;
         }
     }
     // yoğunluk: lognormal türbülans + ipliksi sırtlar
@@ -182,7 +188,7 @@ static void disc_field(const uniform Params &P, float lnr, float r, float phi, f
     // halka boşlukları (yarıçapta düzensiz)
     float g1 = 0.5f + 0.5f*sin(8.3f*lnr + 1.7f*sin(3.7f*lnr) + 0.7f*lo);
     float g2 = 0.5f + 0.5f*sin(26.0f*lnr + 2.3f*sin(6.1f*lnr) + 1.1f*lo);
-    float ring = (0.10f + 0.90f*sstep(0.05f, 0.75f, g1))*(0.45f + 0.55f*g2);
+    float ring = (0.05f + 0.95f*sstep(0.05f, 0.75f, g1))*(0.45f + 0.55f*g2);
     rho *= ring;
     // iki kollu sarmal şok: öne dik, arkaya yayılan
     float pa = (phi + 2.7f*lnr)*(1.0f/PI) - 0.0072f*t + 0.16f*lo;   // iki kol
@@ -228,7 +234,7 @@ export void kerr_sky(uniform const Params * uniform Pp, uniform int n, uniform c
             int l0 = (int)L; float fl = L-l0;
             float g = gs[i];
             // geniş bantlı kaynak: parlaklık ~ g^4, renk mavi/kırmızıya kayar (aşırı değerler yumuşatılır)
-            float gg = min(pow(g, 4.0f), 60.0f + 6*g);
+            float gg = min(pow(g, 3.0f), 30.0f + 3*g);
             float sh = clamp(log(g), -1.5f, 1.8f);
             float tr = exp(-0.55f*sh), tb = exp(0.75f*sh);
             foreach_unique (ll in l0) {
@@ -334,12 +340,12 @@ export void kerr_trace(uniform const Params * uniform Pp, uniform const float * 
                 }
                 float hh = P.h0*0.5f*(w0+w1);
                 float cz = abs(dzz)/seg;
-                float del = clamp(0.33f*hh/max(cz, 0.02f), 0.33f*hh, 0.9f*hh);
+                float del = clamp(0.28f*hh/max(cz, 0.02f), 0.28f*hh, 0.75f*hh);
                 del = min(del, 0.08f*hh + 0.12f*(scam + ta*seg) + 0.004f);
                 float len = (tb-ta)*seg;
-                int ns = clamp((int)ceil(len/del), 1, 40);
+                int ns = clamp((int)ceil(len/del), 2, 56);
                 float du = (tb-ta)/ns;
-                float turnf = exp(min(1.05f*max(turn - 1.9f, 0.0f), 5.0f));
+                float turnf = exp(min(0.9f*max(turn - 2.3f, 0.0f), 3.5f));
                 for (int j = 0; j < ns; j++) {
                     if (Tr < 0.004f) break;
                     float uu = ta + (j + rnd)*du;
@@ -381,7 +387,7 @@ export void kerr_trace(uniform const Params * uniform Pp, uniform const float * 
                             float al = 1 - exp(-dtau);
                             float rx = rd/P.rin;
                             float Tl = P.Tin*pow(max(rx, 0.75f), -P.tslope)*max(D.T, 0.25f);
-                            float To = clamp(Tl*g, 700.0f, 60000.0f);
+                            float To = clamp(Tl*g*P.wb, 700.0f, 60000.0f);
                             float bi = clamp((log(To) - P.bb_l0)/P.bb_dl, 0.0f, P.nbb-1.01f);
                             int bj = (int)bi; float bf = bi - bj;
                             float I = pow(Tl/P.Tin, P.ipow);
@@ -395,19 +401,22 @@ export void kerr_trace(uniform const Params * uniform Pp, uniform const float * 
             }
             // ---- kutup jeti: ince, optikçe saydam sinkrotron pusu
             if (P.jet > 0) {
-                float zz = 0.5f*(s.z+e1.z), ww = 0.5f*(w0+w1);
+                float zz = 0.5f*(s.z+e1.z), xx = 0.5f*(s.x+e1.x), yy = 0.5f*(s.y+e1.y);
+                float ww = sqrt(xx*xx + yy*yy);
                 float az = abs(zz);
-                cif (az > 1.0f && az < 90.0f && ww < 14.0f) {
-                    float wj = 0.55f + 0.42f*pow(az, 0.62f);
-                    float q1 = (ww - wj)/(0.32f*wj);
-                    float prof = exp(-q1*q1) + 0.35f*exp(-(ww*ww)/(0.18f*wj*wj));
-                    float knot = 0.6f + 0.4f*sin(2.3f*log(az)*6.0f - 0.30f*(s.t) + 2*atan2(s.y, s.x));
-                    float ax = sstep(1.0f, 3.5f, az)*pow(az, -1.25f)*exp(-az/38.0f);
-                    // yaklaşan/uzaklaşan jet: basit ışıma
-                    float mu = d1.z/vn*(zz > 0 ? 1.0f : -1.0f);            // geriye izlenen ışın yönü
-                    float dop = 0.44f/(1.0f + 0.9f*mu);
-                    float J = P.jet*prof*ax*knot*seg*dop*dop*Tr;
-                    cr += 0.34f*J; cg += 0.50f*J; cb += 1.0f*J;
+                cif (az > 1.2f && az < 120.0f && ww < 20.0f) {
+                    float wj = 0.35f + 0.30f*pow(az, 0.66f);
+                    float q1 = (ww - 0.85f*wj)/(0.30f*wj);
+                    float ang = atan2(yy, xx);
+                    float hel = 0.55f + 0.45f*sin(2*ang - 5.0f*log(az)*1.6f + 0.22f*s.t);      // sarmal manyetik alan izi
+                    float prof = exp(-q1*q1)*(0.35f + 0.9f*hel*hel) + 0.8f*exp(-(ww*ww)/(0.10f*wj*wj));
+                    float dug = 0.70f + 0.30f*sin(7.0f*log(az) - 0.16f*s.t);
+                    float ax = sstep(1.2f, 4.0f, az)*exp(-az/34.0f)/(1 + 0.16f*az);
+                    float mu = d1.z/vn*(zz > 0 ? 1.0f : -1.0f);     // geriye izlenen ışın yönü
+                    float dop = 0.60f/(1.0f + 0.62f*mu);
+                    float J = P.jet*prof*ax*dug*seg*dop*dop*Tr*(1 - exp(-0.02f*scam*scam));
+                    float so = sstep(6.0f, 50.0f, az);
+                    cr += (0.50f + 0.30f*so)*J; cg += (0.42f - 0.14f*so)*J; cb += 1.25f*J;
                 }
             }
             scam += seg;
@@ -418,7 +427,14 @@ export void kerr_trace(uniform const Params * uniform Pp, uniform const float * 
             float vn = 1.0f/sqrt(d1.x*d1.x + d1.y*d1.y + d1.z*d1.z);
             dx[i] = d1.x*vn; dy[i] = d1.y*vn; dz[i] = d1.z*vn;
             gs[i] = pt > 1e-5f ? 1.0f/pt : -1.0f;
-        } else { dx[i] = 0; dy[i] = 0; dz[i] = 0; gs[i] = -1; Tr = 0; }
+        } else {
+            if (P.flash > 0 && fate == 2) {
+                float c = n1*P.flashd[0] + n2*P.flashd[1] + n3*P.flashd[2];
+                float th2 = max(2 - 2*c, 0.0f)/(P.flashw*P.flashw);
+                float F = P.flash*Tr*(exp(-th2) + 0.012f/(0.05f + th2/(1 + 0.02f*th2)));
+                cr += 0.42f*F; cg += 0.66f*F; cb += 1.30f*F;
+            }
+            dx[i] = 0; dy[i] = 0; dz[i] = 0; gs[i] = -1; Tr = 0; }
         rgb[3*i] = cr; rgb[3*i+1] = cg; rgb[3*i+2] = cb;
         trans[i] = Tr; foot_out[i] = turn; nsteps[i] = st;
     }
