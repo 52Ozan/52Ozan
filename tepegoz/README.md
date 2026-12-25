@@ -14,6 +14,8 @@ Ayarlar `Tepegöz` nesnesinin malzemesindeki **Script** düğümünde. Kamera uz
 
 **Filmin kendi motoru:** `tepegoz_eklenti.py` Blender'a "Tepegöz (Kerr)" adlı bir render motoru ekler. AVX-512'li Linux'ta
 `motor/derle.sh` ile derlenir (ISPC ve g++ ister; başka işlemci için `HEDEF=avx2-i32x8`).
+`tepegoz.blend` filmin sahnesidir: 1704 kare, dört kamera hareketi ve ufuktan geçen düşüş. İçindeki **Basat** sahnesi (sonda)
+ana motor olmadan da, düz Cycles ile açılır.
 
 ## Baştan üretmek
 
