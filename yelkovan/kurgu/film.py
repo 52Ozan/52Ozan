@@ -1,5 +1,5 @@
 """Kareleri, bitiş kartını ve sesi tek filmde birleştirir.
-   python3 film.py KLASOR SES.wav CIKTI.mp4 [--cekim a1,c1] [--adim 6] [--crf 16] [--hiz 24M] [--is 4]"""
+   python3 film.py KLASOR SES.wav CIKTI.mp4 [--cekim a1,c1] [--adim 6] [--crf 16] [--hiz 24M] [--is 4] [--onbellek KLASOR]   (önbellek: birleştirilmiş kareler saklanır, ikinci film hızlı çıkar)"""
 import os, sys, argparse, subprocess, multiprocessing as mp
 import numpy as np, cv2
 import birlestir as B
@@ -7,8 +7,11 @@ C = B.C
 
 
 def kare(q):
-    kls, ad, f, W, H = q; cv2.setNumThreads(1)
-    return ((B.son_kart(f / C.FPS, W, H) if ad == "son" else B.birlestir(kls, ad, f)) * 255 + .5).astype(np.uint8)
+    kls, ad, f, W, H, on = q; cv2.setNumThreads(1); p = on and f"{on}/{ad}_{f:04d}.png"
+    if p and os.path.exists(p): return cv2.imread(p)[..., ::-1]
+    im = ((B.son_kart(f / C.FPS, W, H) if ad == "son" else B.birlestir(kls, ad, f)) * 255 + .5).astype(np.uint8)
+    if p: cv2.imwrite(p + ".yarim.png", im[..., ::-1], [cv2.IMWRITE_PNG_COMPRESSION, 1]); os.replace(p + ".yarim.png", p)
+    return im
 
 
 def ara_kare(a, b, n):
@@ -20,11 +23,11 @@ def ara_kare(a, b, n):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("kls"); ap.add_argument("ses"); ap.add_argument("cikti"); ap.add_argument("--cekim"); ap.add_argument("--adim", type=int, default=1); ap.add_argument("--crf", type=float, default=16); ap.add_argument("--hiz"); ap.add_argument("--is", type=int, default=4, dest="n"); ap.add_argument("--preset", default="slow"); ap.add_argument("--en", type=int, default=0, help="çıktı genişliği"); ap.add_argument("--sonsuz", action="store_true", help="bitiş kartı olmasın"); A = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("kls"); ap.add_argument("ses"); ap.add_argument("cikti"); ap.add_argument("--cekim"); ap.add_argument("--adim", type=int, default=1); ap.add_argument("--crf", type=float, default=16); ap.add_argument("--hiz"); ap.add_argument("--is", type=int, default=4, dest="n"); ap.add_argument("--preset", default="slow"); ap.add_argument("--onbellek"); ap.add_argument("--en", type=int, default=0, help="çıktı genişliği"); ap.add_argument("--sonsuz", action="store_true", help="bitiş kartı olmasın"); A = ap.parse_args()
     sec = A.cekim.split(",") if A.cekim else [n for n, _, _ in C.CEKIM]; L = []; t0 = 0; bas = None
     for n, _, d in C.CEKIM:
         if n in sec:
-            bas = t0 if bas is None else bas; N = int(round(d * C.FPS)); var = [f for f in range(0, N, A.adim) if os.path.exists(f"{A.kls}/{n}_{f:04d}_g.npz")]
+            bas = t0 if bas is None else bas; N = int(round(d * C.FPS)); var = [f for f in range(0, N, A.adim) if B.var_mi(A.kls, n, f)]
             if len(var) < len(range(0, N, A.adim)): print("eksik kare:", n, len(range(0, N, A.adim)) - len(var), "/", N)
             L.append((n, N, var))
         t0 += d
@@ -37,7 +40,7 @@ def main():
     with mp.get_context("spawn").Pool(A.n) as P:
         for n, N, var in L + ek:
             onceki = None
-            for f, im in zip(var, P.imap(kare, [(A.kls, n, f, W, H) for f in var], chunksize=2)):
+            for f, im in zip(var, P.imap(kare, [(A.kls, n, f, W, H, A.onbellek) for f in var], chunksize=2)):
                 if onceki is not None:
                     for x in ara_kare(onceki[1], im, f - onceki[0]) if f - onceki[0] > 1 else (): yaz(x)
                 yaz(im); onceki = (f, im)

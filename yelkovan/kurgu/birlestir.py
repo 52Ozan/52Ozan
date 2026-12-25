@@ -59,8 +59,19 @@ def bulanik(g, x0, y0, s, s1, W):
     return o / n, x0 - m, y0 - m
 
 
+def var_mi(kls, ad, f):
+    """Kare çekilmiş mi, ya da iki komşusundan üretilebilir mi (iki karede bir çekilen kabin çekimleri)?"""
+    v = lambda k: os.path.exists(f"{kls}/{ad}_{k:04d}_g.npz"); return v(f) or (v(f - 1) and v(f + 1))
+
+
 def katman(kls, ad, f):
-    q = np.load(f"{kls}/{ad}_{f:04d}_g.npz"); return np.nan_to_num(q["g"].astype(np.float32)), int(q["yer"][0]), int(q["yer"][1])
+    p = lambda k: f"{kls}/{ad}_{k:04d}_g.npz"
+    if os.path.exists(p(f)): q = np.load(p(f)); return np.nan_to_num(q["g"].astype(np.float32)), int(q["yer"][0]), int(q["yer"][1])
+    (a, ax, ay), (b, bx, by) = katman(kls, ad, f - 1), katman(kls, ad, f + 1); x0, y0 = min(ax, bx), min(ay, by); h, w = max(ay + a.shape[0], by + b.shape[0]) - y0, max(ax + a.shape[1], bx + b.shape[1]) - x0      # eksik kare: iki komşunun ortası
+    A, B = np.zeros((h, w, 4), np.float32), np.zeros((h, w, 4), np.float32); A[ay - y0:ay - y0 + a.shape[0], ax - x0:ax - x0 + a.shape[1]] = a; B[by - y0:by - y0 + b.shape[0], bx - x0:bx - x0 + b.shape[1]] = b
+    T = lambda q: np.dstack([np.log1p(np.maximum(q[..., :3], 0) * 4), q[..., 3]]); A, B = T(A), T(B); gri = lambda t: np.clip((t[..., :3] @ np.float32([.3, .59, .11])) * 95 + t[..., 3] * 24, 0, 255).astype(np.uint8); d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); F, G = d.calc(gri(A), gri(B), None), d.calc(gri(B), gri(A), None)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); o = .5 * (cv2.remap(A, xx - .5 * F[..., 0], yy - .5 * F[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE) + cv2.remap(B, xx - .5 * G[..., 0], yy - .5 * G[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
+    o[..., :3] = np.expm1(np.maximum(o[..., :3], 0)) * .25; o[..., 3] = np.clip(o[..., 3], 0, 1); return o, x0, y0
 
 
 def duragan(kls, ad, f, R=2):
@@ -78,7 +89,8 @@ def duragan(kls, ad, f, R=2):
 
 
 def birlestir(kls, ad, f, W=None, ham=False, yazili=True, durult=2):
-    z = np.load(f"{kls}/{ad}_{f:04d}_z.npy").astype(np.float32); g, x0, y0 = duragan(kls, ad, f, durult); h, w = z.shape[:2]; t = f / C.FPS; s = C.durum(ad, t)
+    yol = f"{kls}/{ad}_{f:04d}_z.npy"; z = np.load(yol if os.path.exists(yol) else f"{kls}/{ad}_{f - 1:04d}_z.npy").astype(np.float32); g, x0, y0 = duragan(kls, ad, f, durult); h, w = z.shape[:2]; t = f / C.FPS; s = C.durum(ad, t)
+    if not os.path.exists(yol): assert s.get("ic"), f"arka plan karesi yok: {yol}"
     z = np.nan_to_num(z, nan=0, posinf=60, neginf=0)
     if g.shape[0] > 1:
         g, x0, y0 = bulanik(g, x0, y0, s, C.durum(ad, min(t + .5 / C.FPS, C.SURE[ad])), w); g = g[max(0, -y0):, max(0, -x0):]; x0, y0 = max(0, x0), max(0, y0); gh, gw = min(g.shape[0], h - y0), min(g.shape[1], w - x0); g = g[:gh, :gw]; rgb, a = g[..., :3], np.clip(g[..., 3:4], 0, 1)
