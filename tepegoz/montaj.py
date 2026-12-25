@@ -21,7 +21,7 @@ def main(kl, ses, fy, fm, cikti, adim=1, ilk=1, bit=N+KUYRUK):
     def katman(anahtar, ciz):
         if anahtar not in hz:
             if len(hz) > 40: hz.clear()
-            m = Image.new('L', (W, H), 0); ciz(ImageDraw.Draw(m)); a = np.asarray(m, np.float32)/255; hz[anahtar] = np.clip(a+.35*cv2.GaussianBlur(a, (0, 0), 7), 0, 1)
+            m = Image.new('L', (W, H), 0); ciz(ImageDraw.Draw(m)); a = np.asarray(m, np.float32)/255; hz[anahtar] = np.clip(a+.35*cv2.GaussianBlur(a, (0, 0), 7), 0, 1), np.clip(2.2*cv2.GaussianBlur(a, (0, 0), 16), 0, .55)
         return hz[anahtar]
     kf = lambda i, a, c, g=18, d=18: yum(a, a+g, i)*(1-yum(c-d, c, i))
     def yazilar(i):
@@ -33,9 +33,9 @@ def main(kl, ses, fy, fm, cikti, adim=1, ilk=1, bit=N+KUYRUK):
         e = kf(i, b[4]+20, ufuk, 24, 6)
         if e:
             s = max(tk[min(i-b[4], n[4])]*MSN, 0); z = f'{int(s//3600):02d}:{int(s%3600//60):02d}:{int(s%60):02d}'
-            o.append((e*.92, katman(z, lambda D: (yaz(D, 97, H-122, 'OLAY UFKUNA KALAN', font(fy, 16, 500), 4), yaz(D, 96, H-96, z, font(fm, 30), 2)))))
+            o.append((e*.92, katman(z, lambda D: (yaz(D, W-96, H-122, 'OLAY UFKUNA KALAN', font(fy, 16, 500), 4, sag=True), yaz(D, W-96, H-96, z, font(fm, 30), 2, sag=True)))))
         e = kf(i, ufuk, ufuk+84, 3, 30)
-        if e: o.append((e, katman('u', lambda D: (yaz(D, 96, H-126, 'OLAY UFKU', font(fy, 27, 600), 9), yaz(D, 97, H-84, 'buradan ışık bile geri dönemez', font(fy, 19, 300), 1.2)))))
+        if e: o.append((e, katman('u', lambda D: (yaz(D, W/2, 196, 'OLAY UFKU', font(fy, 34, 500), 14, True), yaz(D, W/2, 252, 'buradan ışık bile geri dönemez', font(fy, 21, 300), 1.6, True)))))
         if i >= N:
             j = i-N; e = kf(j, 48, KUYRUK, 36, 34)
             if e: o.append((e, katman('s', lambda D: (yaz(D, W/2, H/2-62, 'TEPEGÖZ', font(fy, 76, 300), 40, True), yaz(D, W/2, H/2+48, 'Blender ile, gerçek Kerr denklemlerinden hesaplandı', font(fy, 20, 300), 2, True)))))
@@ -54,7 +54,7 @@ def main(kl, ses, fy, fm, cikti, adim=1, ilk=1, bit=N+KUYRUK):
         else: f = son+(1-son)*yum(0, 3, i-N) if i-N < 4 else np.ones_like(son)*np.exp(-(i-N-4)/5.0); f = f if i-N < 60 else np.zeros_like(son)
         f = f*vin[..., None]; L = f.mean(-1); g = G[i % 6][(i*37) % 128:(i*37) % 128+H, (i*53) % 128:(i*53) % 128+W]
         f = f+(g*(.004+.011*np.sqrt(np.clip(L, 0, 1))*(1-.75*L)))[..., None]
-        for e, m in yazilar(i): m = (m*e)[..., None]; f = f*(1-m*.95)+m*np.array([.97, .95, .93], np.float32)*.93
+        for e, (m, k) in yazilar(i): m, k = (m*e)[..., None], (k*e)[..., None]; f = f*(1-k)*(1-m*.95)+m*np.array([.97, .95, .93], np.float32)*.93   # k: yazının arkasında yumuşak gölge
         ff.stdin.write((np.clip(f, 0, 1)*255+.5).astype(np.uint8).tobytes())
     ff.stdin.close(); sys.exit(ff.wait())
 if __name__ == '__main__': a = sys.argv; main(*a[1:6], *map(int, a[6:9]))
