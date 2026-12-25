@@ -27,7 +27,7 @@ def motor(context=None):
     for y in adaylar:
         if y and os.path.exists(os.path.join(y, "zifir.py")):
             if not os.path.exists(os.path.join(y, "libzifir.so")): raise RuntimeError(f"Motor derlenmemiş: önce {os.path.join(y, 'derle.sh')} çalıştırılmalı")
-            sys.path.insert(0, os.path.abspath(y)); _Z = importlib.import_module("zifir"); _Z.lib.zifir_init(420000); return _Z
+            sys.path.insert(0, os.path.abspath(y)); _Z = importlib.import_module("zifir"); importlib.import_module("gokyuzu").yukle(4096, ek=500000); return _Z      # gökyüzü haritası ilk kullanımda üretilip saklanır
     raise RuntimeError("motor/zifir.py bulunamadı; eklenti ayarlarından motor klasörünü gösterin")
 
 
@@ -52,7 +52,7 @@ class ZifirAyar(bpy.types.PropertyGroup):
 
 def parametre(a, sahne):
     fps = sahne.render.fps / sahne.render.fps_base; t = a.zaman + a.zaman_hizi * (sahne.frame_current_final / fps); p = .5 * a.zaman_hizi / fps if sahne.render.use_motion_blur else 0.
-    d = dict(spin=a.donme, disc=1 if a.disk else 0, rin=a.ic, rout=a.dis, emis=a.parlaklik, dens=a.yogunluk, contrast=a.karsitlik, tin=a.sicaklik, gsh=a.kayma, beam=a.hizlanma, stars=a.yildiz, sky=a.gok, pB=1.8, pT=.85, hr=.017, flare=.15, ncell=6, kcell=5, spiral=8, dust=1.1, yarik=1.7, age0=-32., time0=t, time1=t + p, fall0=a.dusus)
+    d = dict(spin=a.donme, disc=1 if a.disk else 0, rin=a.ic, rout=a.dis, emis=a.parlaklik, dens=a.yogunluk, contrast=a.karsitlik, tin=a.sicaklik, gsh=a.kayma, beam=a.hizlanma, yumusak=1., stars=a.yildiz, sky=a.gok, pB=1.8, pT=.85, hr=.017, flare=.15, ncell=6, kcell=5, spiral=8, dust=1.1, yarik=1.7, age0=-32., time0=t, time1=t + p, fall0=a.dusus)
     if a.izgara: d.update(grid=a.izgara_guc, gdepth=a.derinlik, gopac=a.opak, gcell=2 * math.pi / 60, gwidth=.095, gz0=-1.2, gtwist=3., grmax=75., gcol=(.22, .72, 1.), gcol2=(1., .42, .12), emis=a.parlaklik * .12, dens=a.yogunluk * .12)
     return d
 def delik(sahne, dg=None):

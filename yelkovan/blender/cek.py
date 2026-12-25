@@ -90,6 +90,7 @@ def main():
             bz, bg = f"{A.cikti}/{ad}_{f:04d}_z.npy", f"{A.cikti}/{ad}_{f:04d}_g.npz"
             if os.path.exists(bz) and os.path.exists(bg): continue
             t0 = time.time(); t = f / C.FPS; s = C.durum(ad, t); s1 = C.durum(ad, min(t + .5 / C.FPS, C.SURE[ad])); z = dict(C.DISK); z.update(s["zif"])
+            if A.olcek > 1: z["stars"] = z.get("stars", 1.) * A.olcek ** 1.7; z["starpsf"] = Z.BASE["starpsf"] * A.olcek ** .8      # büyük karede yıldızlar küçülüp sönmesin
             B = np.zeros((H, W, 4), np.float32) if s.get("ic") else Z.render_hizli(W, H, s["G"], s["axG"].ravel(), oran=A.oran, pos1=s1["G"], ax1=s1["axG"].ravel(), spp=A.spp, adapt=A.ek, tanx=s["tanx"], seed=f + 1, time0=s["zaman"], time1=s1["zaman"], fall0=s["dus"], fall1=s1["dus"], **z); t1 = time.time()
             np.save(bz, B[..., :3].astype(np.float16))
             if s.get("gemisiz"): np.savez(bg, g=np.zeros((1, 1, 4), np.float16), yer=(0, 0)); print(f"KARE {ad} {f}/{n} zifir {t1 - t0:.1f}", flush=True); continue

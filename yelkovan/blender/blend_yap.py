@@ -7,7 +7,7 @@ import bpy, sys, os, math, time, tempfile
 import numpy as np
 from mathutils import Matrix, Vector
 YER = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [YER, os.path.join(YER, "..", "motor")]
-import gemi, kask, zifir as Z, cekimler as C
+import gemi, kask, zifir as Z, gokyuzu, cekimler as C
 ARG = sys.argv[sys.argv.index("--") + 1:]; CIKTI = os.path.abspath(ARG[0]); EN = int(ARG[1]) if len(ARG) > 1 else 8192
 GECICI = tempfile.mkdtemp(prefix="yelkovan_")
 
@@ -109,7 +109,7 @@ Uzunluklar metre. Gemi 44 m. Çekimlerin tamamı: yelkovan/blender/cekimler.py
 
 
 def main():
-    t0 = time.time(); Z.lib.zifir_init(420000); bpy.ops.wm.read_factory_settings(use_empty=False)
+    t0 = time.time(); gokyuzu.yukle(); bpy.ops.wm.read_factory_settings(use_empty=False)
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     for k in list(bpy.data.collections): bpy.data.collections.remove(k)
     A = bpy.context.scene; A.name = "Yelkovan"; root, kol, MT = gemi.build(); root.rotation_mode = "QUATERNION"; D = C.SURE["c2"]; s = C.durum("c2", D * .55)

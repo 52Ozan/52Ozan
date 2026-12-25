@@ -1,6 +1,6 @@
 """Samanyolu haritası: yıldız bulutları, ipliksi toz şeritleri, bulutsular (tamamı üretilir, fotoğraf kullanılmaz).
    python3 gokyuzu.py [genişlik]  ->  gok_8192.npy (yarım duyarlık); motor bunu zifir_gok ile yükler."""
-import ctypes, math, os, sys, time
+import ctypes, math, os, sys, tempfile, time
 import numpy as np
 import zifir as Z
 HERE = os.path.dirname(os.path.abspath(__file__)); L = Z.lib
@@ -61,7 +61,7 @@ def yildizlar(m, n, tohum=5):
 
 def yukle(w=8192, yildiz=420000, ek=900000, yol=None):
     """Haritayı (yoksa üretip saklayarak) ve yıldızları motora yükler; motorun ilk kullanımından önce çağrılır."""
-    yol = yol or os.path.join(HERE, f"gok_{w}.npy")
+    yol = yol or os.path.join(HERE if os.access(HERE, os.W_OK) else tempfile.gettempdir(), f"gok_{w}.npy")
     if not os.path.exists(yol): g = yol + f".{os.getpid()}.npy"; np.save(g, harita(w)); os.replace(g, yol)
     m = np.ascontiguousarray(np.load(yol), np.float32); L.zifir_gok(m.ctypes.data, m.shape[1], m.shape[0]); L.zifir_init(yildiz)
     if ek: s = yildizlar(m, ek); L.zifir_yildiz_ekle(s.ctypes.data, len(s))
