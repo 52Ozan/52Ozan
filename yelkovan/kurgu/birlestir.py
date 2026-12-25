@@ -1,0 +1,95 @@
+"""Katmanları birleştirir: kara delik + gemi, mercek ışıması, renk (Blender'ın AgX'i), yazı, gren."""
+import os, sys, math
+import numpy as np, cv2
+import PyOpenColorIO as O
+from PIL import Image, ImageDraw, ImageFont
+YER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(YER, "..", "blender"))
+import cekimler as C
+BLENDER = os.environ.get("BLENDER_VERI", "/opt/blender/5.3"); FONT = os.path.join(YER, "font")
+CFG = O.Config.CreateFromFile(f"{BLENDER}/datafiles/colormanagement/config.ocio")
+_t = O.DisplayViewTransform(src="Linear Rec.709", display="sRGB", view="AgX"); _v = O.LegacyViewingPipeline(); _v.setDisplayViewTransform(_t); _v.setLooksOverrideEnabled(True); _v.setLooksOverride("AgX - High Contrast")
+AGX = _v.getProcessor(CFG, CFG.getCurrentContext()).getDefaultCPUProcessor()
+
+
+def agx(a): b = np.ascontiguousarray(a, np.float32).copy(); AGX.applyRGB(b); return np.clip(b, 0, 1)
+
+
+def isima(img, mik=.12, serit=.012):
+    """Mercek ışıması: geniş ölçekli saçılma + çok hafif yatay (anamorfik) çizgi."""
+    h, w = img.shape[:2]; s = w / 1920; acc = np.zeros_like(img)
+    for sig, k in ((3, .34), (10, .26), (34, .2), (110, .2)):
+        f = max(1, int(sig * s / 3)); sm = cv2.resize(img, (max(1, w // f), max(1, h // f)), interpolation=cv2.INTER_AREA); sm = cv2.GaussianBlur(sm, (0, 0), max(.3, sig * s / f)); acc += k * cv2.resize(sm, (w, h), interpolation=cv2.INTER_CUBIC)
+    o = img * (1 - mik) + acc * mik
+    if serit > 0:
+        f = 4; sm = cv2.resize(np.maximum(img - 2.5, 0), (w // f, h // f), interpolation=cv2.INTER_AREA); sm = cv2.GaussianBlur(sm, (0, 0), sigmaX=150 * s / f, sigmaY=max(.35, 1.4 * s / f))
+        o += serit * 6 * cv2.resize(sm, (w, h), interpolation=cv2.INTER_LINEAR) * np.array([.55, .8, 1.25], np.float32)
+    return np.maximum(o, 0)
+
+
+_f = {}
+def _font(px, kal=300):
+    if (px, kal) not in _f: _f[(px, kal)] = [ImageFont.truetype(f"{FONT}/jost-{s}-{kal}-normal.woff", px) for s in ("latin", "latin-ext")]
+    return _f[(px, kal)]
+def yazi(W, H, metin, px, x, y, aralik=.0, kal=300, hiza="orta"):
+    """Harf harf dizilmiş yazının 0..1 maskesi (x, y: ekran oranı; taban çizgisi ortalı)."""
+    ss = 3; px = max(6, int(round(px * W / 1920 * ss))); L, X = _font(px, kal); im = Image.new("L", (W * ss, int(px * 2)), 0); d = ImageDraw.Draw(im); gen = []
+    for c in metin: f = X if c in "ğĞşŞİ" else L; gen.append((c, f, f.getlength(c)))
+    top = sum(g for *_, g in gen) + aralik * px * (len(gen) - 1); q = x * W * ss - (top / 2 if hiza == "orta" else top if hiza == "sag" else 0)
+    for c, f, g in gen: d.text((q, px * 1.35), c, 255, font=f, anchor="ls"); q += g + aralik * px
+    m = np.asarray(im.resize((W, im.height // ss), Image.LANCZOS), np.float32) / 255; o = np.zeros((H, W), np.float32); y0 = int(y * H - m.shape[0] * .62); a, b = max(0, y0), min(H, y0 + m.shape[0]); o[a:b] = m[a - y0:b - y0]; return o
+def belir(t, a, b, g=.7, c=.7): return C.yay((t - a) / g) * (1 - C.yay((t - b + c) / c))
+
+SOL = (30, .055, .90, .02, 300, "sol")
+YAZI = {"a1": [(3.4, 8.6, "Önce yalnızca yıldızlar büküldü.") + SOL],
+        "c1": [(2.2, 8.6, "YELKOVAN", 74, .225, .285, .42, 300), (3.1, 8.6, "OLAY UFKUNA DÜŞÜŞ", 19, .225, .372, .50, 400)],
+        "c4": [(4.4, 11.0, "Derinlik, zamanın yavaşlamasıdır.", 30, .055, .115, .02, 300, "sol")],
+        "a3": [(1.8, 7.0, "Işık burada kendi çevresinde döner.", 30, .945, .90, .02, 300, "sag")],
+        "c6": [(3.2, 9.8, "Dışarıdan bakan için bu düşüş hiç bitmez.", 30, .595, .27, .02, 300, "orta")],
+        "c7": [(7.5, 11.5, "Ufkun kıyısında bütün evren tek bir noktaya sığar.") + SOL],
+        "a4": [(2.2, 7.6, "Ötesinde yön yok, yalnızca zaman var.", 30, .5, .90, .02, 300, "orta")]}
+
+
+def birlestir(kls, ad, f, W=None, ham=False):
+    z = np.load(f"{kls}/{ad}_{f:04d}_z.npy").astype(np.float32); q = np.load(f"{kls}/{ad}_{f:04d}_g.npz"); g = q["g"].astype(np.float32); x0, y0 = q["yer"]; h, w = z.shape[:2]; t = f / C.FPS; s = C.durum(ad, t)
+    z = np.nan_to_num(z, nan=0, posinf=60, neginf=0)
+    if g.shape[0] > 1:
+        x0, y0 = int(max(0, x0)), int(max(0, y0)); gh, gw = min(g.shape[0], h - y0), min(g.shape[1], w - x0); g = np.nan_to_num(g[:gh, :gw]); rgb, a = g[..., :3], np.clip(g[..., 3:4], 0, 1)
+        if "kizar" in s:   # kütleçekimsel kırmızıya kayma: mavi önce söner, sonra yeşil, en son kırmızı
+            k = s["kizar"]; rgb = rgb * np.array([min(1.25, 1.35 / k ** .55), 1 / k ** 1.05, 1 / k ** 1.55], np.float32)
+        z[y0:y0 + gh, x0:x0 + gw] = z[y0:y0 + gh, x0:x0 + gw] * (1 - a) + rgb
+    z = np.minimum(z * s["poz"], 40.)
+    if ham: return z
+    o = isima(z)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); r2 = ((xx / w - .5) ** 2 + ((yy / h - .5) * h / w) ** 2) * 4; o *= (1 - .20 * r2)[..., None]
+    c = agx(o); b = c.copy()     # belli belirsiz renk sapması (kenarlarda)
+    for k, m in ((0, 1.0006), (2, .9994)): M = np.float32([[m, 0, w / 2 * (1 - m)], [0, m, h / 2 * (1 - m)]]); b[..., k] = cv2.warpAffine(c[..., k], M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    c = b; D = C.SURE[ad]
+    for y in YAZI.get(ad, []):
+        a, e, m, px, X, Y, ar, kal = y[:8]; A = belir(t, a, e)
+        if A > 0:
+            M = yazi(w, h, m, px, X, Y, ar + (.05 * (t - a) / (e - a) if px > 60 else 0), kal, y[8] if len(y) > 8 else "orta"); gol = cv2.GaussianBlur(M, (0, 0), (9 if px > 60 else 15) * w / 1920); c = c * (1 - (.55 if px > 60 else .80) * A * np.clip(gol * (1.6 if px > 60 else 3.2), 0, 1))[..., None]; c = c * (1 - M * A)[..., None] + np.array([.97, .95, .91], np.float32) * (M * A)[..., None]
+    gr = np.random.default_rng(f * 7 + ord(ad[0]) * 100003 + ord(ad[1])).normal(0, 1, (h, w)).astype(np.float32); gr = cv2.GaussianBlur(gr, (0, 0), .55); l = c.mean(-1); c = c + (gr * (.010 + .016 * np.clip(l * (1 - l) * 4, 0, 1)))[..., None]
+    k = 1.
+    if ad == "a1": k = C.yay(t / 3.2)
+    if ad == "c7": k = 1 - C.yay((t - D + .75) / .7)
+    if ad == "a4": k = C.yay((t - .15) / 1.6)
+    c = c * k
+    if s.get("parla", 0) > 0: m = s["parla"] ** 1.6; c = c + (np.array([1., .995, .985], np.float32) - c) * m     # iç ufuk: her şey ışığa gömülür
+    return np.clip(c, 0, 1)
+
+
+SON = 10.0
+def son_kart(t, W=1920, H=804):
+    """Bitiş: beyaz söner, ad ve künye belirir."""
+    c = np.zeros((H, W, 3), np.float32); b = math.exp(-t / .33) * (1 - C.yay((t - 1.0) / .6)); c += b * np.array([1., .97 + .02 * b, .90 + .085 * b], np.float32)
+    for a, e, m, px, X, Y, ar, kal in ((1.6, 9.4, "YELKOVAN", 74, .5, .47, .42, 300), (2.7, 9.4, "KENDİ KARA DELİK MOTORUMUZ · BLENDER", 17, .5, .565, .42, 400), (3.4, 9.4, "HER KAREDE IŞIĞIN YOLU EINSTEIN DENKLEMLERİYLE HESAPLANDI", 13, .5, .62, .36, 400)):
+        A = belir(t, a, e, 1.1, 1.3)
+        if A > 0: M = yazi(W, H, m, px, X, Y, ar + (.05 * (t - a) / (e - a) if px > 60 else 0), kal); c = c * (1 - M * A)[..., None] + np.array([.97, .95, .91], np.float32) * (M * A)[..., None] * (.82 if px < 60 else 1)
+    f = int(t * C.FPS); gr = cv2.GaussianBlur(np.random.default_rng(90000 + f).normal(0, 1, (H, W)).astype(np.float32), (0, 0), .55); return np.clip(c + (gr * .008)[..., None] * (1 - C.yay((t - SON + 1.) / .9)), 0, 1)
+
+
+if __name__ == "__main__":
+    kls, cik = sys.argv[1], sys.argv[2]; L = sorted({(p[:2], int(p[3:7])) for p in os.listdir(kls) if p.endswith("_g.npz")}); os.makedirs(cik, exist_ok=True); fa, fb = map(int, (sys.argv[3] if len(sys.argv) > 3 else "0/1").split("/")); cv2.setNumThreads(1)
+    for ad, f in L[fa::fb]:
+        p = f"{cik}/{ad}_{f:04d}.png"
+        if not os.path.exists(p): cv2.imwrite(p, (birlestir(kls, ad, f)[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 1])
