@@ -102,7 +102,7 @@ def birlestir(kls, ad, f, W=None, ham=False, yazili=True, durult=2):
         z[y0:y0 + gh, x0:x0 + gw] = z[y0:y0 + gh, x0:x0 + gw] * (1 - a) + rgb
     z = np.minimum(z * s["poz"], 40.)
     if ham: return z
-    m = s.get("mercek", .12); o = isima(z, m, dikey=1.4 + 30 * (m - .12))
+    o = isima(z, s.get("mercek", .12), dikey=s.get("dikey", 1.4))
     if s.get("parla", 0) > 0:       # iç ufuk: ışık halkadan taşar, bütün kareyi yutar
         k = s["parla"]; sm = cv2.GaussianBlur(cv2.resize(z, (w // 16, h // 16), interpolation=cv2.INTER_AREA), (0, 0), (40 + 260 * k) * w / 1920 / 16); o += cv2.resize(sm, (w, h), interpolation=cv2.INTER_CUBIC) * (7 * k ** 2) + 14 * k ** 5
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); r2 = ((xx / w - .5) ** 2 + ((yy / h - .5) * h / w) ** 2) * 4; o *= (1 - .20 * r2)[..., None]

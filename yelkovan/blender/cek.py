@@ -11,6 +11,7 @@ import gemi, kask, zifir as Z, gokyuzu, cekimler as C
 
 ap = argparse.ArgumentParser(); ap.add_argument("cekim"); ap.add_argument("--olcek", type=float, default=1.); ap.add_argument("--adim", type=int, default=1); ap.add_argument("--cikti", default="/tmp/yelkovan")
 ap.add_argument("--spp", type=int, default=2); ap.add_argument("--ek", type=int, default=4); ap.add_argument("--oran", type=float, default=.75); ap.add_argument("--gspp", type=int, default=16); ap.add_argument("--kareler", default=""); ap.add_argument("--faz", default="0/1"); ap.add_argument("--yaz", default="")
+ap.add_argument("--arka", action="store_true", help="yalnızca kara delik arka planını çek (gemi katmanı komşu karelerden kurulacak ara kareler için)")
 A = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
 W, H = int(C.GENISLIK * A.olcek) // 2 * 2, int(C.YUKSEKLIK * A.olcek) // 2 * 2
 
@@ -88,11 +89,12 @@ def main():
         n = int(round(C.SURE[ad] * C.FPS)); L = [int(x) for x in A.kareler.split(",")] if A.kareler else list(range(0, n, A.adim)); son = -99
         for f in L[fa::fb]:
             bz, bg = f"{A.cikti}/{ad}_{f:04d}_z.npy", f"{A.cikti}/{ad}_{f:04d}_g.npz"
-            if os.path.exists(bz) and os.path.exists(bg): continue
+            if os.path.exists(bz) and (A.arka or os.path.exists(bg)): continue
             t0 = time.time(); t = f / C.FPS; s = C.durum(ad, t); s1 = C.durum(ad, min(t + .5 / C.FPS, C.SURE[ad])); z = dict(C.DISK); z.update(s["zif"])
             if A.olcek > 1: z["stars"] = z.get("stars", 1.) * A.olcek ** 1.7; z["starpsf"] = Z.BASE["starpsf"] * A.olcek ** .8      # büyük karede yıldızlar küçülüp sönmesin
             B = np.zeros((H, W, 4), np.float32) if s.get("ic") else Z.render_hizli(W, H, s["G"], s["axG"].ravel(), oran=A.oran, pos1=s1["G"], ax1=s1["axG"].ravel(), spp=A.spp, adapt=A.ek, tanx=s["tanx"], seed=f + 1, time0=s["zaman"], time1=s1["zaman"], fall0=s["dus"], fall1=s1["dus"], **z); t1 = time.time()
             np.save(bz, B[..., :3].astype(np.float16))
+            if A.arka: print(f"KARE {ad} {f}/{n} arka {t1 - t0:.1f}", flush=True); continue
             if s.get("gemisiz"): np.savez(bg, g=np.zeros((1, 1, 4), np.float16), yer=(0, 0)); print(f"KARE {ad} {f}/{n} zifir {t1 - t0:.1f}", flush=True); continue
             if f - son >= s["envher"] or f < son:
                 ew = int(s.get("envw", 1024) * (max(1., A.olcek) if A.olcek > .6 else .5)); hr = Z.render(ew, ew // 2, s.get("Gisik", s["G"]), s["Rwb"].T.ravel(), proj=1, spp=s.get("envspp", 2), time0=s["zaman"], fall0=s["dus"], **dict(z, stars=0, grid=0, emis=C.DISK["emis"], dens=C.DISK["dens"])); harita_koy(sc, dolgu(hr, *s["dolgu"]) if "dolgu" in s else hr); son = f
