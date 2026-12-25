@@ -59,11 +59,29 @@ def bulanik(g, x0, y0, s, s1, W):
     return o / n, x0 - m, y0 - m
 
 
-def birlestir(kls, ad, f, W=None, ham=False, yazili=True):
-    z = np.load(f"{kls}/{ad}_{f:04d}_z.npy").astype(np.float32); q = np.load(f"{kls}/{ad}_{f:04d}_g.npz"); g = q["g"].astype(np.float32); x0, y0 = q["yer"]; h, w = z.shape[:2]; t = f / C.FPS; s = C.durum(ad, t)
+def katman(kls, ad, f):
+    q = np.load(f"{kls}/{ad}_{f:04d}_g.npz"); return np.nan_to_num(q["g"].astype(np.float32)), int(q["yer"][0]), int(q["yer"][1])
+
+
+def duragan(kls, ad, f, R=2):
+    """Az örnekli gemi katmanının kareler arası titremesini giderir: komşu kareler optik akışla bu kareye taşınıp, uyuştukları yerde ortalanır."""
+    g, x0, y0 = katman(kls, ad, f); K = [(k, *katman(kls, ad, f + k)) for k in range(-R, R + 1) if k and f + k >= 0 and os.path.exists(f"{kls}/{ad}_{f + k:04d}_g.npz")] if R else []; K = [q for q in K if q[1].shape[0] > 1]
+    if g.shape[0] < 2 or not K: return g, x0, y0
+    h, w = g.shape[:2]; T = lambda a: np.log1p(np.maximum(a[..., :3], 0) * 4); gri = lambda t, a: np.clip((t @ np.float32([.3, .59, .11])) * 95 + a * 24, 0, 255).astype(np.uint8); t0 = T(g); g0 = gri(t0, g[..., 3]); A = np.dstack([t0, g[..., 3]]); top, agir = A * 1.0, np.ones((h, w, 1), np.float32)
+    akis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    for k, b, bx, by in K:
+        c = np.zeros((h, w, 4), np.float32); ox, oy = bx - x0, by - y0; X0, Y0, X1, Y1 = max(0, ox), max(0, oy), min(w, ox + b.shape[1]), min(h, oy + b.shape[0])
+        if X1 - X0 < 8 or Y1 - Y0 < 8: continue
+        p = b[Y0 - oy:Y1 - oy, X0 - ox:X1 - ox]; c[Y0:Y1, X0:X1, :3] = T(p); c[Y0:Y1, X0:X1, 3] = p[..., 3]; F = akis.calc(g0, gri(c[..., :3], c[..., 3]), None); c = cv2.remap(c, xx + F[..., 0], yy + F[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT)
+        fark = cv2.GaussianBlur(np.abs(c - A).max(-1), (0, 0), 1.2); u = (np.exp(-(fark / .17) ** 2) * (.9 if abs(k) == 1 else .7))[..., None]; top += c * u; agir += u
+    o = top / agir; o[..., :3] = np.expm1(np.maximum(o[..., :3], 0)) * .25; o[..., 3] = np.clip(o[..., 3], 0, 1); return o, x0, y0
+
+
+def birlestir(kls, ad, f, W=None, ham=False, yazili=True, durult=2):
+    z = np.load(f"{kls}/{ad}_{f:04d}_z.npy").astype(np.float32); g, x0, y0 = duragan(kls, ad, f, durult); h, w = z.shape[:2]; t = f / C.FPS; s = C.durum(ad, t)
     z = np.nan_to_num(z, nan=0, posinf=60, neginf=0)
     if g.shape[0] > 1:
-        g, x0, y0 = bulanik(np.nan_to_num(g), int(x0), int(y0), s, C.durum(ad, min(t + .5 / C.FPS, C.SURE[ad])), w); g = g[max(0, -y0):, max(0, -x0):]; x0, y0 = max(0, x0), max(0, y0); gh, gw = min(g.shape[0], h - y0), min(g.shape[1], w - x0); g = g[:gh, :gw]; rgb, a = g[..., :3], np.clip(g[..., 3:4], 0, 1)
+        g, x0, y0 = bulanik(g, x0, y0, s, C.durum(ad, min(t + .5 / C.FPS, C.SURE[ad])), w); g = g[max(0, -y0):, max(0, -x0):]; x0, y0 = max(0, x0), max(0, y0); gh, gw = min(g.shape[0], h - y0), min(g.shape[1], w - x0); g = g[:gh, :gw]; rgb, a = g[..., :3], np.clip(g[..., 3:4], 0, 1)
         if "kizar" in s:   # kütleçekimsel kırmızıya kayma: mavi önce söner, sonra yeşil, en son kırmızı
             k = s["kizar"]; rgb = rgb * np.array([min(1.25, 1.35 / k ** .55), 1 / k ** 1.05, 1 / k ** 1.55], np.float32)
         z[y0:y0 + gh, x0:x0 + gw] = z[y0:y0 + gh, x0:x0 + gw] * (1 - a) + rgb

@@ -24,7 +24,7 @@ def sahne_kur():
     # gövdeyi aydınlatan güç ile aynada görünen parlaklık ayrı ayarlanır
     N = gemi.NT(nt); a, b = N("ShaderNodeValue"), N("ShaderNodeValue"); a.name, b.name = "Işık", "Yansı"; lp = N("ShaderNodeLightPath").outputs["Is Glossy Ray"]; nt.links.new(N.math("ADD", a.outputs[0], N.math("MULTIPLY", lp, N.math("SUBTRACT", b.outputs[0], a.outputs[0]))), bg.inputs[1])
     gemi_ic, _ = kask.build(); gemi_ic.name = "Kask"
-    sc.render.engine = "CYCLES"; c = sc.cycles; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+    sc.render.engine = "CYCLES"; c = sc.cycles; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.denoising_input_passes = "RGB_ALBEDO_NORMAL"; c.denoising_prefilter = "FAST"
     c.max_bounces = 4; c.diffuse_bounces = 1; c.glossy_bounces = 2; c.transparent_max_bounces = 16; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 4; c.sample_clamp_direct = 30
     sc.render.film_transparent = True; sc.render.use_persistent_data = True; sc.render.image_settings.file_format = "OPEN_EXR"; sc.render.image_settings.color_mode = "RGBA"; sc.render.image_settings.color_depth = "16"; sc.render.image_settings.exr_codec = "DWAA"
     cam = bpy.data.objects.new("Kamera", bpy.data.cameras.new("Kamera")); cam.data.sensor_width = 36; cam.data.clip_start = .1; cam.data.clip_end = 1e5; sc.collection.objects.link(cam); sc.camera = cam; root.rotation_mode = "QUATERNION"

@@ -9,13 +9,15 @@ Einstein denklemleriyle hesaplanıyor. Müzik ve sesler de kodla sentezlendi.
 | Klasör | İçerik |
 | --- | --- |
 | `motor/` | **Zifir**, kara delik render motoru (C++, AVX-512, OpenMP) ve Python arayüzü |
+| `motor/gokyuzu.py` | Samanyolu haritası: yıldız bulutları, toz şeritleri, bulutsular (fotoğraf değil, üretim) |
 | `blender/gemi.py` | **Yelkovan** mekiği: gövde, kanatlar, ısı karoları, motorlar, kokpit |
 | `blender/kask.py` | Pilotun kaskı ve kabin; vizörde kara deliğin yansıması |
 | `blender/cekimler.py` | On iki çekimin kamerası, geminin yolu, ışığı ve zamanı |
 | `blender/cek.py` | Kareleri üretir: arka plan Zifir'le, gemi Cycles'la aynı kameradan |
 | `blender/zifir_eklenti.py` | Zifir'i Blender'ın render motoru listesine ekleyen eklenti |
 | `blender/blend_yap.py` | Elle açılıp incelenebilen `.blend` dosyasını üretir |
-| `kurgu/birlestir.py` | Katmanları birleştirir: mercek ışıması, renk, yazılar, gren |
+| `blender/arayuz_dene.py` | Dosyayı ve eklentiyi Blender arayüzünde açıp dener, ekran görüntüsü alır |
+| `kurgu/birlestir.py` | Katmanları birleştirir: titreme giderme, deklanşör bulanıklığı, mercek ışıması, renk, yazılar, gren |
 | `kurgu/ses.py` | Müzik ve ses efektlerinin sentezi |
 | `kurgu/film.py` | Kareleri ve sesi filme çevirir |
 
@@ -43,6 +45,7 @@ Cycles ve Eevee sahneyi bu ışıkla aydınlatır.
 Hesaplanan:
 
 - Kerr metriği (dönme 0,90) içinde ışığın geodezikleri; kamera gözlemcinin kendi çerçevesinden bakar (asılı duran, ufkun içindeyse düşen).
+- Açılışta delik galaksi merkezinin önüne geçince Samanyolu'nun ikiye bölünüp tam bir halkaya (Einstein halkası) bükülmesi.
 - Diskin üst ve alt yüzünün deliğin arkasından bükülüp görünmesi, iç içe geçen ışık halkaları, gölgenin yamuk biçimi.
 - Doppler ve kütleçekimsel kayma: yaklaşan taraf parlak ve mavi, uzaklaşan taraf sönük ve kırmızı.
 - Uzay-zaman hunisinin derinliği: her noktada zamanın yavaşlama oranının logaritması.

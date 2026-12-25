@@ -115,6 +115,12 @@ ped(110, T["c6"] + .9, T["c7"] + 2.2, .15, 3.5, 2, .6, .8, 6); ped(220, T["c6"] 
 for f, g, a in ((73.4, .30, .7), (110, .26, 1.2), (165, .22, 2.0), (247.5, .17, 3.2), (371.3, .13, 4.4), (556.9, .10, 5.6), (740, .06, 6.6)):      # ufkun ötesi: beşli beşli açılan akor
     d = FILM - T["a4"] - a; q = tt(d); ekle(yayli(f, d, 1.5, 21) * ((q / d) ** 1.25 * np.clip(q / 1.2, 0, 1) * (1 - ss(d - .03, d, q)))[:, None], T["a4"] + a, g * 1.55, 0, .7)
 for f, g in ((110, .16), (165, .12), (220, .09), (330, .05)): ped(f, FILM + 1.4, DUR - .1, g, 2.2, 3.6, .7, .9, 8)
+# açılış: delik yıldızların önünden soldan ortaya kayarken pes bir soluk; Samanyolu halkaya kapanırken üst üste açılan cam tınılar
+d = S_["a1"]; q = tt(d + 2.6); r9 = np.random.default_rng(9); pn = -.8 * (1 - ss(.5, d, q)); an = (pn + 1) * np.pi / 4
+x = (np.sin(2 * np.pi * 55 * q + .7 * np.sin(2 * np.pi * .13 * q)) * .62 + np.sin(2 * np.pi * 82.5 * q) * .26 + suz(gur(d + 2.6), "low", 170)[:len(q)] * 1.3) * zarf(q, 0, d + 2.6, 3.0, 2.6) * (.30 + .70 * ss(2, 8.8, q)); ekle(np.stack([x * np.cos(an), x * np.sin(an)], 1), 0, .20, 0, .30)
+for i, (f, g, a) in enumerate(((440, 1., 4.4), (660, .72, 5.2), (880, .60, 6.0), (1320, .40, 6.8), (1760, .26, 7.5), (2640, .13, 8.2))):
+    w = ss(a, a + 2.4, q) * (1 - ss(d + .3, d + 2.6, q)) * (1 + .32 * np.sin(2 * np.pi * (.61 + .23 * i) * q + 1.9 * i)); y = np.sin(2 * np.pi * f * q + .35 * np.sin(2 * np.pi * f * 2.003 * q)) * w; th = .35 * math.sin(2.1 * i); ekle(np.stack([y * (1 - th), y * (1 + th)], 1) * .7, 0, g * .050, 0, 1.15)
+for k in range(15): cam(880 * (1, 32 / 27, 4 / 3, 3 / 2, 16 / 9, 2, 8 / 3)[int(r9.integers(7))], .5 + 8.6 * (k + r9.random() * .8) / 15, .030 + .035 * r9.random(), r9.uniform(-.85, .85), 2.6, 1.2)
 # ---- 3. ney: özgün ezgi, uşşak ------------------------------------------------------------
 ney([(A3 * E, 1.7, .55), (A3 * D_, .5, .5), (A3 * C_, .5, .5), (A3 * D_, 2.1, .55)], 2.3, .40)
 ney([(A3 * E, 1.25, .6), (A3 * D_, .42, .55), (A3 * E, .42, .6), (A3 * 16 / 9, 1.05, .75), (A3 * E, 1.7, .6)], T["c1"] + 3.4, .46)

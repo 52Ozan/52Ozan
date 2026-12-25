@@ -42,7 +42,8 @@ def samanyolu(d):
     for lo, bo, r, g in ((1.35, -.62, .055, .30), (1.72, -.80, .034, .22)):      # iki küçük uydu gökada
         dl = (l - lo) * np.cos(bo); q = (dl * dl + 1.8 * (b - bo) ** 2) / (r * r); m = q < 14
         if m.any(): o[m] += (g * np.exp(-q[m] * .8) * np.exp(1.1 * gur(p[m] * 26., 8, .62, 555) + .4 * tane[m]))[:, None] * np.float32([.86, .92, 1.05])
-    o = np.maximum(o, 0); o *= (np.clip((o @ np.float32([.3, .6, .1])) / .42, .02, 4.) ** .42)[..., None]      # uzun pozlu gökyüzü fotoğrafının karşıtlığı
+    o = np.maximum(o, 0); o[..., 1] -= .12 * np.clip(np.minimum(o[..., 0], o[..., 1]) - o[..., 2], 0, None)      # sarılar yeşile değil altına kaysın
+    o *= (np.clip((o @ np.float32([.3, .6, .1])) / .42, .02, 4.) ** .42)[..., None]      # uzun pozlu gökyüzü fotoğrafının karşıtlığı
     return o + np.float32([.0030, .0033, .0050])
 
 def harita(w=8192, blok=128):
