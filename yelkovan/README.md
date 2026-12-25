@@ -17,7 +17,7 @@ Einstein denklemleriyle hesaplanıyor. Müzik ve sesler de kodla sentezlendi.
 | `blender/zifir_eklenti.py` | Zifir'i Blender'ın render motoru listesine ekleyen eklenti |
 | `blender/blend_yap.py` | Elle açılıp incelenebilen `.blend` dosyasını üretir |
 | `blender/arayuz_dene.py` | Dosyayı ve eklentiyi Blender arayüzünde açıp dener, ekran görüntüsü alır |
-| `kurgu/birlestir.py` | Katmanları birleştirir: titreme giderme, deklanşör bulanıklığı, mercek ışıması, renk, yazılar, gren |
+| `kurgu/birlestir.py` | Katmanları birleştirir: titreme giderme, seyrek çekilen kokpit karelerinin arasını doldurma, deklanşör bulanıklığı, mercek ışıması, renk, yazılar, gren |
 | `kurgu/ses.py` | Müzik ve ses efektlerinin sentezi |
 | `kurgu/film.py` | Kareleri ve sesi filme çevirir |
 
@@ -58,6 +58,7 @@ Sinema için değiştirilen:
 - Diskin parlaması yumuşatıldı (gerçek oran, uzaklaşan tarafı neredeyse karartırdı); gövdeye düşen ışık pozlama için artırıldı.
 - Diskin sıcaklığı ve dokusu seçildi; gaz akışının simülasyonu değildir.
 - Çekim içindeki zaman akışı ve kamera hareketleri anlatıma göre ayarlandı.
+- Kokpit ve vizör çekimlerinde karelerin bir kısmı render edildi; aradakiler komşularından optik akışla kuruldu.
 - Ufkun içindeki görüntü, dönen boş kara delik çözümüne dayanır; iç ufkun yakınında gerçekte ne olduğu bilinmiyor.
 
 ## Özgünlük

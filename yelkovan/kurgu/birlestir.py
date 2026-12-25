@@ -61,7 +61,7 @@ def bulanik(g, x0, y0, s, s1, W):
 
 def var_mi(kls, ad, f):
     """Kare çekilmiş mi, ya da yakın komşularından üretilebilir mi (seyrek çekilen kabin çekimleri)?"""
-    v = lambda k: os.path.exists(f"{kls}/{ad}_{k:04d}_g.npz"); return v(f) or (any(v(f - k) for k in range(1, 5)) and any(v(f + k) for k in range(1, 5)))
+    v = lambda k: os.path.exists(f"{kls}/{ad}_{k:04d}_g.npz"); return v(f) or (any(v(f - k) for k in range(1, 9)) and any(v(f + k) for k in range(1, 9)))
 
 
 def katman(kls, ad, f):
@@ -77,7 +77,7 @@ def katman(kls, ad, f):
 
 def duragan(kls, ad, f, R=2):
     """Az örnekli gemi katmanının kareler arası titremesini giderir: komşu kareler optik akışla bu kareye taşınıp, uyuştukları yerde ortalanır."""
-    g, x0, y0 = katman(kls, ad, f); var = lambda k: f + k >= 0 and os.path.exists(f"{kls}/{ad}_{f + k:04d}_g.npz"); K = [(k, *katman(kls, ad, f + k)) for yon in (-1, 1) for k in [yon * m for m in range(1, 5) if var(yon * m)][:R]] if R else []; K = [q for q in K if q[1].shape[0] > 1]
+    g, x0, y0 = katman(kls, ad, f); var = lambda k: f + k >= 0 and os.path.exists(f"{kls}/{ad}_{f + k:04d}_g.npz"); K = [(k, *katman(kls, ad, f + k)) for yon in (-1, 1) for k in [yon * m for m in range(1, 9) if var(yon * m)][:R]] if R else []; K = [q for q in K if q[1].shape[0] > 1]
     if g.shape[0] < 2 or not K: return g, x0, y0
     h, w = g.shape[:2]; T = lambda a: np.log1p(np.maximum(a[..., :3], 0) * 4); gri = lambda t, a: np.clip((t @ np.float32([.3, .59, .11])) * 95 + a * 24, 0, 255).astype(np.uint8); t0 = T(g); g0 = gri(t0, g[..., 3]); A = np.dstack([t0, g[..., 3]]); top, agir = A * 1.0, np.ones((h, w, 1), np.float32)
     akis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
