@@ -119,7 +119,7 @@ def c7(t, D):
     f, rgt, up = ax[2], ax[0], ax[1]; d = 50 - 5 * q; p = f * d + rgt * (.9 * (1 - q) + .05 * titre(t, .1)) - up * (.6 + 1.0 * (1 - q) + .05 * titre(t, .09, 4)); e, y = math.radians(22 + 2 * q), math.radians(14 - 4 * q)
     il = birim(-f * math.cos(e) * math.cos(y) + rgt * math.sin(y) * math.cos(e) - up * math.sin(e)); sol = birim(np.cross(up, il)); R = np.array([il, sol, np.cross(il, sol)]).T     # üç çeyrek, burnu bize dönük: sonda ışık halkasının içinde siluet
     poz = math.exp(float(np.interp(math.log(N), np.log([.0035, .0184, .0331, .0607, .116, .2246, .33, .43, .6]), np.log([.0062, .0062, .0078, .020, .061, .23, .55, .85, 1.]))))
-    return dict(G=G, ax=ax, kam=(0, 0, 0), mm=18 / math.tan(math.radians(43)), gemi=p, R=R @ donus(0, 0, 11 * (1 - q)), isik=4.4, zaman=1.0 * t + 11, poz=poz, guc=2., cak=cakar(t, 1.6) * min(1., .4 + poz), envher=2, zif=dict(stars=.42), N=N)
+    return dict(G=G, ax=ax, kam=(0, 0, 0), mm=18 / math.tan(math.radians(43)), gemi=p, R=R @ donus(0, 0, 11 * (1 - q)), isik=4.4, zaman=1.0 * t + 11, poz=poz * (1 + 15 * yay((t - 8.8) / 3.) ** 1.5), mercek=.12 + .38 * yay((t - 8.) / 3.2), guc=2., cak=cakar(t, 1.6) * min(1., .4 + poz), envher=2, zif=dict(stars=.42), N=N, kay=np.array([29., 148.]) * yay((t - 7.) / 4.2))      # sonda gemi ağır ağır süzülür: son ışık iki kuyruğun üstünde bir yıldız gibi kalır
 
 
 def a1(t, D):

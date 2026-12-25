@@ -14,14 +14,14 @@ AGX = _v.getProcessor(CFG, CFG.getCurrentContext()).getDefaultCPUProcessor()
 def agx(a): b = np.ascontiguousarray(a, np.float32).copy(); AGX.applyRGB(b); return np.clip(b, 0, 1)
 
 
-def isima(img, mik=.12, serit=.012):
+def isima(img, mik=.12, serit=.012, dikey=1.4):
     """Mercek ışıması: geniş ölçekli saçılma + çok hafif yatay (anamorfik) çizgi."""
     h, w = img.shape[:2]; s = w / 1920; acc = np.zeros_like(img)
     for sig, k in ((3, .34), (10, .26), (34, .2), (110, .2)):
         f = max(1, int(sig * s / 3)); sm = cv2.resize(img, (max(1, w // f), max(1, h // f)), interpolation=cv2.INTER_AREA); sm = cv2.GaussianBlur(sm, (0, 0), max(.3, sig * s / f)); acc += k * cv2.resize(sm, (w, h), interpolation=cv2.INTER_CUBIC)
     o = img * (1 - mik) + acc * mik
     if serit > 0:
-        f = 4; sm = cv2.resize(np.maximum(img - 2.5, 0), (w // f, h // f), interpolation=cv2.INTER_AREA); sm = cv2.GaussianBlur(sm, (0, 0), sigmaX=150 * s / f, sigmaY=max(.35, 1.4 * s / f))
+        f = 4; sm = cv2.resize(np.maximum(img - 2.5, 0), (w // f, h // f), interpolation=cv2.INTER_AREA); sm = cv2.GaussianBlur(sm, (0, 0), sigmaX=150 * s / f, sigmaY=max(.35, dikey * s / f))
         o += serit * 6 * cv2.resize(sm, (w, h), interpolation=cv2.INTER_LINEAR) * np.array([.55, .8, 1.25], np.float32)
     return np.maximum(o, 0)
 
@@ -93,13 +93,16 @@ def birlestir(kls, ad, f, W=None, ham=False, yazili=True, durult=2):
     if not os.path.exists(yol): assert s.get("ic"), f"arka plan karesi yok: {yol}"
     z = np.nan_to_num(z, nan=0, posinf=60, neginf=0)
     if g.shape[0] > 1:
-        g, x0, y0 = bulanik(g, x0, y0, s, C.durum(ad, min(t + .5 / C.FPS, C.SURE[ad])), w); g = g[max(0, -y0):, max(0, -x0):]; x0, y0 = max(0, x0), max(0, y0); gh, gw = min(g.shape[0], h - y0), min(g.shape[1], w - x0); g = g[:gh, :gw]; rgb, a = g[..., :3], np.clip(g[..., 3:4], 0, 1)
+        g, x0, y0 = bulanik(g, x0, y0, s, C.durum(ad, min(t + .5 / C.FPS, C.SURE[ad])), w)
+        if "kay" in s:       # gemi katmanını karede kaydır (piksel, 1920'ye göre; kesirli kısmı da uygulanır)
+            k = np.asarray(s["kay"], float) * w / 1920; n = np.floor(k).astype(int); k = k - n; g = cv2.warpAffine(cv2.copyMakeBorder(g, 0, 1, 0, 1, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0)), np.float32([[1, 0, k[0]], [0, 1, k[1]]]), (g.shape[1] + 1, g.shape[0] + 1), flags=cv2.INTER_LINEAR); x0 += int(n[0]); y0 += int(n[1])
+        g = g[max(0, -y0):, max(0, -x0):]; x0, y0 = max(0, x0), max(0, y0); gh, gw = min(g.shape[0], h - y0), min(g.shape[1], w - x0); g = g[:gh, :gw]; rgb, a = g[..., :3], np.clip(g[..., 3:4], 0, 1)
         if "kizar" in s:   # kütleçekimsel kırmızıya kayma: mavi önce söner, sonra yeşil, en son kırmızı
             k = s["kizar"]; rgb = rgb * np.array([min(1.25, 1.35 / k ** .55), 1 / k ** 1.05, 1 / k ** 1.55], np.float32)
         z[y0:y0 + gh, x0:x0 + gw] = z[y0:y0 + gh, x0:x0 + gw] * (1 - a) + rgb
     z = np.minimum(z * s["poz"], 40.)
     if ham: return z
-    o = isima(z)
+    m = s.get("mercek", .12); o = isima(z, m, dikey=1.4 + 30 * (m - .12))
     if s.get("parla", 0) > 0:       # iç ufuk: ışık halkadan taşar, bütün kareyi yutar
         k = s["parla"]; sm = cv2.GaussianBlur(cv2.resize(z, (w // 16, h // 16), interpolation=cv2.INTER_AREA), (0, 0), (40 + 260 * k) * w / 1920 / 16); o += cv2.resize(sm, (w, h), interpolation=cv2.INTER_CUBIC) * (7 * k ** 2) + 14 * k ** 5
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); r2 = ((xx / w - .5) ** 2 + ((yy / h - .5) * h / w) ** 2) * 4; o *= (1 - .20 * r2)[..., None]
