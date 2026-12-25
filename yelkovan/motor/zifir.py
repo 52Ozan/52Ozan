@@ -20,7 +20,7 @@ BASE = dict(
     sky=0.10, stars=1.0, starpsf=0.62, skygsh=1.0,
     grid=0, gdepth=5.0, gcell=2 * math.pi / 48, gwidth=0.10, grmax=60, gtwist=0.0, gphase=0, gflow=0,
     gcol=(0.25, 0.75, 1.0), gcol2=(1.0, 0.35, 0.10), gopac=0.0, gz0=0.0,
-    eta=0.10, maxit=420, resc=260.0, adapt=0)
+    eta=0.10, maxit=420, resc=260.0, adapt=0, yumusak=0)
 
 
 def look(pos, target, up=(0, 0, 1), roll=0.0):

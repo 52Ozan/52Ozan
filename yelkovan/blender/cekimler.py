@@ -9,7 +9,7 @@ import numpy as np
 FPS = 24
 GENISLIK, YUKSEKLIK = 1920, 804
 DISK = dict(spin=.90, rin=2.9, rout=19.0, dens=.95, pB=1.8, emis=3.0, contrast=1.75, yarik=1.7, hr=.017, flare=.15, ncell=6, kcell=5, spiral=8,
-            tin=8600, pT=.85, gsh=1.45, beam=1.8, dust=1.1, stars=.5, sky=.05, age0=-32.0)
+            tin=8600, pT=.85, gsh=1.45, beam=1.8, dust=1.1, stars=.5, sky=.05, age0=-32.0, yumusak=1.)
 IZGARA = dict(gdepth=9.0, gcell=2 * math.pi / 60, gwidth=.095, gz0=-1.2, gtwist=3.0, gopac=0.0, gcol=(.22, .72, 1.0), gcol2=(1.0, .42, .12))
 
 
@@ -85,7 +85,7 @@ def c4(t, D):
     p, p2 = P(u), P(u + 1e-3); il = birim(p2 - p); sol = birim(np.cross((0, 0, 1), il)); R = np.array([il, sol, np.cross(il, sol)]).T
     iz = [P(y) for y in np.linspace(max(0, u - .55), u, 60)]
     g = dict(IZGARA, grid=1.15 * a, grmax=3 + 72 * yay((t - .3) / 4.2), gflow=-.42 * t, gopac=.62 * a)
-    return dict(G=G, ax=ax, kam=G * O, mm=18 / math.tan(math.radians(27)), gemi=p * O, R=R @ donus(0, 0, -16), isik=26., zaman=1.4 * t + 2, poz=1.0, guc=9., cak=cakar(t), envher=12, zif=dict(g, emis=3.0 - 2.72 * a, dens=.95 - .84 * a, sky=.05 - .02 * a), iz=[x * O for x in iz], izguc=a)
+    return dict(G=G, ax=ax, kam=G * O, mm=18 / math.tan(math.radians(27)), gemi=p * O, R=R @ donus(0, 0, -16), isik=26., zaman=1.4 * t + 2, poz=1.0, guc=9., cak=cakar(t), envher=12, zif=dict(g, emis=3.0 - 2.72 * a, dens=.95 - .84 * a, sky=.05 - .02 * a), iz=[x * O for x in iz], izguc=a, dolgu=((.030, .036, .044), birim(G - p) + np.array([0, 0, .9])))
 
 
 def c5(t, D):
@@ -123,9 +123,9 @@ def c7(t, D):
 
 
 def a1(t, D):
-    """Kara mercek: disk yok; görünmez delik yalnızca arkasındaki Samanyolu'nu büküşünden belli olur."""
-    q = t / D; r = 44 - 21 * yay(q * .9 + .05); G = yorunge(r, -3 + 4.5 * q, 203 + 25 * q)
-    return dict(G=G, ax=bak(G, ara((0, 0, 2.2), (0, 0, .2), yay(q)), yuvarlan=.30 - .16 * q), kam=(0, 0, 0), mm=18 / math.tan(math.radians(25)), gemisiz=True, zaman=0., poz=1., zif=dict(disc=0, sky=.17, stars=.9))
+    """Kara mercek: disk yok. Görünmez delik Samanyolu'nun önünden kayar; galaksi merkeziyle hizalanınca ışık tam halkaya bükülür."""
+    q = t / D; e = yay(q * .94 + .03); G = yorunge(66 - 30 * yay(q), ara(-1., -4.5, e), ara(254, 216.5, e)); y, d = math.radians(ara(47, 38, e)), math.radians(ara(10, 4, e)); f = np.array([math.cos(d) * math.cos(y), math.cos(d) * math.sin(y), math.sin(d)])
+    return dict(G=G, ax=bak(G, G + f, yuvarlan=.10 - .06 * q), kam=(0, 0, 0), mm=18 / math.tan(math.radians(37)), gemisiz=True, zaman=0., poz=1., zif=dict(disc=0, sky=.27, stars=1.))
 
 
 def a2(t, D):

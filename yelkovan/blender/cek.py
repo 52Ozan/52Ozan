@@ -7,7 +7,7 @@ import bpy, sys, os, math, time, argparse
 import numpy as np
 from mathutils import Matrix, Vector
 YER = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [YER, os.path.join(YER, "..", "motor")]
-import gemi, kask, zifir as Z, cekimler as C
+import gemi, kask, zifir as Z, gokyuzu, cekimler as C
 
 ap = argparse.ArgumentParser(); ap.add_argument("cekim"); ap.add_argument("--olcek", type=float, default=1.); ap.add_argument("--adim", type=int, default=1); ap.add_argument("--cikti", default="/tmp/yelkovan")
 ap.add_argument("--spp", type=int, default=2); ap.add_argument("--ek", type=int, default=4); ap.add_argument("--oran", type=float, default=.75); ap.add_argument("--gspp", type=int, default=16); ap.add_argument("--kareler", default=""); ap.add_argument("--faz", default="0/1"); ap.add_argument("--yaz", default="")
@@ -41,6 +41,12 @@ def harita_koy(sc, a):
     if eski: bpy.data.images.remove(eski)
 
 
+def dolgu(a, renk, yon):
+    """Haritaya, 'yon' tarafından gelen geniş ve yumuşak bir dolgu ışığı ekler (ızgara sahnesinde gövde okunsun diye)."""
+    h, w = a.shape[:2]; ph = -((np.arange(w) + .5) / w - .5) * 2 * np.pi; th = (.5 - (np.arange(h) + .5) / h)[:, None] * np.pi; u = np.asarray(yon, float) / np.linalg.norm(yon)
+    k = np.cos(th) * (np.cos(ph) * u[0] + np.sin(ph) * u[1]) + np.sin(th) * u[2]; return a[..., :3] + (.12 + np.clip(k, 0, 1)[..., None] ** 2).astype(np.float32) * np.float32(renk)
+
+
 def kur(sc, root, cam, MT, s, onceki):
     ax = s["ax"]; M = Matrix([[ax[0][i], ax[1][i], -ax[2][i], float(s["kam"][i])] for i in range(3)] + [[0, 0, 0, 1]]); cam.matrix_world = M; cam.data.lens = s["mm"]
     R = Matrix([list(map(float, r)) for r in s["R"]]); root.rotation_quaternion = R.to_quaternion(); root.location = [float(x) for x in s["gemi"]]
@@ -52,8 +58,8 @@ def kur(sc, root, cam, MT, s, onceki):
     iz = bpy.data.objects["İz"]; iz.hide_render = "iz" not in s
     if "iz" in s:
         p = iz.data.splines[0].points
-        for i, x in enumerate(s["iz"]): p[i].co = (*map(float, x), 1); p[i].radius = .55 * (i / 59) ** .7 + .10
-        bpy.data.materials["İz"].node_tree.nodes["E"].inputs[1].default_value = 3.2 * s["izguc"]
+        for i, x in enumerate(s["iz"]): p[i].co = (*map(float, x), 1); p[i].radius = .30 * (i / 59) ** .9 + .035
+        bpy.data.materials["İz"].node_tree.nodes["E"].inputs[1].default_value = 1.35 * s["izguc"]
 
 
 def sinir(sc, cam, root, s):
@@ -77,7 +83,7 @@ def sinir(sc, cam, root, s):
 
 
 def main():
-    Z.lib.zifir_init(420000); sc, root, cam, MT = sahne_kur(); sc.render.resolution_x = W; sc.render.resolution_y = H; os.makedirs(A.cikti, exist_ok=True); fa, fb = map(int, A.faz.split("/")); say = 0
+    gokyuzu.yukle(); sc, root, cam, MT = sahne_kur(); sc.render.resolution_x = W; sc.render.resolution_y = H; os.makedirs(A.cikti, exist_ok=True); fa, fb = map(int, A.faz.split("/")); say = 0
     for ad in A.cekim.split(","):
         n = int(round(C.SURE[ad] * C.FPS)); L = [int(x) for x in A.kareler.split(",")] if A.kareler else list(range(0, n, A.adim)); son = -99
         for f in L[fa::fb]:
@@ -88,7 +94,7 @@ def main():
             np.save(bz, B[..., :3].astype(np.float16))
             if s.get("gemisiz"): np.savez(bg, g=np.zeros((1, 1, 4), np.float16), yer=(0, 0)); print(f"KARE {ad} {f}/{n} zifir {t1 - t0:.1f}", flush=True); continue
             if f - son >= s["envher"] or f < son:
-                ew = int(s.get("envw", 1024) * (max(1., A.olcek) if A.olcek > .6 else .5)); harita_koy(sc, Z.render(ew, ew // 2, s.get("Gisik", s["G"]), s["Rwb"].T.ravel(), proj=1, spp=s.get("envspp", 2), time0=s["zaman"], fall0=s["dus"], **dict(z, stars=0, grid=0, emis=C.DISK["emis"], dens=C.DISK["dens"]))); son = f
+                ew = int(s.get("envw", 1024) * (max(1., A.olcek) if A.olcek > .6 else .5)); hr = Z.render(ew, ew // 2, s.get("Gisik", s["G"]), s["Rwb"].T.ravel(), proj=1, spp=s.get("envspp", 2), time0=s["zaman"], fall0=s["dus"], **dict(z, stars=0, grid=0, emis=C.DISK["emis"], dens=C.DISK["dens"])); harita_koy(sc, dolgu(hr, *s["dolgu"]) if "dolgu" in s else hr); son = f
             kur(sc, root, cam, MT, s, None); k = sinir(sc, cam, root, s); g = np.zeros((1, 1, 4), np.float16); yer = (0, 0)
             if k:
                 sc.render.use_border = sc.render.use_crop_to_border = True; sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = k

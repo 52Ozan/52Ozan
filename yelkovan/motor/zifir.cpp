@@ -125,10 +125,49 @@ static void milky(double x, double y, double z, float o[4]) {
   (void)red;
 }
 static bool READY = false;
+static void mip_kur() {
+  while (SKY.back().h > 16) {
+    const Mip& a = SKY.back(); Mip b; b.w = a.w / 2; b.h = a.h / 2; b.d.resize((size_t)b.w * b.h * 3);
+#pragma omp parallel for
+    for (int j = 0; j < b.h; j++) for (int i = 0; i < b.w; i++) for (int k = 0; k < 3; k++) {
+      auto A = [&](int y, int x) { return a.d[((size_t)y * a.w + x) * 3 + k]; };
+      b.d[((size_t)j * b.w + i) * 3 + k] = 0.25f * (A(2*j, 2*i) + A(2*j+1, 2*i) + A(2*j, 2*i+1) + A(2*j+1, 2*i+1));
+    }
+    SKY.push_back(b);
+  }
+}
+// Hazır bir gökyüzü haritası yükler (eşdikdörtgen; satır: kutup açısı, sütun: boylam)
+extern "C" void zifir_gok(const float* rgb, int w, int h) { SKY.clear(); Mip m; m.w = w; m.h = h; m.d.assign(rgb, rgb + (size_t)w * h * 3); SKY.push_back(std::move(m)); mip_kur(); }
+extern "C" void zifir_gal(double* o) { gal_basis(o, o + 3, o + 6); }
+// Çok ölçekli gürültü; tur 0: bulut, 1: sırt (ipliksi). p: n adet x, y, z
+extern "C" void zifir_gurultu(const float* p, long n, int oct, float kazanc, float kat, int tur, int seed, float* out) {
+#pragma omp parallel for schedule(static)
+  for (long i = 0; i < n; i += 16) {
+    alignas(64) float x[16] = {0}, y[16] = {0}, z[16] = {0}, o[16]; int m = (int)std::min(16L, n - i);
+    for (int k = 0; k < m; k++) { x[k] = p[(i + k) * 3]; y[k] = p[(i + k) * 3 + 1]; z[k] = p[(i + k) * 3 + 2]; }
+    vf X = _mm512_load_ps(x), Y = _mm512_load_ps(y), Z = _mm512_load_ps(z), s(0.f), ag(1.f); float a = 1, f = 1;
+    for (int k = 0; k < oct; k++) {
+      vf q = pnoise(X * vf(f), Y * vf(f), Z * vf(f), 0, vi(seed + k * 101));
+      if (tur == 0) s = s + vf(a) * q; else { vf r = vf(1.f) - vabs(q) * vf(2.1f); r = r * vabs(r); s = s + vf(a) * r * ag; ag = clamp(r * vf(1.6f), 0.f, 1.f); }
+      a *= kazanc; f *= kat;
+    }
+    _mm512_store_ps(o, s.v); for (int k = 0; k < m; k++) out[i + k] = o[k];
+  }
+}
+static void dizinle(const std::vector<Star>& s) {
+  BIN0.assign(ROWOFF[NR] + 1, 0);
+  std::vector<int> id(s.size());
+  for (size_t i = 0; i < s.size(); i++) { id[i] = star_bin(s[i].x, s[i].y, s[i].z); BIN0[id[i] + 1]++; }
+  for (size_t i = 0; i + 1 < BIN0.size(); i++) BIN0[i + 1] += BIN0[i];
+  std::vector<int> pos(BIN0.begin(), BIN0.end() - 1);
+  STARS.resize(s.size());
+  for (size_t i = 0; i < s.size(); i++) STARS[pos[id[i]]++] = s[i];
+}
 static void init_sky(int nstar) {
   for (int r = 0; r < NR; r++) ROWCOL[r] = std::max(1, (int)(2 * NR * sin((r + 0.5) * M_PI / NR)));
   ROWOFF[0] = 0;
   for (int r = 0; r < NR; r++) ROWOFF[r + 1] = ROWOFF[r] + ROWCOL[r];
+  if (SKY.empty()) {   // dışarıdan harita verilmediyse sade bir Samanyolu
   // dağınık ışık haritası
   Mip m; m.w = 4096; m.h = 2048; m.d.resize((size_t)m.w * m.h * 3);
 #pragma omp parallel for schedule(dynamic, 16)
@@ -139,13 +178,7 @@ static void init_sky(int nstar) {
       for (int k = 0; k < 3; k++) m.d[((size_t)j * m.w + i) * 3 + k] = o[k];
     }
   SKY.push_back(m);
-  while (SKY.back().h > 16) {
-    const Mip& a = SKY.back(); Mip b; b.w = a.w / 2; b.h = a.h / 2; b.d.resize((size_t)b.w * b.h * 3);
-    for (int j = 0; j < b.h; j++) for (int i = 0; i < b.w; i++) for (int k = 0; k < 3; k++) {
-      auto A = [&](int y, int x) { return a.d[((size_t)y * a.w + x) * 3 + k]; };
-      b.d[((size_t)j * b.w + i) * 3 + k] = 0.25f * (A(2*j, 2*i) + A(2*j+1, 2*i) + A(2*j, 2*i+1) + A(2*j+1, 2*i+1));
-    }
-    SKY.push_back(b);
+  mip_kur();
   }
   // yıldızlar
   std::mt19937 rng(20140711);
@@ -181,14 +214,11 @@ static void init_sky(int nstar) {
     t.r = LUTR[k] * (1 - sm) + sm; t.g = LUTG[k] * (1 - sm) + sm; t.b = LUTB[k] * (1 - sm) + sm;
     s.push_back(t);
   }
-  BIN0.assign(ROWOFF[NR] + 1, 0);
-  std::vector<int> id(s.size());
-  for (size_t i = 0; i < s.size(); i++) { id[i] = star_bin(s[i].x, s[i].y, s[i].z); BIN0[id[i] + 1]++; }
-  for (size_t i = 0; i + 1 < BIN0.size(); i++) BIN0[i + 1] += BIN0[i];
-  std::vector<int> pos(BIN0.begin(), BIN0.end() - 1);
-  STARS.resize(s.size());
-  for (size_t i = 0; i < s.size(); i++) STARS[pos[id[i]]++] = s[i];
+  dizinle(s);
   READY = true;
+}
+extern "C" void zifir_yildiz_ekle(const float* q, int n) {   // n x (x, y, z, akı, r, g, b)
+  std::vector<Star> s(STARS); s.reserve(s.size() + n); for (int i = 0; i < n; i++, q += 7) s.push_back({q[0], q[1], q[2], q[3], q[4], q[5], q[6]}); dizinle(s);
 }
 extern "C" void zifir_init(int nstar) {
   if (READY) return;
@@ -667,6 +697,9 @@ extern "C" int zifir_render(const double* p, float* out) {
   memset(out, 0, sizeof(float) * 4 * (size_t)w * h);
   // 4x4'lük bloklar 16'lı paketler hâlinde izlenir; keskin geçişli bloklar ikinci turda ek örnek alır
   int bw = (w + 3) / 4, bh = (h + 3) / 4, extra = (int)p[p_adapt];
+  // aşırı parlak bir yüzeyin karanlığa bakan kenarı doğrusal ortalamada tırtıklı kalır; örnekler geri alınabilir bir eğriyle (c / (1 + enb/K)) sıkıştırılıp toplanır
+  const float ys = p[p_yumusak] > 0 ? 1.f / (float)p[p_yumusak] : 0.f;
+  auto geri = [ys](const float* q, float n, float* o) { float r = q[0] / n, g = q[1] / n, b = q[2] / n, k = 1.f / std::max(1e-4f, 1.f - ys * std::max(r, std::max(g, b))); o[0] = r * k; o[1] = g * k; o[2] = b * k; };
   std::vector<float> buf((size_t)bw * bh * 64, 0.f); std::vector<int> cnt((size_t)bw * bh, 0);
   auto pass = [&](const std::vector<int>& list, int s0, int s1, int ST) {
 #pragma omp parallel
@@ -699,7 +732,7 @@ extern "C" int zifir_render(const double* p, float* out) {
           int ti = s % S; cc.time = tm[ti];
           Out o; trace(cc, te[ti], nR, nU, nF, vi(_mm512_load_si512(sd)), pixang, true, lev, o);
           alignas(64) float q[4][16]; _mm512_store_ps(q[0], o.r.v); _mm512_store_ps(q[1], o.g.v); _mm512_store_ps(q[2], o.b.v); _mm512_store_ps(q[3], o.T.v);
-          for (int k = 0; k < 16; k++) for (int e = 0; e < 4; e++) { float v = q[e][k]; if (!(v < 1e6f)) v = 0; acc[k * 4 + e] += v; }
+          for (int k = 0; k < 16; k++) { float v[4]; for (int e = 0; e < 4; e++) { v[e] = q[e][k]; if (!(v[e] < 1e6f)) v[e] = 0; } float sk = 1.f / (1.f + ys * std::max(v[0], std::max(v[1], v[2]))); for (int e = 0; e < 3; e++) acc[k * 4 + e] += v[e] * sk; acc[k * 4 + 3] += v[3]; }
         }
         cnt[id] += s1 - s0;
       }
@@ -713,7 +746,7 @@ extern "C" int zifir_render(const double* p, float* out) {
     auto sec = [&](const std::vector<int>& L, float th) {
       std::vector<int> hard;
 #pragma omp parallel for
-      for (int id = 0; id < bw * bh; id++) for (int k = 0; k < 16; k++) { const float* q = &buf[(size_t)id * 64 + k * 4]; lum[(size_t)((id / bw) * 4 + (k >> 2)) * LW + (id % bw) * 4 + (k & 3)] = (0.3f * q[0] + 0.59f * q[1] + 0.11f * q[2]) / cnt[id]; }
+      for (int id = 0; id < bw * bh; id++) for (int k = 0; k < 16; k++) { float q[3]; geri(&buf[(size_t)id * 64 + k * 4], cnt[id], q); lum[(size_t)((id / bw) * 4 + (k >> 2)) * LW + (id % bw) * 4 + (k & 3)] = 0.3f * q[0] + 0.59f * q[1] + 0.11f * q[2]; }
       for (int id : L) {
         float worst = 0; int X = (id % bw) * 4, Y = (id / bw) * 4;
         for (int y = std::max(1, Y); y < std::min(LH - 1, Y + 4); y++) for (int x = std::max(1, X); x < std::min(LW - 1, X + 4); x++) {
@@ -731,7 +764,7 @@ extern "C" int zifir_render(const double* p, float* out) {
 #pragma omp parallel for
   for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
     int id = (j / 4) * bw + i / 4; const float* q = &buf[(size_t)id * 64 + ((j & 3) * 4 + (i & 3)) * 4];
-    for (int e = 0; e < 4; e++) out[((size_t)j * w + i) * 4 + e] = q[e] / cnt[id];
+    float* o = &out[((size_t)j * w + i) * 4]; geri(q, cnt[id], o); o[3] = q[3] / cnt[id];
   }
   }
   if (p[p_stars] > 0 && proj == 0) {

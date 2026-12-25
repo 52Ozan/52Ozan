@@ -2,3 +2,4 @@
 __pycache__/
 cikti/
 *.blend1
+gok_*.npy
