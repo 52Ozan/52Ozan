@@ -104,7 +104,7 @@ def birlestir(kls, ad, f, W=None, ham=False, yazili=True, durult=2):
     if ham: return z
     o = isima(z, s.get("mercek", .12), dikey=s.get("dikey", 1.4))
     if s.get("parla", 0) > 0:       # iç ufuk: ışık halkadan taşar, bütün kareyi yutar
-        k = s["parla"]; sm = cv2.GaussianBlur(cv2.resize(z, (w // 16, h // 16), interpolation=cv2.INTER_AREA), (0, 0), (40 + 260 * k) * w / 1920 / 16); o += cv2.resize(sm, (w, h), interpolation=cv2.INTER_CUBIC) * (7 * k ** 2) + 14 * k ** 5
+        k = s["parla"]; sm = cv2.GaussianBlur(cv2.resize(z, (w // 16, h // 16), interpolation=cv2.INTER_AREA), (0, 0), (40 + 260 * k) * w / 1920 / 16); o += cv2.resize(sm, (w, h), interpolation=cv2.INTER_CUBIC) * (7 * k ** 2) + 14 * k ** 5 * np.array([.42, .72, 1.3], np.float32)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); r2 = ((xx / w - .5) ** 2 + ((yy / h - .5) * h / w) ** 2) * 4; o *= (1 - .20 * r2)[..., None]
     c = agx(o); b = c.copy()     # belli belirsiz renk sapması (kenarlarda)
     for k, m in ((0, 1.0006), (2, .9994)): M = np.float32([[m, 0, w / 2 * (1 - m)], [0, m, h / 2 * (1 - m)]]); b[..., k] = cv2.warpAffine(c[..., k], M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
