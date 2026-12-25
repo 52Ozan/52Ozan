@@ -1,7 +1,7 @@
 """Çekimleri kare kare üretir: blender -b --factory-startup -P cek.py -- c1,c2 --olcek 1 --adim 1 --cikti klasor
 
 Arka plan (kara delik) Zifir motoruyla, gemi Cycles ile aynı kameradan çekilir. Geminin ışığı, o karede
-bulunduğu noktadan hesaplanan 360 derecelik Zifir haritasıdır. İki katman ayrı EXR olarak saklanır.
+bulunduğu noktadan hesaplanan 360 derecelik Zifir haritasıdır. İki katman ayrı dosyalarda (npy, npz) saklanır; yarıda kalan çekim aynı komutla sürer.
 """
 import bpy, sys, os, math, time, argparse
 import numpy as np
@@ -76,11 +76,6 @@ def sinir(sc, cam, root, s):
     return r if r[1] - r[0] > .004 and r[3] - r[2] > .004 else None
 
 
-def exr_yaz(yol, a):
-    im = bpy.data.images.new("tmp", a.shape[1], a.shape[0], float_buffer=True, alpha=True); im.colorspace_settings.name = "Linear Rec.709"; b = np.ones((*a.shape[:2], 4), np.float32); b[..., :3] = a[::-1, :, :3]; im.pixels.foreach_set(b.ravel())
-    im.filepath_raw = yol; im.file_format = "OPEN_EXR"; sc = bpy.context.scene; im.save_render(yol, scene=sc) if False else im.save(); bpy.data.images.remove(im)
-
-
 def main():
     Z.lib.zifir_init(420000); sc, root, cam, MT = sahne_kur(); sc.render.resolution_x = W; sc.render.resolution_y = H; os.makedirs(A.cikti, exist_ok=True); fa, fb = map(int, A.faz.split("/")); say = 0
     for ad in A.cekim.split(","):
@@ -93,7 +88,7 @@ def main():
             np.save(bz, B[..., :3].astype(np.float16))
             if s.get("gemisiz"): np.savez(bg, g=np.zeros((1, 1, 4), np.float16), yer=(0, 0)); print(f"KARE {ad} {f}/{n} zifir {t1 - t0:.1f}", flush=True); continue
             if f - son >= s["envher"] or f < son:
-                ew = int(s.get("envw", 1024) * (1 if A.olcek > .6 else .5)); harita_koy(sc, Z.render(ew, ew // 2, s.get("Gisik", s["G"]), s["Rwb"].T.ravel(), proj=1, spp=s.get("envspp", 2), time0=s["zaman"], fall0=s["dus"], **dict(z, stars=0, grid=0, emis=C.DISK["emis"], dens=C.DISK["dens"]))); son = f
+                ew = int(s.get("envw", 1024) * (max(1., A.olcek) if A.olcek > .6 else .5)); harita_koy(sc, Z.render(ew, ew // 2, s.get("Gisik", s["G"]), s["Rwb"].T.ravel(), proj=1, spp=s.get("envspp", 2), time0=s["zaman"], fall0=s["dus"], **dict(z, stars=0, grid=0, emis=C.DISK["emis"], dens=C.DISK["dens"]))); son = f
             kur(sc, root, cam, MT, s, None); k = sinir(sc, cam, root, s); g = np.zeros((1, 1, 4), np.float16); yer = (0, 0)
             if k:
                 sc.render.use_border = sc.render.use_crop_to_border = True; sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = k

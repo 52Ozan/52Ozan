@@ -85,7 +85,7 @@ class ZifirMotoru(bpy.types.RenderEngine):
 
 def isik_haritasi(sahne, konum, en=2048, ornek=4):
     """Kara deliğin verilen noktadan görünüşünü dünya ışığı yapar (Cycles ve Eevee ile çalışır)."""
-    Z = motor(); c, D = delik(sahne); p = D @ (np.array(konum) - c) / sahne.zifir.birim; A = Z.render(en, en // 2, p, D.T.ravel() if False else (D @ np.eye(3)).T.ravel(), proj=1, spp=ornek, **dict(parametre(sahne.zifir, sahne), stars=0, grid=0))
+    Z = motor(); c, D = delik(sahne); p = D @ (np.array(konum) - c) / sahne.zifir.birim; A = Z.render(en, en // 2, p, D.T.ravel(), proj=1, spp=ornek, **dict(parametre(sahne.zifir, sahne), stars=0, grid=0))
     im = bpy.data.images.get("Zifir ışık haritası")
     if im: bpy.data.images.remove(im)
     im = bpy.data.images.new("Zifir ışık haritası", en, en // 2, float_buffer=True, alpha=False); im.colorspace_settings.name = "Linear Rec.709"; b = np.ones((en // 2, en, 4), np.float32); b[..., :3] = A[::-1, :, :3]; im.pixels.foreach_set(b.ravel()); im.update(); im.pack()

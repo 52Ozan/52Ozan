@@ -42,30 +42,42 @@ def belir(t, a, b, g=.7, c=.7): return C.yay((t - a) / g) * (1 - C.yay((t - b + 
 SOL = (30, .055, .90, .02, 300, "sol")
 YAZI = {"a1": [(3.4, 8.6, "Önce yalnızca yıldızlar büküldü.") + SOL],
         "c1": [(2.2, 8.6, "YELKOVAN", 74, .225, .285, .42, 300), (3.1, 8.6, "OLAY UFKUNA DÜŞÜŞ", 19, .225, .372, .50, 400)],
-        "c4": [(4.4, 11.0, "Derinlik, zamanın yavaşlamasıdır.", 30, .055, .115, .02, 300, "sol")],
+        "c4": [(4.6, 11.2, m, 30, .5335, lambda t, d=d: .338 - .0083 * (t - 4.5) + d, .02, 300, "orta") for m, d in (("Derinlik,", -.028), ("zamanın yavaşlamasıdır.", .028))],
         "a3": [(1.8, 7.0, "Işık burada kendi çevresinde döner.", 30, .945, .90, .02, 300, "sag")],
         "c6": [(3.2, 9.8, "Dışarıdan bakan için bu düşüş hiç bitmez.", 30, .595, .27, .02, 300, "orta")],
         "c7": [(7.5, 11.5, "Ufkun kıyısında bütün evren tek bir noktaya sığar.") + SOL],
         "a4": [(2.2, 7.6, "Ötesinde yön yok, yalnızca zaman var.", 30, .5, .90, .02, 300, "orta")]}
 
 
-def birlestir(kls, ad, f, W=None, ham=False):
+def bulanik(g, x0, y0, s, s1, W):
+    """Uzaktaki geminin deklanşör açıkken (yarım kare) ekranda aldığı yol kadar bulanıklığı."""
+    def p(s): d = s["ax"] @ (np.asarray(s["gemi"], float) - np.asarray(s["kam"], float)); return np.array([d[0], -d[1]]) / d[2] / s["tanx"] * W / 2, d[2]
+    (a, d), (b, _) = p(s), p(s1); v = b - a; L = float(np.hypot(*v))
+    if s.get("ic") or d < 45 or L < .6: return g, x0, y0
+    m = int(math.ceil(L)) + 2; g = cv2.copyMakeBorder(g, m, m, m, m, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0)); n = min(24, int(math.ceil(L * 1.5)) + 1); o = np.zeros_like(g); h, w = g.shape[:2]
+    for k in range(n): u = k / (n - 1); o += cv2.warpAffine(g, np.float32([[1, 0, v[0] * u], [0, 1, v[1] * u]]), (w, h), flags=cv2.INTER_LINEAR)
+    return o / n, x0 - m, y0 - m
+
+
+def birlestir(kls, ad, f, W=None, ham=False, yazili=True):
     z = np.load(f"{kls}/{ad}_{f:04d}_z.npy").astype(np.float32); q = np.load(f"{kls}/{ad}_{f:04d}_g.npz"); g = q["g"].astype(np.float32); x0, y0 = q["yer"]; h, w = z.shape[:2]; t = f / C.FPS; s = C.durum(ad, t)
     z = np.nan_to_num(z, nan=0, posinf=60, neginf=0)
     if g.shape[0] > 1:
-        x0, y0 = int(max(0, x0)), int(max(0, y0)); gh, gw = min(g.shape[0], h - y0), min(g.shape[1], w - x0); g = np.nan_to_num(g[:gh, :gw]); rgb, a = g[..., :3], np.clip(g[..., 3:4], 0, 1)
+        g, x0, y0 = bulanik(np.nan_to_num(g), int(x0), int(y0), s, C.durum(ad, min(t + .5 / C.FPS, C.SURE[ad])), w); g = g[max(0, -y0):, max(0, -x0):]; x0, y0 = max(0, x0), max(0, y0); gh, gw = min(g.shape[0], h - y0), min(g.shape[1], w - x0); g = g[:gh, :gw]; rgb, a = g[..., :3], np.clip(g[..., 3:4], 0, 1)
         if "kizar" in s:   # kütleçekimsel kırmızıya kayma: mavi önce söner, sonra yeşil, en son kırmızı
             k = s["kizar"]; rgb = rgb * np.array([min(1.25, 1.35 / k ** .55), 1 / k ** 1.05, 1 / k ** 1.55], np.float32)
         z[y0:y0 + gh, x0:x0 + gw] = z[y0:y0 + gh, x0:x0 + gw] * (1 - a) + rgb
     z = np.minimum(z * s["poz"], 40.)
     if ham: return z
     o = isima(z)
+    if s.get("parla", 0) > 0:       # iç ufuk: ışık halkadan taşar, bütün kareyi yutar
+        k = s["parla"]; sm = cv2.GaussianBlur(cv2.resize(z, (w // 16, h // 16), interpolation=cv2.INTER_AREA), (0, 0), (40 + 260 * k) * w / 1920 / 16); o += cv2.resize(sm, (w, h), interpolation=cv2.INTER_CUBIC) * (7 * k ** 2) + 14 * k ** 5
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); r2 = ((xx / w - .5) ** 2 + ((yy / h - .5) * h / w) ** 2) * 4; o *= (1 - .20 * r2)[..., None]
     c = agx(o); b = c.copy()     # belli belirsiz renk sapması (kenarlarda)
     for k, m in ((0, 1.0006), (2, .9994)): M = np.float32([[m, 0, w / 2 * (1 - m)], [0, m, h / 2 * (1 - m)]]); b[..., k] = cv2.warpAffine(c[..., k], M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     c = b; D = C.SURE[ad]
-    for y in YAZI.get(ad, []):
-        a, e, m, px, X, Y, ar, kal = y[:8]; A = belir(t, a, e)
+    for y in YAZI.get(ad, []) if yazili else ():
+        a, e, m, px, X, Y, ar, kal = y[:8]; A = belir(t, a, e); Y = Y(t) if callable(Y) else Y
         if A > 0:
             M = yazi(w, h, m, px, X, Y, ar + (.05 * (t - a) / (e - a) if px > 60 else 0), kal, y[8] if len(y) > 8 else "orta"); gol = cv2.GaussianBlur(M, (0, 0), (9 if px > 60 else 15) * w / 1920); c = c * (1 - (.55 if px > 60 else .80) * A * np.clip(gol * (1.6 if px > 60 else 3.2), 0, 1))[..., None]; c = c * (1 - M * A)[..., None] + np.array([.97, .95, .91], np.float32) * (M * A)[..., None]
     gr = np.random.default_rng(f * 7 + ord(ad[0]) * 100003 + ord(ad[1])).normal(0, 1, (h, w)).astype(np.float32); gr = cv2.GaussianBlur(gr, (0, 0), .55); l = c.mean(-1); c = c + (gr * (.010 + .016 * np.clip(l * (1 - l) * 4, 0, 1)))[..., None]
@@ -74,15 +86,15 @@ def birlestir(kls, ad, f, W=None, ham=False):
     if ad == "c7": k = 1 - C.yay((t - D + .75) / .7)
     if ad == "a4": k = C.yay((t - .15) / 1.6)
     c = c * k
-    if s.get("parla", 0) > 0: m = s["parla"] ** 1.6; c = c + (np.array([1., .995, .985], np.float32) - c) * m     # iç ufuk: her şey ışığa gömülür
+    if s.get("parla", 0) > .8: c = c + (np.array([1., .995, .985], np.float32) - c) * C.yay((s["parla"] - .8) / .2)
     return np.clip(c, 0, 1)
 
 
 SON = 10.0
 def son_kart(t, W=1920, H=804):
     """Bitiş: beyaz söner, ad ve künye belirir."""
-    c = np.zeros((H, W, 3), np.float32); b = math.exp(-t / .33) * (1 - C.yay((t - 1.0) / .6)); c += b * np.array([1., .97 + .02 * b, .90 + .085 * b], np.float32)
-    for a, e, m, px, X, Y, ar, kal in ((1.6, 9.4, "YELKOVAN", 74, .5, .47, .42, 300), (2.7, 9.4, "KENDİ KARA DELİK MOTORUMUZ · BLENDER", 17, .5, .565, .42, 400), (3.4, 9.4, "HER KAREDE IŞIĞIN YOLU EINSTEIN DENKLEMLERİYLE HESAPLANDI", 13, .5, .62, .36, 400)):
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); r2 = ((xx / W - .5) ** 2 + ((yy / H - .5) * H / W) ** 2) * 4; L = 60 * np.exp(-t * (6.2 + 9 * r2)); c = np.stack([1 - np.exp(-L * k) for k in (1., .92, .84)], -1) if t < 3 else np.zeros((H, W, 3), np.float32)     # gözde kalan ışık: kenarlardan içeri söner
+    for a, e, m, px, X, Y, ar, kal in ((1.6, 9.4, "YELKOVAN", 74, .5, .47, .42, 300), (2.7, 9.4, "ZİFİR KARA DELİK MOTORU VE BLENDER İLE YAPILDI", 17, .5, .565, .42, 400), (3.4, 9.4, "HER KAREDE IŞIĞIN YOLU EINSTEIN DENKLEMLERİYLE HESAPLANDI", 13, .5, .62, .36, 400)):
         A = belir(t, a, e, 1.1, 1.3)
         if A > 0: M = yazi(W, H, m, px, X, Y, ar + (.05 * (t - a) / (e - a) if px > 60 else 0), kal); c = c * (1 - M * A)[..., None] + np.array([.97, .95, .91], np.float32) * (M * A)[..., None] * (.82 if px < 60 else 1)
     f = int(t * C.FPS); gr = cv2.GaussianBlur(np.random.default_rng(90000 + f).normal(0, 1, (H, W)).astype(np.float32), (0, 0), .55); return np.clip(c + (gr * .008)[..., None] * (1 - C.yay((t - SON + 1.) / .9)), 0, 1)

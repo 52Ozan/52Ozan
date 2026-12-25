@@ -116,10 +116,10 @@ def c7(t, D):
     """Kapanan göz: ufkun kıyısından geriye bakış; bütün evren geminin arkasında bir noktaya sığar."""
     q = t / D; N = math.exp(float(yol(t, (0, math.log(.585)), (3.0, math.log(.43)), (6.2, math.log(.215)), (9.0, math.log(.058)), (11.0, math.log(.0085)), (12.5, math.log(.0035)))))
     r = eksen_r(N); G = yorunge(r, 90 - 9 * (1 - yay(t / 6.)) - .02, 180); ax = bak(G, G * 2 + np.array([.03, .02, 0]) * r * (1 - q), yukari=(1, 0, .2), yuvarlan=.38 * q)
-    f, rgt, up = ax[2], ax[0], ax[1]; d = 62 - 14 * q; p = f * d + rgt * (.9 * (1 - q) + .05 * titre(t, .1)) - up * (.9 + 1.3 * (1 - q))
-    il = birim(-f + .10 * (1 - q) * rgt + .05 * up); sol = birim(np.cross(up, il)); R = np.array([il, sol, np.cross(il, sol)]).T
+    f, rgt, up = ax[2], ax[0], ax[1]; d = 50 - 5 * q; p = f * d + rgt * (.9 * (1 - q) + .05 * titre(t, .1)) - up * (.6 + 1.0 * (1 - q) + .05 * titre(t, .09, 4)); e, y = math.radians(22 + 2 * q), math.radians(14 - 4 * q)
+    il = birim(-f * math.cos(e) * math.cos(y) + rgt * math.sin(y) * math.cos(e) - up * math.sin(e)); sol = birim(np.cross(up, il)); R = np.array([il, sol, np.cross(il, sol)]).T     # üç çeyrek, burnu bize dönük: sonda ışık halkasının içinde siluet
     poz = math.exp(float(np.interp(math.log(N), np.log([.0035, .0184, .0331, .0607, .116, .2246, .33, .43, .6]), np.log([.0062, .0062, .0078, .020, .061, .23, .55, .85, 1.]))))
-    return dict(G=G, ax=ax, kam=(0, 0, 0), mm=18 / math.tan(math.radians(43)), gemi=p, R=R @ donus(0, 0, 10 - 13 * q), isik=3.2, zaman=1.0 * t + 11, poz=poz, guc=2., cak=cakar(t, 1.6) * min(1., .4 + poz), envher=2, zif=dict(stars=.42), N=N)
+    return dict(G=G, ax=ax, kam=(0, 0, 0), mm=18 / math.tan(math.radians(43)), gemi=p, R=R @ donus(0, 0, 11 * (1 - q)), isik=4.4, zaman=1.0 * t + 11, poz=poz, guc=2., cak=cakar(t, 1.6) * min(1., .4 + poz), envher=2, zif=dict(stars=.42), N=N)
 
 
 def a1(t, D):
@@ -145,9 +145,9 @@ def a3(t, D):
 def a4(t, D):
     """Ufkun ötesi: içeri düşen göz. Dış evren bir ışık halkasına sıkışır, iç ufka varırken sonsuz maviye kayar."""
     q = t / D; r = float(yol(t, (0, 1.75), (2.6, 1.12), (5.0, .80), (7.6, .660), (9.8, .598), (D, .571))); G = yorunge(r, 62, 180 - 10 * q); u = -birim(G); yk = birim(np.array([0, 0, 1.]) - u[2] * u); sg = np.cross(u, yk)
-    f = birim(u + math.tan(math.radians(27 - 7 * yay(q))) * sg + math.tan(math.radians(1 - 3 * q)) * yk); ax = bak(G, G + f, yukari=yk, yuvarlan=.10 - .16 * q); d = 74 + 74 * yay(q); p = ax[2] * d + ax[0] * (.05 + .05 * q + .008 * titre(t, .12)) * d + ax[1] * (-.13 + .10 * yay(q) + .006 * titre(t, .1, 3)) * d
+    f = birim(u + math.tan(math.radians(27 - 7 * yay(q))) * sg + math.tan(math.radians(1 - 3 * q)) * yk); ax = bak(G, G + f, yukari=yk, yuvarlan=.10 - .16 * q); d = 56 + 60 * yay(q); p = ax[2] * d + ax[0] * (.05 + .05 * q + .008 * titre(t, .12)) * d + ax[1] * (-.13 + .10 * yay(q) + .006 * titre(t, .1, 3)) * d
     il = birim(ax[2] + .10 * ax[1]); sol = birim(np.cross(ax[1], il)); R = np.array([il, sol, np.cross(il, sol)]).T; par = float(np.interp(t, [0, 9.0, 10.3, D], [1, 1, 3.2, 26.]))
-    return dict(G=G, ax=ax, kam=(0, 0, 0), mm=18 / math.tan(math.radians(54)), gemi=p, R=R @ donus(0, 0, -8 + 20 * q), isik=2.2, zaman=.8 * t + 30, dus=1., poz=.125 * par, guc=26., cak=cakar(t), envher=8, zif=dict(stars=1.2, sky=.22), parla=float(np.interp(t, [10.0, D - .15], [0, 1])))
+    return dict(G=G, ax=ax, kam=(0, 0, 0), mm=18 / math.tan(math.radians(54)), gemi=p, R=R @ donus(0, 0, -8 + 20 * q), isik=3., zaman=.8 * t + 30, dus=1., poz=.125 * par, guc=26., cak=cakar(t), envher=8, zif=dict(stars=1.2, sky=.22), parla=float(np.interp(t, [10.0, D - .15], [0, 1])))
 
 
 CEKIM = [("a1", a1, 10.0), ("c1", c1, 11.0), ("c2", c2, 11.0), ("c3", c3, 4.0), ("cv", cv, 6.5), ("a2", a2, 9.5), ("c4", c4, 14.5), ("a3", a3, 8.0), ("c5", c5, 11.5), ("c6", c6, 11.5), ("c7", c7, 12.5), ("a4", a4, 11.0)]

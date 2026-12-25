@@ -130,7 +130,7 @@ def build(coll_name="Kask"):
         c = np.array([.885, -.96 + .32 * i, -.475]); y, z = np.array([0, .145, 0]), Rm @ np.array([0, 0, .150]); V += [c - y - z, c + y - z, c + y + z, c - y + z]; F.append((4 * i + 3, 4 * i + 2, 4 * i + 1, 4 * i))
     me = bpy.data.meshes.new("Ekranlar"); me.from_pydata([tuple(v) for v in V], [], F); uv = me.uv_layers.new(name="uv")
     for i in range(7):   # pilot +X'e bakar: ekranın solu +Y
-        for l, (a, b) in zip(range(4 * i, 4 * i + 4), ((0, 1), (1, 1), (1, 0), (0, 0))): uv.data[l].uv = ((6 - i + (1 - a if False else a)) / 7, b)
+        for l, (a, b) in zip(range(4 * i, 4 * i + 4), ((0, 1), (1, 1), (1, 0), (0, 0))): uv.data[l].uv = ((6 - i + (a)) / 7, b)
     me.materials.append(m); o = bpy.data.objects.new("Ekranlar", me); coll.objects.link(o)
     for q in MT.values(): q.cycles.emission_sampling = "NONE"       # minik lambalar ışık örneklemesini yavaşlatmasın
     # kask yazıları
@@ -138,7 +138,7 @@ def build(coll_name="Kask"):
         cu = bpy.data.curves.new("Yazı", "FONT"); cu.body = body; cu.size = size; cu.space_character = 1.2; cu.align_x = "CENTER"; cu.align_y = "CENTER"; f = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
         if __import__("os").path.exists(f): cu.font = bpy.data.fonts.load(f, check_existing=True)
         o = bpy.data.objects.new("Yazı", cu); coll.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
-        co = np.array([v.co for v in me.vertices]); R_ = .165; P = elips(np.array([Matrix.Rotation(0, 3, "Z") @ Vector((math.cos(al - c[1] / R_) , math.sin(c[0] / R_), math.sin(al - c[1] / R_) * 1.0)) for c in co]) if False else np.stack([np.cos(al + co[:, 1] / R_) * np.cos(co[:, 0] / R_), np.cos(al + co[:, 1] / R_) * np.sin(co[:, 0] / R_), np.sin(al + co[:, 1] / R_)], -1), .0130)
+        co = np.array([v.co for v in me.vertices]); R_ = .165; P = elips(np.stack([np.cos(al + co[:, 1] / R_) * np.cos(co[:, 0] / R_), np.cos(al + co[:, 1] / R_) * np.sin(co[:, 0] / R_), np.sin(al + co[:, 1] / R_)], -1), .0130)
         me.vertices.foreach_set("co", P.ravel()); me.materials.clear(); me.materials.append(MT[mat]); me.update(); n = len(me.vertices)
         for nm, val in (("tone", .3), ("edge", 0.), ("grime", .3)): a = me.attributes.new(nm, "FLOAT", "POINT"); a.data.foreach_set("value", np.full(n, val, np.float32))
         o = bpy.data.objects.new("Kask yazısı " + body, me); coll.objects.link(o)

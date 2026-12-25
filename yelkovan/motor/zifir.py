@@ -55,3 +55,20 @@ def buyut(a, w, h):
 def render_hizli(w, h, pos, ax, oran=.75, stars=1., **kw):
     """Gaz ve gökyüzü 'oran' ölçeğinde, yıldızlar tam çözünürlükte."""
     a = buyut(render(int(round(w * oran)), int(round(h * oran)), pos, ax, stars=0, **kw), w, h); kw["spp"] = 0; return render(w, h, pos, ax, stars=stars, taban=a, **kw)
+
+
+def dondur(pos, ax, R, spin=BASE["spin"], fall=0.):
+    """Aynı gözlemcinin çerçevesini döndürür: R'nin satırları, 'ax' çerçevesindeki yeni sağ, yukarı ve ileri yönlerdir.
+
+    Bükülmüş uzayda "dik" olmak metriğe bağlıdır: yönleri koordinatlarda döndürmek az da olsa kayma yapar.
+    Birbirine eklenecek görüntüler (küp yüzleri) bu yüzden tek bir yerel çerçeveden türetilir.
+    """
+    x, y, z = map(float, pos); a = spin; b = x * x + y * y + z * z - a * a; r2 = .5 * (b + math.sqrt(b * b + 4 * a * a * z * z)); r = math.sqrt(r2)
+    f = 2 * r / (r2 + a * a * z * z / r2); l = np.array([1, (r * x + a * y) / (r2 + a * a), (r * y - a * x) / (r2 + a * a), z / r]); g = np.diag([-1., 1, 1, 1]) + f * np.outer(l, l)
+    al = 1 / math.sqrt(1 + f); un = np.array([al * (1 + f), *(-al * f * l[1:])]); us = np.array([1 / math.sqrt(-g[0, 0]), 0, 0, 0]) if g[0, 0] < -1e-6 else un
+    u = (1 - fall) * us + fall * un; u /= math.sqrt(-u @ g @ u); E = np.zeros((3, 4)); E[:, 1:] = np.reshape(ax, (3, 3)); yapilan = []
+    for k in (2, 1, 0):
+        v = E[k] + (E[k] @ g @ u) * u
+        for j in yapilan: v = v - (v @ g @ E[j]) * E[j]
+        E[k] = v / math.sqrt(v @ g @ v); yapilan.append(k)
+    V = np.reshape(R, (3, 3)) @ E; return (V[:, 1:] - V[:, :1] / u[0] * u[1:]).ravel()

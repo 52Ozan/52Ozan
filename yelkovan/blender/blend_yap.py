@@ -17,8 +17,8 @@ def kure_harita(s, en, spp=2, ek=2):
     n = int(en / 4 * 1.12) // 4 * 4; E = np.eye(3); yuz = []; z = dict(C.DISK); z.update(s.get("zif", {})); R = np.asarray(s["Rwb"], float)
     for ek3 in range(3):
         for isr in (1, -1):
-            f = isr * E[ek3]; u = E[2] if ek3 < 2 else E[0]; r = np.cross(f, u); A = np.array([r, u, f]) @ R.T
-            yuz.append((r, u, f, Z.render(n, n, s["G"], A.ravel(), spp=spp, adapt=ek, tanx=1.02, time0=s["zaman"], fall0=s["dus"], **z)[..., :3])); print("yüz", len(yuz), flush=True)
+            f = isr * E[ek3]; u = E[2] if ek3 < 2 else E[0]; r = np.cross(f, u); A = Z.dondur(s["G"], R.T, np.array([r, u, f]), fall=s["dus"])      # yüzler tek yerel çerçeveden: ek yeri olmaz
+            yuz.append((r, u, f, Z.render(n, n, s["G"], A, spp=spp, adapt=ek, tanx=1.02, time0=s["zaman"], fall0=s["dus"], **z)[..., :3])); print("yüz", len(yuz), flush=True)
     o = np.zeros((en // 2, en, 3), np.float32); ph = -((np.arange(en) + .5) / en - .5) * 2 * np.pi
     for a in range(0, en // 2, 256):
         th = (.5 - (np.arange(a, min(a + 256, en // 2)) + .5) / (en // 2)) * np.pi; c = np.cos(th)[:, None]; D = np.stack([c * np.cos(ph), c * np.sin(ph), np.repeat(np.sin(th)[:, None], en, 1)], -1); b = np.abs(D).argmax(-1); par = np.zeros((*b.shape, 3), np.float32)

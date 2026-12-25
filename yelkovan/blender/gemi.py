@@ -44,7 +44,7 @@ class Mesh:
 
 def pchip(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float); h = np.diff(x); d = np.diff(y) / h; m = np.zeros_like(y)
-    m[1:-1] = np.where(d[:-1] * d[1:] > 0, 3 * (h[:-1] + h[1:]) / np.maximum((2 * h[1:] + h[:-1]) / np.where(d[:-1] == 0, 1, d[:-1]) + (h[1:] + 2 * h[:-1]) / np.where(d[1:] == 0, 1, d[1:]), 1e-9) if False else 0, 0)
+    m[1:-1] = np.where(d[:-1] * d[1:] > 0, 0, 0)
     w1, w2 = 2 * h[1:] + h[:-1], h[1:] + 2 * h[:-1]
     ok = d[:-1] * d[1:] > 0
     m[1:-1][ok] = ((w1 + w2)[ok]) / (w1[ok] / d[:-1][ok] + w2[ok] / d[1:][ok])
@@ -527,7 +527,7 @@ def build(coll_name="Yelkovan"):
             tris = tessellate_polygon([[Vector((p[0], p[2], 0)) for p in P]]); co = wrap(P.copy(), s, h, h); me.from_pydata(co.tolist(), [], [tuple(t) for t in tris]); put(me, mat, "Bayrak")
         for i in range(15):
             for j in range(10): poly([(.1 * i, .1 * j), (.1 * (i + 1), .1 * j), (.1 * (i + 1), .1 * (j + 1)), (.1 * i, .1 * (j + 1))], "bayrak_al", .046)
-        t0 = math.acos((.0625**2 + .25**2 - .20**2) / (2 * .0625 * .25)); t1 = math.acos((.0625**2 + .20**2 - .25**2) / (2 * .0625 * .20)); O = [(.5 + .25 * math.cos(t), .5 + .25 * math.sin(t)) for t in np.linspace(t0, 2 * math.pi - t0, 40)]; I = [(.5625 + .20 * math.cos(t), .5 + .20 * math.sin(t)) for t in np.linspace(-(math.pi - t1), -(math.pi + t1) , 40)] if False else [(.5625 + .20 * math.cos(t), .5 + .20 * math.sin(t)) for t in np.linspace(2 * math.pi - (math.pi - t1), math.pi - t1, 40)]
+        t0 = math.acos((.0625**2 + .25**2 - .20**2) / (2 * .0625 * .25)); t1 = math.acos((.0625**2 + .20**2 - .25**2) / (2 * .0625 * .20)); O = [(.5 + .25 * math.cos(t), .5 + .25 * math.sin(t)) for t in np.linspace(t0, 2 * math.pi - t0, 40)]; I = [(.5625 + .20 * math.cos(t), .5 + .20 * math.sin(t)) for t in np.linspace(2 * math.pi - (math.pi - t1), math.pi - t1, 40)]
         poly(O + I[1:-1], "bayrak_ak", .051); poly([(.8208 - (.125 if k % 2 == 0 else .0477) * math.cos(k * math.pi / 5), .5 + (.125 if k % 2 == 0 else .0477) * math.sin(k * math.pi / 5)) for k in range(10)], "bayrak_ak", .051)
     # ışıklar
     def lamp(name, p, r, m):

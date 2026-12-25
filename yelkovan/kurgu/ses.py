@@ -24,8 +24,6 @@ def ekle(x, t, g=1., pan=0., yanki=.3):
     if m <= 0: return
     if x.ndim == 1: a = (pan + 1) * np.pi / 4; x = np.stack([x * np.cos(a), x * np.sin(a)], 1) * 1.2
     KURU[i:i + m] += x[:m] * g; ISLAK[i:i + m] += x[:m] * g * yanki
-def yavas(d, hz, seed):   # yumuşak rastgele dalgalanma, -1..1
-    r = np.random.default_rng(seed); k = max(4, int(d * hz) + 4); return np.interp(np.linspace(0, k - 1, int(d * SR)), np.arange(k), r.uniform(-1, 1, k)) if False else sg.resample_poly(np.repeat(r.uniform(-1, 1, k), 1), 1, 1) if False else _kub(r.uniform(-1, 1, k + 3), int(d * SR))
 def _kub(p, m):
     x = np.linspace(1, len(p) - 2.001, m); i = x.astype(int); f = x - i; a, b, c, d = p[i - 1], p[i], p[i + 1], p[np.minimum(i + 2, len(p) - 1)]
     return b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
