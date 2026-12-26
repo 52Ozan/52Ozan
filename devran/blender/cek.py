@@ -90,7 +90,10 @@ class Gemi:
     def cek(self, s, W, H, spp, tohum=0, dosya="/tmp/_g.exr"):
         k = (s["ad"], round(s["t"] * C.FPS) // s["envher"])
         if self.son != k: self.sahne.harita(self.sc, cevre(s, 1024 if W > 1000 else 512), s["isik"], s["yansi"]); self.son = k
-        self.kur(s); b = self.sinir(s, W, H)
+        self.kur(s)
+        if self.tur[1]:                                                    # yakın gövde: kamera dönerken köşeler boş kalmasın diye iki yandan taşkın çekilir
+            p = 160 * W // C.W0; self.cam.data.lens = s["mm"] * W / (W + 2 * p); g, z, i, _ = self.sahne.cek_kat(self.sc, W + 2 * p, H, spp, dosya, None, tohum); return g, z, i, (-p, 0)
+        b = self.sinir(s, W, H)
         if b is None: return np.zeros((1, 1, 4), np.float32), np.full((1, 1), 1e10, np.float32), np.zeros((1, 1), np.uint8), (0, 0)
         return self.sahne.cek_kat(self.sc, W, H, spp, dosya, b, tohum)
 

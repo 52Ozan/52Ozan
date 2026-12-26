@@ -115,6 +115,18 @@ def beneksiz(o, Z):
     e = cv2.dilate(z, k) > cv2.erode(z, k) * 1.012 + .015; e = cv2.GaussianBlur(e.astype(np.float32), (3, 3), .7)[..., None]; return o * (1 - e) + cv2.GaussianBlur(o, (3, 3), .62) * e
 
 
+def yama(o, Z, m):
+    """Hiçbir anahtar karede görünmeyen küçük alanlar (m), kenarlarındaki uzak yüzeyin ayna görüntüsüyle kapanır."""
+    h, w = Z.shape; n, et, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8)); gec = ~m & (o[..., 3] > .5) & (Z < 1e8); kay = np.zeros((h, w), bool); k5 = np.ones((5, 5), np.uint8)
+    for c in range(1, n):
+        x, y, a, b, _ = st[c]; dl = np.s_[max(0, y - 4):y + b + 4, max(0, x - 4):x + a + 4]; e = et[dl] == c; q = (cv2.dilate(e.astype(np.uint8), k5) > 0) & gec[dl]
+        if not q.any(): continue
+        z = Z[dl][q]; u, v = np.percentile(z, (4, 96)); kay[dl] |= q & (Z[dl] > (math.sqrt(u * v) if v > u * 1.06 else 0))       # önde duran direk değil, arkadaki duvar örnek alınır
+    if not kay.any(): return o, Z
+    _, l = cv2.distanceTransformWithLabels((~kay).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); yer = np.zeros(int(l.max()) + 1, np.int64); yer[l[kay]] = np.flatnonzero(kay); y, x = np.nonzero(m); s = yer[l[y, x]]; sy, sx = s // w, s % w; ay, ax = np.clip(2 * sy - y, 0, h - 1), np.clip(2 * sx - x, 0, w - 1); iyi = gec[ay, ax] & (np.abs(Z[ay, ax] - Z[sy, sx]) < .12 * Z[sy, sx]); ay, ax = np.where(iyi, ay, sy), np.where(iyi, ax, sx)
+    o = o.copy(); Z = Z.copy(); o[y, x] = o[ay, ax]; Z[y, x] = Z[sy, sx]; g = cv2.GaussianBlur(o, (0, 0), 1.6); e = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.2)[..., None]; return np.where(m[..., None], g, o * (1 - e) + g * e).astype(np.float32), Z
+
+
 class Gemi:
     """Bir çekimin Cycles anahtar karelerinden istenen kareyi kurar."""
     def __init__(self, kls, ad, W=1920, H=804):
@@ -140,6 +152,11 @@ class Gemi:
             if i in L0 and i in L1: M[i] = P1 @ (np.asarray(L1[i]) @ np.linalg.inv(np.asarray(L0[i]))) @ ters
         Z, U, V, N, ZY, UY, VY = _tara(z, no, M, self.W, self.H, x0, y0, 16); r = cv2.remap(g, U, V, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT); r[U < 0] = 0; y = cv2.remap(g, UY, VY, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT); return Z, np.maximum(r, 0), N, np.where((UY >= 0) & (y[..., 3] > .98), ZY, 1e9).astype(np.float32), y
 
+    def gok(self, k, s1):
+        """k anahtar karesinde gökyüzünün görüldüğü yönler, s1'in bakışıyla."""
+        g, _, _, (x0, y0), _, _ = self.anahtar(k); s0 = C.durum(self.ad, k / C.FPS); A = lambda s: kamera({**s, "kam": (0, 0, 0)}, self.W, self.H)[:, :3]; h, w = g.shape[:2]; p = max(0, -x0); q = np.ones((self.H, self.W + 2 * p), np.uint8); q[y0:y0 + h, x0 + p:x0 + p + w] = g[..., 3] < .5
+        return cv2.warpPerspective(q, np.array([[1, 0, p], [0, 1, 0], [0, 0, 1.]]) @ A(s0) @ np.linalg.inv(A(s1)), (self.W, self.H), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP) > 0
+
     def kare(self, f):
         """f karesi: RGBA (önceden çarpılmış), derinlik, parça numarası."""
         W, H = self.W, self.H; s1 = C.durum(self.ad, f / C.FPS); P1 = kamera(s1, W, H); L1 = C.dunya(s1); K = self.K; j = int(np.searchsorted(K, f)); yak = [k for k in K[max(0, j - 2):j + 2]]; ad = np.median(np.diff(K)) if len(K) > 1 else 8; L = []
@@ -154,8 +171,19 @@ class Gemi:
         for w, k, (Z, r, N, _, _) in sorted(T, key=lambda t: t[0]):
             m = (Z < ZM * (1.0035 if self.ad == "e" else 1.012) + .06); top += r * (w * m)[..., None]; ag += w * m; NO = np.where(m & (Z < 1e8), N, NO)
         o = top / np.maximum(ag, 1e-6)[..., None]; bos = (ZM > 1e8) | (o[..., 3] < .5)
+        if self.ad not in "ck" and bos.any():                              # direklerin arkasında açılan yerler daha uzak anahtarlarda görünüyorsa oradan alınır
+            gk = np.zeros((H, W), bool); b0 = bos.copy()
+            for k in K[max(0, j - 1):j + 1]: gk |= self.gok(k, s1)
+            bos &= ~cv2.dilate(gk.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+            for k in sorted((k for k in K[max(0, j - 3):j + 3] if k not in [t[1] for t in T]), key=lambda k: abs(k - f)):
+                if bos.sum() < 40: break
+                t = self.tasi(k, s1, P1, L1)
+                if t is None: continue
+                m = bos & (t[0] < 1e8) & (t[1][..., 3] > .9); o = np.where(m[..., None], t[1], o); ZM = np.where(m, t[0], ZM); NO = np.where(m, t[2], NO); bos &= ~m; b0 &= ~m
+            bos = bos if self.ad == "b" else b0
         for w, k, (Z, r, N, ZY, y) in sorted(T, key=lambda t: t[0]):       # hiçbir karede görünmeyen yarıklar
-            m = bos & (ZY < 1e8); o = np.where(m[..., None], y, o); ZM = np.where(m, ZY, ZM)
+            m = bos & (ZY < 1e8); o = np.where(m[..., None], y, o); ZM = np.where(m, ZY, ZM); bos = bos & ~m if self.ad == "b" else bos
+        if self.ad == "b" and bos.any(): o, ZM = yama(o, ZM, bos)
         dolu = (o[..., 3] > .9).astype(np.float32); n8 = cv2.boxFilter(dolu, -1, (3, 3), normalize=False); m = (o[..., 3] < .5) & (n8 >= 6)      # tek piksellik delikler komşulardan kapanır
         if m.any(): q = cv2.boxFilter(o * dolu[..., None], -1, (3, 3), normalize=False) / np.maximum(n8, 1)[..., None]; zq = cv2.boxFilter(np.where(dolu > 0, np.minimum(ZM, 5e4), 0).astype(np.float32), -1, (3, 3), normalize=False) / np.maximum(n8, 1); o = np.where(m[..., None], q, o).astype(np.float32); ZM = np.where(m, zq, ZM).astype(np.float32)
         return beneksiz(o, ZM), ZM, NO, P1, L1
