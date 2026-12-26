@@ -1,0 +1,8 @@
+__pycache__/
+*.so
+*.raw
+*.npz
+*.exr
+*.wav
+cikti/
+kare/
