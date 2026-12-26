@@ -1,4 +1,4 @@
-"""Katmanları üretir. python cek.py a,b --katman arka|gemi --olcek 1 --adim 2 --faz 0/1 --cikti klasor
+"""Katmanları üretir. python cek.py a,b --katman arka|gemi --olcek .8333 --adim 2 --faz 0/1 --cikti klasor
 
 arka: kara delik, gaz ve gökyüzü (yıldızsız) + yıldızlara kalan geçirgenlik. gemi: Cycles anahtar kareleri; renk, derinlik ve parça numarası.
 Var olan kareler atlanır, yarıda kalan iş aynı komutla sürer.
@@ -50,7 +50,7 @@ def harita_uzak(s):
 def cevre(s, w=1024):
     """Geminin bulunduğu yerden 360 derecelik ışık haritası (Blender düzeni)."""
     z = {k: v for k, v in s["mot"].items() if not k.startswith("gemi")}; e = M.render(w, w // 2, s["G"], np.eye(3), proj=1, spp=2, **{**z, **ortak(s), "stars": 0})[..., :3]; e = np.minimum(np.nan_to_num(e), 60.)
-    return e + np.float32([.35, .55, 1.]) * s.get("dolgu", 0.) * 26 / max(s.get("isik", 26), 1e-3)
+    return e + np.float32([.50, .65, 1.]) * s.get("dolgu", 0.) * 26 / max(s.get("isik", 26), 1e-3)
 
 
 class Gemi:
@@ -58,6 +58,9 @@ class Gemi:
     def __init__(self):
         import bpy, sahne, gemi, kopma, malzeme
         self.bpy, self.sahne, self.malzeme = bpy, sahne, malzeme; self.sc, self.cam = sahne.temiz(); sahne.katmanli(self.sc); self.kok, self.don, self.MT = gemi.kur(); kol = bpy.data.collections.new("Levhalar"); self.sc.collection.children.link(kol); self.levha = kopma.kur(self.MT, kol); self.kolL = kol; self.son = None
+        for m in bpy.data.materials:                                       # pikselden küçük pürüz basamakları hesaplanmaz
+            for x in (m.node_tree.nodes if m.node_tree else ()):
+                if x.type == "TEX_NOISE" and not x.inputs["Detail"].is_linked: x.inputs["Detail"].default_value = {8.: 5.5, 7.: 4.}.get(round(x.inputs["Detail"].default_value, 3), x.inputs["Detail"].default_value)
         P = []                                                             # ekrandaki kutuyu bulmak için dış noktalar
         for k in range(24): a = k / 24 * 2 * math.pi; P += [(x, 46.5 * math.cos(a), 46.5 * math.sin(a)) for x in (-13.8, 8.2)]
         P += [(x, y, z) for x in (-51, 35.2) for y in (-6.8, 6.8) for z in (-6.8, 6.8)] + [(x, y * 24.5, 0) for x in (-25, -36.5) for y in (-1, 1)] + [(x, 0, y * 24.5) for x in (-25, -36.5) for y in (-1, 1)]; self.P = np.array(P)
@@ -69,8 +72,8 @@ class Gemi:
             for i, o in enumerate(self.levha): o.matrix_world = mathutils.Matrix(L[3 + i].tolist())
         g = lambda ad: n[ad].node_tree.nodes["Güç"].outputs[0]; g("alev").default_value = 7 * s["guc"]; g("huzme").default_value = 1.5 * s["guc"]
         for o in self.bpy.data.objects:
-            if "hüzme" in o.name: o.hide_render = s["guc"] < .01
-        cak = max(math.exp(-((s["t"] % 1.6) / .05) ** 2), math.exp(-(((s["t"] - .22) % 1.6) / .05) ** 2)); g("isik_beyaz").default_value = 420 * cak + 2.; k = 1 - s.get("sonuk", 0.)
+            if "hüzme" in o.name: o.hide_render = True          # motor huzmeleri birleştirmede hacim olarak çizilir
+        cak = max(math.exp(-((s["t"] % 1.6) / .05) ** 2), math.exp(-(((s["t"] - .22) % 1.6) / .05) ** 2)); g("isik_beyaz").default_value = 3.; k = 1 - s.get("sonuk", 0.)
         if s.get("alarm"): k *= .72 + .28 * (math.sin(s["t"] * 23) * math.sin(s["t"] * 7.7) > -.45)
         self.malzeme.isiklar(n, max(k, 0.)); self.sahne.kamera(self.cam, s["kam"], s["ax"], s["mm"])
 
@@ -92,16 +95,21 @@ class Gemi:
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("cekim"); ap.add_argument("--katman", default="arka"); ap.add_argument("--olcek", type=float, default=1.); ap.add_argument("--adim", type=int, default=2); ap.add_argument("--faz", default="0/1"); ap.add_argument("--cikti", default="/tmp/devran/kare"); ap.add_argument("--spp", type=int, default=0); ap.add_argument("--kareler", default=""); A = ap.parse_args()
-    W, H = int(C.W0 * A.olcek) // 2 * 2, int(C.H0 * A.olcek) // 2 * 2; os.makedirs(A.cikti, exist_ok=True); fa, fb = map(int, A.faz.split("/")); motor_kur(); G = Gemi() if A.katman == "gemi" else None
+    ap = argparse.ArgumentParser(); ap.add_argument("cekim"); ap.add_argument("--katman", default="arka"); ap.add_argument("--olcek", type=float, default=1.); ap.add_argument("--adim", type=int, default=0); ap.add_argument("--faz", default="0/1"); ap.add_argument("--cikti", default="/tmp/devran/kare"); ap.add_argument("--spp", type=int, default=0); ap.add_argument("--kareler", default=""); A = ap.parse_args()
+    k = round(12 * A.olcek); W, H = 160 * k, 67 * k; os.makedirs(A.cikti, exist_ok=True); fa, fb = map(int, A.faz.split("/")); motor_kur(); G = None; ge = A.katman == "gemi"
     for ad in A.cekim.split(","):
-        n = int(round(C.SURE[ad] * C.FPS)); L = [int(x) for x in A.kareler.split(",")] if A.kareler else sorted({*range(0, n, A.adim), n - 1})
-        if not G: yakin(ad)
+        n = int(round(C.SURE[ad] * C.FPS)); L = [int(x) for x in A.kareler.split(",")] if A.kareler else C.anahtarlar(ad, A.adim) if ge else sorted({*range(0, n, A.adim or C.ADIM[ad]), n - 1})
+        if not ge: yakin(ad)
         for f in L[fa::fb]:
-            yol = f"{A.cikti}/{ad}_{f:04d}_{'g' if G else 'a'}.npz"
+            yol = f"{A.cikti}/{ad}_{f:04d}_{'g' if ge else 'a'}.npz"
             if os.path.exists(yol): continue
             t0 = time.time(); s = C.durum(ad, f / C.FPS)
-            if G:
+            if ge and ad in C.KABIN:
+                import kabin
+                if not isinstance(G, kabin.Kabin): G = kabin.Kabin()
+                veri = dict(g=G.cek(s, W, H, A.spp or 18, f, f"/tmp/_{os.getpid()}.exr").astype(np.float16))
+            elif ge:
+                if not isinstance(G, Gemi): G = Gemi()
                 g, z, i, yer = G.cek(s, W, H, A.spp or 14, f, f"/tmp/_{os.getpid()}.exr"); veri = dict(g=g.astype(np.float16), z=G.sahne.z_kodla(z), i=i, yer=yer)
             else: a = arka(s, C.durum(ad, min((f + .5) / C.FPS, C.SURE[ad])), W, H, A.spp or s.get("spp", 3), 3, f + 1); veri = dict(a=a.astype(np.float16))
             np.savez(yol[:-4] + f".{os.getpid()}.npz", **veri); os.replace(yol[:-4] + f".{os.getpid()}.npz", yol); print(f"KARE {ad} {f}/{n} {A.katman} {time.time() - t0:.1f}", flush=True)

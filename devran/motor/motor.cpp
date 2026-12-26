@@ -65,7 +65,7 @@ SI vm ornek(const Duzey& L, vf u, vf v, vf w, vf foot, vf rr, vf zar, vm m, vf o
   m &= (sv > vf(0.f)) & (sv < vf(1.f)) & (sw > vf(0.f)) & (sw < vf(L.nw - 1.001f)); if (!L.tam) { vf e = vmin(vmin(su, vf(1.f) - su), vmin(sv, vf(1.f) - sv)) * vf(1.f / 0.10f); m &= e > fract(zar * vf(7.31f) + vf(0.37f)); }
   if (!m) return m;
   vf tex = vmax(rr * vf((L.v1 - L.v0) / L.nv[0]), rr * vf(TAU * (L.u1 - L.u0) / L.nu[0]) * vf(0.7f));
-  vf lv = clamp(vmax(vlog2(vmax(foot * rcp(tex), 1e-3f)), vf(1.9f) * (vf(1.f) - smooth(DA.rin * 1.12f, DA.rin * 1.75f, rr))) + zar - vf(0.35f), 0.f, L.nm - 1.f); __m512i li = _mm512_cvttps_epi32(lv.v);
+  vf lv = clamp(vmax(vlog2(vmax(foot * rcp(tex), 1e-3f)), vf(1.2f) * (vf(1.f) - smooth(DA.rin * 1.10f, DA.rin * 1.50f, rr))) + zar - vf(0.35f), 0.f, L.nm - 1.f); __m512i li = _mm512_cvttps_epi32(lv.v);
   __m512i NU = _mm512_permutexvar_epi32(li, _mm512_load_si512(L.nu)), NV = _mm512_permutexvar_epi32(li, _mm512_load_si512(L.nv)), OF = _mm512_permutexvar_epi32(li, _mm512_load_si512(L.of));
   vf fu = su * vf(_mm512_cvtepi32_ps(NU)) - vf(0.5f), fv = clamp(sv * vf(_mm512_cvtepi32_ps(NV)) - vf(0.5f), 0.f, vf(_mm512_cvtepi32_ps(NV)) - vf(1.001f));
   vf bu = vfloor(fu), bv = vfloor(fv), bw = vfloor(sw), a = fu - bu, b = fv - bv, c = sw - bw;
@@ -183,7 +183,7 @@ static void trace(const Ctx& c, const Tetrad& te, vf nR, vf nU, vf nF, vf jit, v
             vf as = vf(c.serit) * (vf(1.f) - smooth(DA.rin * 1.25f, DA.rin * 2.9f, rr)); vm yk = m & (as > vf(0.01f));
             if (yk) { vf nn = serit_doku(u, lr, w, rr, foot, yk) * as; isi = sel(yk, clamp(isi * (vf(1.f) - vf(0.5f) * sat(as)) + nn * vf(2.3f) - vf(0.25f) * as, -2.8f, 1.3f), isi); gaz = sel(yk, gaz * vexp(nn * vf(1.2f)), gaz);
               // en içte pamuk gibi kümeler yerine düzgün, ince bir tabaka
-              vf dz2 = vf(1.f) - smooth(DA.rin * 1.05f, DA.rin * 1.85f, rr), duz = vf(2.6f) * vexp(w * w * vf(-1.5f) + nn * vf(0.9f)) * smooth(DA.rin * 0.90f, DA.rin * 1.10f, rr + nn * vf(0.35f)); gaz = sel(yk, mix(gaz, duz, dz2), gaz); toz = sel(yk, toz * (vf(1.f) - dz2), toz); }
+              vf dz2 = vf(1.f) - vf(0.88f) * smooth(DA.rin * 0.99f, DA.rin * 1.20f, rr), duz = vf(2.6f) * vexp(w * w * vf(-1.5f) + nn * vf(0.9f) - vmax(vf(DA.rin * 1.02f) - rr - nn * vf(0.10f), 0.f) * vf(5.5f)) * smooth(DA.rin * 0.80f, DA.rin * 0.90f, rr); gaz = sel(yk, mix(gaz, duz, dz2), gaz); toz = sel(yk, toz * (vf(1.f) - dz2), toz); }
           }
           vf den = rr * rr * rr - vf(3.f) * rr * rr + vf(2.f) * a * r15, ut = (r15 + a) * rsqrt(vmax(den, 0.25f)), k = vf(c.dens) * dl * rcp(H), sg = k * gaz, sd = k * toz * vf(c.tozk);
           P.g = rcp(vmax(ut * (pt + Om * Lq), 0.05f)); P.sg = _mm512_maskz_mov_ps(m, sg.v); P.sd = _mm512_maskz_mov_ps(m, sd.v); P.tot = P.sg + P.sd; P.rr = rr; P.w = w; P.H = H; P.gaz = gaz; P.toz = toz; P.isi = isi; P.isik = isik; P.m = m;
