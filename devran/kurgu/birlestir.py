@@ -5,7 +5,7 @@ python birlestir.py a,b --arka klasor --gemi klasor --cikti klasor [--faz 0/2] [
 import argparse, math, os, sys, time
 import numpy as np, cv2
 YER = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [YER, os.path.join(YER, "..", "blender"), os.path.join(YER, "..", "motor")]
-import cekimler as C, ara, canli, renk, huzme
+import cekimler as C, ara, canli, fener, renk, huzme
 W, H = C.W0, C.H0
 yay = C.yay
 
@@ -245,7 +245,7 @@ class Kurgu:
         return b, s
 
     def kare(self, ad, f, yazili=True):
-        b, s = self.ham(ad, f); t = s["t"]; D = C.SURE[ad]; o = np.minimum(b * s["poz"], 60.); o = renk.isima(o, s.get("mercek", .12)); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); r2 = ((xx / W - .5) ** 2 + ((yy / H - .5) * H / W) ** 2) * 4; o *= (1 - .17 * r2)[..., None]
+        b, s = self.ham(ad, f); t = s["t"]; D = C.SURE[ad]; o = np.minimum(b * s["poz"], 60.); o = fener.ciz(o, t, s).astype(np.float32) if ad == "s" else o; o = renk.isima(o, s.get("mercek", .12)); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); r2 = ((xx / W - .5) ** 2 + ((yy / H - .5) * H / W) ** 2) * 4; o *= (1 - .17 * r2)[..., None]
         if "sars" in s:                                                   # kamera sarsıntısı (dönüş): bütün katmanlar birlikte
             dx, dy, a = s["sars"]; M = cv2.getRotationMatrix2D((W / 2, H / 2), math.degrees(a), 1.012); M[:, 2] += (dx * W / C.W0, dy * W / C.W0); o = cv2.warpAffine(o, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); o = np.maximum(o, 0)
         c = renk.film(o.astype(np.float32)); d = c.copy()

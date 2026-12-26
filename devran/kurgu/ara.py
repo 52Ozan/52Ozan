@@ -242,7 +242,10 @@ class Arka:
 
     def dondur(self, a, k, s1):
         """Kamera dönüşünü ve odak değişimini çıkarır: k karesi s1'in bakışıyla."""
-        h, w = a.shape[:2]; s0 = C.durum(self.ad, k / C.FPS); K = lambda s: np.array([[w / 2 * s["mm"] / 18, 0, (w - 1) / 2], [0, -w / 2 * s["mm"] / 18, (h - 1) / 2], [0, 0, 1.]]); H = K(s0) @ np.asarray(s0["ax"]) @ np.asarray(s1["ax"]).T @ np.linalg.inv(K(s1)); return cv2.warpPerspective(a, H, (w, h), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE), H
+        h, w = a.shape[:2]; s0 = C.durum(self.ad, k / C.FPS)
+        if s1["mot"].get("proj") == 2:                                     # ufkun içi: bakış bir düzlem değil, bütün gökyüzü; gözlemci sürüklendikçe görüntü merkezin çevresinde döner
+            pay = float(np.interp((s0["t"] + s1["t"]) / 2, (19, 22, 25, 30), (.40, .58, .80, 1.02))); M = np.eye(3); M[:2] = cv2.getRotationMatrix2D(((w - 1) / 2, (h - 1) / 2), -(s1["donus"] - s0["donus"]) * pay, s1["mm"] / s0["mm"]); H = np.linalg.inv(M); return cv2.warpPerspective(a, H, (w, h), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE), H
+        K = lambda s: np.array([[w / 2 * s["mm"] / 18, 0, (w - 1) / 2], [0, -w / 2 * s["mm"] / 18, (h - 1) / 2], [0, 0, 1.]]); H = K(s0) @ np.asarray(s0["ax"]) @ np.asarray(s1["ax"]).T @ np.linalg.inv(K(s1)); return cv2.warpPerspective(a, H, (w, h), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE), H
 
     def kare(self, f):
         K = self.K; i = K[max(0, int(np.searchsorted(K, f, "right")) - 1)]; j = K[min(len(K) - 1, int(np.searchsorted(K, f)))]

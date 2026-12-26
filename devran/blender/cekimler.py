@@ -8,12 +8,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 FPS, W0, H0 = 24, 1920, 804
 SURE = dict(a=18., b=14., c=14., d=10., e=10., f=12., g=14., h=24., i=14., j=12., k=16., l=18., m=16., n=11.)
-SURE.update(o=20., p=14., q=15., r=16., s=17., t=32., v=12., u=10., w=10., x=14.)         # uzun filmin yeni çekimleri: o-t yalnız motor, v-w gemi
+SURE.update(o=20., p=14., q=15., r=16., s=17., t=32., v=12., u=10., w=10., x=14., y=15., z=13.25)         # uzun filmin yeni çekimleri: o-t yalnız motor, v-w gemi
 GEMILI = "bcefiklvuwx"          # Cycles ile çekilen dış sahneler
 KABIN = "gj"
 SPIN = 2 * math.pi / 32     # halkanın dönüşü (rad/s)
 ADIM = dict(a=4, b=6, c=6, d=4, e=6, f=2, g=6, h=2, i=4, j=6, k=3, l=3, m=4, n=4)        # kara delik katmanı kaç karede bir izlenir (arası gerçek akışla tamamlanır)
-ADIM.update(o=4, p=3, q=3, r=2, s=6, t=3, v=12, u=6, w=8, x=6)
+ADIM.update(o=4, p=3, q=3, r=2, s=6, t=3, v=12, u=6, w=8, x=6, y=6)
 GADIM = dict(b=6, c=12, e=6, f=12, i=6, k=12, l=12, v=12, u=8, w=24, x=12)                                # Cycles anahtar karelerinin aralığı
 Z3 = np.array([0., 0., 1.])
 def anahtarlar(ad, adim=0):
@@ -213,7 +213,18 @@ def cekim_t(t):
     iz: yıldız izinin uzunluğu (tur); uzay gözlemciyi de deliğin ekseni çevresinde sürükler."""
     A = math.exp(tek(t, (0, math.log(.120)), (11.3, math.log(.165)), (14, math.log(.30)), (17.6, math.log(.80)))); r = tek(t, (0, 1.812), (17.2, 1.812), (19.5, 1.62), (23.5, .85), (27, .48), (32, .30)); donus = tek(t, (0, 0), (11, 5.), (16, 14.), (19, 34.), (23, 105.), (27, 330.), (32, 760.)); iz = tek(t, (0, 0), (17.6, 0), (19.5, .012), (23, .06), (27, .17), (32, .30))
     G = ks(r, -74 + donus, 79); f = birim(-G); g = birim(np.array([-math.sin(math.radians(-74)), math.cos(math.radians(-74)), 0.])); g = birim(g - f * (g @ f)); b = np.cross(g, f)
-    return dict(G=G, ax=bak(G, G - f + b * tek(t, (0, .05), (11, .02), (19, .10), (32, .16)) + g * tek(t, (0, .06), (11, .01), (32, .0)), up=b, roll=.10 - .006 * t), mm=18 / tek(t, (0, 1.0), (11, .92), (14, 1.0), (17.6, 1.35), (23, 1.45), (32, 1.55)), zaman=(t - 11) * 2. + donus * .2, dus=boncuk_hizi(r, 79, A) if t < 17.6 else 2., poz=tek(t, (0, .42), (11, .46), (18, .62), (23, .9), (27, 2.4), (32, 9.)), iz=iz, mot=dict(proj=2, stars=.5 * (1 - yay((t - 17.8) / 2.6))))
+    return dict(G=G, ax=bak(G, G - f + b * tek(t, (0, .05), (11, .02), (19, .10), (32, .16)) + g * tek(t, (0, .06), (11, .01), (32, .0)), up=b, roll=.10 - .006 * t), mm=18 / tek(t, (0, 1.0), (11, .92), (14, 1.0), (17.6, 1.35), (23, 1.45), (32, 1.55)), zaman=(t - 11) * 2. + donus * .2, dus=boncuk_hizi(r, 79, A) if t < 17.6 else 2., poz=tek(t, (0, .42), (11, .46), (18, .62), (23, .9), (27, 2.4), (32, 9.)), iz=iz, donus=donus, mot=dict(proj=2, stars=.5 * (1 - yay((t - 17.8) / 2.6))))
+
+
+def cekim_y(t):
+    """Işık halkası: ince çizgiye kırk kat yaklaşılır; çizginin içinden bütün diskin bir kopyası, onun kıyısında bir kopyası daha çıkar."""
+    G = kutup(34, -92, 15); f = birim(-G); g = birim(np.cross(f, Z3)); b = np.cross(g, f); u = yay5((t - .5) / 12.5); mm = 40 * math.exp(math.log(80.) * u); q = yay(t / 7.); n = np.array([-3.122, 3.036]) * q
+    return dict(G=G, ax=bak(G, g * n[0] + b * n[1], roll=-.04 + .12 * u), mm=mm, zaman=(t - 7) * (3. - 1.6 * u), poz=.62, mot={})
+
+
+def cekim_z(t):
+    """Halkanın penceresinden: pencere gemiyle döner, bu yüzden dışarıda delik döner. Kare plaka; dönüş kurguda eklenir (kurgu/pencere.py)."""
+    G = kutup(27, -86 + .5 * t, 9); ax = bak(G, (0, 0, .3), roll=.12); a, b = math.radians(8.6), math.radians(3.2); f = birim(ax[2] + math.tan(a) * ax[0] - math.tan(b) * ax[1]); g = birim(np.cross(f, ax[1])); return dict(G=G, ax=np.array([g, np.cross(g, f), f]), mm=18 / .635, zaman=(t - 6) * 3, poz=.70, mot={})
 
 
 def cekim_v(t):
@@ -240,7 +251,7 @@ def cekim_x(t):
     al = lambda q: (yol.yer4(yol.ANA, q[0], q[1], q[2], 0.) @ np.array([0, 0, 0, 1.]))[:3]
     p = al(egri(t, (0, (9.6, .30, 1.15)), (7, (6.6, .62, 1.55)), (14, (3.9, .78, 2.15)))); q = al(egri(t, (0, (2.4, -.75, 1.35)), (7, (-.6, -1.0, 1.55)), (14, (-4.5, -.6, 2.3)))); u = yol.yer4(yol.ANA, float(egri(t, (0, 9.6), (14, 3.9))), 0, 0, 0.)[:3, 2]
     G = kutup(30, -75, 10); R = yonle(birim((.35, -.55, .75)), G); D = don((1, 0, 0), math.radians(-62) + SPIN * t)
-    return dict(G=G, ax=bak(p, q, up=u) @ D.T @ R.T, mm=24, kam=R @ D @ p, R=R, don=math.radians(-62) + SPIN * t, zaman=(t - 7) * 3, isik=20, yansi=8, dolgu=.0030, poz=1.05, bahce=True)
+    return dict(G=G, ax=bak(p, q, up=u) @ D.T @ R.T, mm=24, kam=R @ D @ p, R=R, don=math.radians(-62) + SPIN * t, zaman=(t - 7) * 3, isik=20, yansi=8, dolgu=.0030, poz=1.05, bahce=True, kisi=2.7)
 
 
 def durum(ad, t):
@@ -261,7 +272,7 @@ def dunya(s):
     if "gelgit" in s: f, e = s["gelgit"]; f = birim(f); D = np.eye(3) * (1 - e / 2) + np.outer(f, f) * (1.5 * e)
     def T(M, p=(0, 0, 0)): A = np.eye(4); A[:3, :3] = M; A[:3, 3] = p; return A
     L = {0: np.eye(4), 1: T(D @ R @ don((1, 0, 0), s["don"])), 2: T(D @ R)}
-    if "bahce" in s: import yol; L.update({3 + i: L[1] @ M for i, M in enumerate(yol.matrisler(s["t"]))})
+    if "bahce" in s: import yol; L.update({3 + i: L[1] @ M for i, M in enumerate(yol.matrisler(s["t"] + s.get("kisi", 0.)))})
     if "yakin" in s: import yol; L.update({3 + i: L[1] @ M for i, M in enumerate(yol.matrisler_yakin(s["t"]))})
     if "gelgit" in s: G = kesmesiz(D @ R); L[1], L[2] = T(G @ don((1, 0, 0), s["don"])), T(G)
     if "kopma" in s: from kopma import levhalar; L.update({3 + i: T(kesmesiz(M) if abs(M).max() > .01 else M, p) for i, (M, p) in enumerate(levhalar(s, D))})
