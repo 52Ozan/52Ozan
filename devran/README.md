@@ -1,15 +1,18 @@
 # DEVRAN
 
-Halka biçimli bir uzay gemisinin dönen bir kara deliğe girişini anlatan, 3 dakika 26 saniyelik kısa film.
-Görüntünün, müziğin ve seslerin tamamı bu klasördeki kodla üretilir. Hazır video, stok görüntü ya da yapay zekâ görseli yoktur.
+Halka biçimli bir uzay gemisinin dönen bir kara deliğe girişini anlatan film. İki sürümü var:
 
-Bitmiş film: [`devran.mp4`](devran.mp4) (1920×804, 24 kare/sn, 83 MB)
+- **Kısa film**, 3 dakika 26 saniye: [`devran.mp4`](devran.mp4) (1920×804, 24 kare/sn, 83 MB). Müziği de bu klasördeki kodla yazıldı.
+- **Uzun film**, 9 dakika 24 saniye: hikâyenin tamamı; evde başlar, evde biter. Kurgusu Hans Zimmer'in *Interstellar* temasının ölçülerine göre
+  yapıldı. Müzik telifli olduğu için bitmiş dosya burada değildir; filmi üreten kod buradadır.
+
+Görüntünün ve efektlerin tamamı bu klasördeki kodla üretilir. Hazır video, stok görüntü ya da yapay zekâ görseli yoktur.
 
 *"Her şey döner. Dönen her şeyin ortasında bir karanlık vardır."*
 
 ![Açılış](gorseller/01_kara_delik.jpg)
 
-## Hikâye
+## Kısa filmin hikâyesi
 
 DEVRAN, içinde bahçeleri olan dev bir halkadır; döndükçe içindekilerin ayağı yere basar. Yedi yıl boyunca bir kara deliğe doğru
 düşer. İçeride domates ekilir, çay demlenir, çocuklar olur. Sonra ufuk gelir. Dışarıdan bakan biri için gemi hiç düşmez: ufkun
@@ -29,6 +32,45 @@ kıyısında donar, kızarır, söner.
 | l | 2:38 | Geriye bakış: bütün evren bir çembere, sonra bir noktaya sığar |
 | m | 2:56 | Dışarıdan: gemi ufukta donar ve kızararak söner |
 | n | 3:12 | Göz kapanır |
+
+## Uzun film
+
+Anne, giden çocuğunun ardından her gece evin ışığını açık bırakır. Gemide yedi yıl geçerken evde onlarca yıl geçer; bir kış gecesi ışık yanmaz.
+Gemi ufku geçer. İçeride bütün yıldızlar bir çembere döner, sonunda evin ışığı yeniden yanar.
+
+| Zaman | Çekim | Ne görülür |
+|---|---|---|
+| 0:00 | ev1 | Taş temelli ahşap ev; yıldızlar kutbun çevresinde iz bırakır, ufuktan tek bir ışık yükselir |
+| 0:22 | dn | Yörüngeden gece Türkiye'si, şehir ışıkları, gün doğumu |
+| 0:43 | b, x, v | Geminin pencereleri, içindeki bahçe, yıldızların arasından geçişi |
+| 1:20 | a, c, yp, o | Delik; deliğin önünde gemi; gözlem penceresinde anne ile kızı; harfleri diskle birlikte dönen başlık |
+| 2:24 | g, d, e, yd | Annenin notu ve nazar boncuğu; dev deliğin önünde minicik gemi; aynı pencerede büyüyen çocuk |
+| 3:13 | u, w, f, q | Halkanın içinden geçiş; diskin üstünde gölge; alçak uçuş; ışığın büküldüğü kemer |
+| 4:03 | il, st, ev2 | Annenin iletileri; ayrılan iki saat; evin çevresinde hızlanan mevsimler ve sönen ışık |
+| 5:15 | h, r, s, i | Uzayın nehri; döne döne iniş; gittikçe geciken ve kızaran fener; gelgit |
+| 6:24 | j, k, l, p, t | Ufuk, sessizlik, geriye bakış ve ufkun içi: bütün gökyüzü bir çembere sıkışır |
+| 7:54 | y | Işık halkasının içine 80 kat yakınlaşma: iç içe geçmiş halkalar |
+| 8:09 | n0-n6, halkalar | Gece, dünya, mevsim, saat, gemi, ışık: dönen her şey tek bir halkada birleşir |
+| 8:47 | m, ev3 | Dışarıdan bakan için gemi ufukta asılı kalır; evin ışığı yeniden yanar |
+
+**Ufkun içi.** `motor/motor.cpp` ufku geçen, sonra içeride tutunmaya çalışan bir gözlemcinin gökyüzünü izler: yıldızlar önce bir boncuk kadar
+küçülür, gözlemci direnmeyi bırakınca bir çember olur.
+
+**Fener.** Geminin önden gönderdiği ışık kendi saatiyle eşit aralıklarla yanar. Bize ulaşan aralıkların uzaması ve rengin kızarması
+çekim denklemlerinden gelir (`kurgu/fener.py`, `blender/cekimler.py`).
+
+**Ev ve mevsimler.** `blender/ev.py` evi, ağacı ve bahçe duvarını kurar; her mevsimin ışığı ayrı ayrı render edilir, `kurgu/evsahne.py` onları
+günün ve yılın akışına göre karıştırır. Yıldız izleri 30 bin yıldızın gerçekten dönmesiyle birikir.
+
+**Yörüngeden Dünya.** `kurgu/dunya.py` küreyi, şehir ışıklarını, hava parıltısını ve gün doğumunu hesaplar.
+
+**Pencere, saatler, iletiler.** `blender/gozlem.py` ve `kurgu/pencere.py`; `blender/saat.py` ve `kurgu/saatler.py`; `kurgu/iletiler.py`.
+
+**Yazılar.** `kurgu/harf.py`: ayrı katman, harf harf belirir, bir sözcük altın rengiyle öne çıkar. Başlığın harfleri diskin yüzeyinde kamerayla
+birlikte döner ve deliğin ışığını alır.
+
+**Kurgu ve ses.** `kurgu/uzun.py` kesim listesini ve yazıları tutar; kesmeler müziğin ölçü başlarına düşer. `kurgu/ses_uzun.py` müziğin
+altına geminin, evin ve deliğin seslerini yerleştirir.
 
 ## Nasıl yapıldı
 
@@ -84,6 +126,21 @@ python canli.py ../kare_gemi ../kare_gemi_e                          # bahçe ka
 python muzik.py ../ses && python ses.py ../ses ../ses/karisim.wav
 OMP_NUM_THREADS=1 python birlestir.py a,b,c --arka ../kare --gemi ../kare_gemi --cikti ../film --faz 0/4   # dört işlemle: 0/4 .. 3/4
 python film.py ../film ../ses/karisim.wav ../devran.mp4 --parca ../parca --crf 23.4 --hiz faster
+```
+
+Uzun film, aynı gökyüzü ve gemi katmanlarının üstüne:
+
+```bash
+python cek.py o,p,q,r,s,t,u,v,w,x,y --olcek .8333 --cikti ../kare; python cek.py u,v,w,x --katman gemi --olcek .8333 --cikti ../kare_gemi
+python ev.py --cikti ../ev; python gozlem.py --cikti ../oda; python saat.py --cikti ../saat      # Cycles geçişleri
+cd ../kurgu
+python kare_plaka.py --cikti ../plaka                                                       # dönen pencerenin ardındaki gökyüzü
+python evsahne.py ev1,ev2,ev3,gk --gecis ../ev --cikti ../film; python dunya.py dn --gecis ../doku --cikti ../film
+python pencere.py yp,yd --gecis ../oda:../film:n:../plaka --cikti ../film; python saatler.py st --gecis ../saat --cikti ../film
+python iletiler.py il --gecis ../film/c_0040.png --cikti ../film
+python ses_uzun.py --muzik muzik.wav --efekt ../ses/efekt.npz --cikti ../ses/uzun.wav
+python uzun.py parca --kare ../film --cikti ../parca_uzun --crf 23                          # birkaç işlemle aynı anda çalışabilir
+python uzun.py birles --cikti ../parca_uzun --ses ../ses/uzun.wav --film ../devran_uzun.mp4
 ```
 
 Çekim listesi ve kamera hareketleri: `blender/cekimler.py`.

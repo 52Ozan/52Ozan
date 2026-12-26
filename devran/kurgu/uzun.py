@@ -82,15 +82,14 @@ KESIM = [
     bol("y", "y", 474.375, 489.375, 0)]
 _a = 489.375
 for _i, (_ad, _bas, _k) in enumerate((("ev1", 17., {}), ("dn", 16.6, {}), ("ev2", 12., {}), ("st", 11.6, {}), ("c", 6., {}), ("y", 2.6, {}), ("o", 2.2, {}))): KESIM.append(bol(f"n{_i}", _ad, _a, _a + 1.5 * V, _bas, **_k)); _a += 1.5 * V
-# hızlanan halkalar: kaynak, saniye, dairenin merkezi (x, y) ve yarıçapı (piksel); hepsi aynı yere, aynı büyüklüğe oturur ve aynı yöne döner
-HALKA = [("gk", 6.0, 960, 402, 300), ("st", 18.2, 957, 402, 292), ("g", 6.2, 688, 417, 155), ("o", 1.0, 960, 402, 330), ("j", .3, 590, 605, 179), ("y", .6, 1052, 330, 330), ("r", 8.0, 960, 402, 330), ("gk", 9.0, 960, 402, 300), ("t", 24.5, 960, 402, 300), ("st", 16.4, 957, 402, 292), ("o", 3.0, 960, 402, 330), ("g", 5.6, 720, 417, 155), ("h", 12., 960, 330, 300), ("t", 27.0, 960, 402, 300)]
-_n = 0
-for _sure, _kac in ((V, 1), (V / 2, 3), (V / 4, 6), (V / 8, 14), (V / 16, 24)):
-    for _i in range(_kac):
-        if _a + _sure > 523.13: break
-        _q = HALKA[_n % len(HALKA)]; KESIM.append(bol(f"m{_n:02d}", _q[0], _a, _a + _sure, _q[1], halka=(_q[2], _q[3], _q[4]))); _a += _sure; _n += 1
+# hızlanan halkalar: kaynak, saniye, dairenin merkezi (x, y) ve yarıçapı (piksel) ya da kare kare izi {kare: (x, y, r)}; hepsi aynı yere, aynı büyüklüğe oturur ve aynı yöne döner
+BONCUK = {130: (1166, 399, 131), 134: (1088, 403, 136), 138: (1006, 408, 141), 142: (912, 413, 146), 146: (808, 418, 150), 150: (694, 422, 155), 154: (572, 427, 160)}; DAMLA = {200: (1462, 409, 216), 206: (1423, 416, 228), 212: (1420, 424, 245), 218: (1435, 436, 269)}
+HALKA = [("gk", 6.0, (960, 402, 250)), ("st", 18.2, (957, 402, 292)), ("g", 5.5, BONCUK), ("o", 1.0, (960, 402, 153)), ("g", 8.4, DAMLA), ("y", .6, (1052, 330, 330)), ("r", 8.0, (960, 402, 219)), ("gk", 9.0, (960, 402, 250)), ("t", 24.5, (960, 402, 300)), ("st", 16.4, (957, 402, 292)), ("o", 3.0, (960, 402, 153)), ("h", 12., (966, 396, 215)), ("t", 27.0, (960, 402, 300))]
+HALKA_AN = [_a]                                                            # her halkanın başladığı an
+for _sure, _kac in ((V, 1), (V / 2, 3), (V / 4, 6), (V / 8, 14), (V / 16, 60)): HALKA_AN += [HALKA_AN[-1] + _sure * (_i + 1) for _i in range(_kac)]
+HALKA_AN = [q for q in HALKA_AN if q <= 523.3]; KESIM.append(bol("halka", "halka", _a, 523.125, kapa=.3))
 KESIM += [
-    bol("s5", None, _a, 526.875),
+    bol("s5", None, 523.125, 526.875),
     bol("m", "m", 526.875, 541.875, .8, ac=1.5, kapa=1.2),
     bol("ev3", "ev3", 541.875, 557.8, 0, ac=2.0, kapa=1.8),
     bol("s6", None, 557.8, 564.375)]
@@ -137,18 +136,25 @@ PARCA, TAVAN = 120, 5200                                                  # bir 
 def parcalar(B): n0, n1 = round(B["a"] * FPS), round(B["b"] * FPS); m = max(1, round((n1 - n0) / PARCA)); s = [n0 + (n1 - n0) * i // m for i in range(m + 1)]; return [(f"{B['ad']}_{i:02d}", s[i], s[i + 1]) for i in range(m)]
 
 
-def halka(o, B, t):
-    """Hızlanan halkalar: kaynağın dairesi karenin ortasına, ortak yarıçapa oturur; bütün kareler tek bir hareketle döner ve yavaşça büyür."""
-    x, y, r = B["halka"]; u = (t - 509.) / 14.; z = (255 + 75 * u) / r; M = cv2.getRotationMatrix2D((x, y), -(26 * u + 120 * u * u), z); M[:, 2] += (W / 2 - x, H / 2 - y); return cv2.warpAffine(o, M, (W, H), flags=cv2.INTER_CUBIC if z > 1 else cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT_101)
+class Halka:
+    """Hızlanan halkalar: her kaynağın dairesi karenin ortasına, ortak yarıçapa oturur; bütün kareler tek bir hareketle döner. Kesmeler sıklaştıkça görüntüler üst üste biner, sonunda hepsi tek bir halka olur (parlaklıklar eşitlenir ki göz kırpmasın)."""
+    def __init__(self, kls): self.kls, self.K = kls, {}; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); self.d = np.hypot(xx - W / 2 + .5, yy - H / 2 + .5)
+    def tek(self, i, t, R, aci):
+        ad, sn, iz = HALKA[i % len(HALKA)]; k = (sn + max(0., t - HALKA_AN[i])) * FPS; self.K.setdefault(ad, None); self.K[ad] = self.K[ad] or Kare(self.kls, ad); o = self.K[ad](round(k))
+        if isinstance(iz, dict): X = sorted(iz); x, y, r = (float(np.interp(k, X, [iz[q][c] for q in X])) for c in range(3))
+        else: x, y, r = iz
+        z = R / r; M = cv2.getRotationMatrix2D((x, y), 0. if ad == "gk" else aci, z); M[:, 2] += (W / 2 - x, H / 2 - y); o = cv2.warpAffine(o, M, (W, H), flags=cv2.INTER_CUBIC if z > .8 else cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT_101); m = 1 - yay((self.d / R - 1.22) / .42); p = float((o.mean(-1) * m).sum() / m.sum()); return np.clip(o, 0, 1) * m[..., None] * float(np.clip((.35 / max(p, .02)) ** .6, .6, 1.9))
+    def __call__(self, t):
+        u = (t - HALKA_AN[0]) / (523.125 - HALKA_AN[0]); R = 250 + 75 * u; aci = -(26 * u + 150 * u * u); n = len(HALKA_AN); f = float(np.interp(t, HALKA_AN, np.arange(n))); d = V if t < HALKA_AN[1] else float(np.interp(t, HALKA_AN[:-1], np.diff(HALKA_AN))); g = min(max(.10 / d, .06), .5) + 3.4 * float(yay((u - .74) / .24)); S = lambda q: float(yay(q / g + .5)); A = {i: (S(f - i) if i else 1.) - S(f - i - 1) for i in range(max(0, int(f - g - 1)), min(n, int(f + g + 2)))}; A = {i: a for i, a in A.items() if a > .01}; T = sum(A.values()); q = 1 + 1.7 * float(yay((u - .62) / .28)); o = sum(self.tek(i, t, R, aci) ** q * (a / T) for i, a in A.items()); return o ** (1 / q)
 
 
 class Ciz:
     """Bir bölümün tek karesini kurar: kaynak, hız, geçiş, kararma, başlık, yazı."""
     def __init__(self, B, kls):
-        self.B, self.K, self.once, self.bas = B, Kare(kls, B["kay"]) if B["kay"] else None, Kare(kls, B["gec"][0]) if B.get("gec") else None, None
+        self.B, self.K, self.once, self.bas = B, Halka(kls) if B["kay"] == "halka" else Kare(kls, B["kay"]) if B["kay"] else None, Kare(kls, B["gec"][0]) if B.get("gec") else None, None
         if B.get("baslik"): self.bas = harf.Baslik()
     def __call__(self, n):
-        B = self.B; m = n - round(B["a"] * FPS); t, x, k = n / FPS, m / FPS, konum(B, m); o = self.K(k) if self.K else np.zeros((H, W, 3), np.float32); o = halka(o, B, t) if "halka" in B else o
+        B = self.B; m = n - round(B["a"] * FPS); t, x, k = n / FPS, m / FPS, konum(B, m); o = (self.K(t) if B["kay"] == "halka" else self.K(k)) if self.K else np.zeros((H, W, 3), np.float32)
         if self.once and x < B["gec"][2]: u = float(yay(x / B["gec"][2])); o = self.once((B["gec"][1] + x * B["gec"][3]) * FPS) * (1 - u) + o * u      # önceki bölümle üst üste erime
         g = float(yay(x / B["ac"]) if B["ac"] and x < B["ac"] else 1.) * float(yay((B["b"] - t) / B["kapa"]) if B["kapa"] and B["b"] - t < B["kapa"] else 1.); o = o * g if g < 1 else o
         if self.bas is not None:
