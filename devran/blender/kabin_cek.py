@@ -40,10 +40,10 @@ def isik(G, s, alarm, f):
 
 
 def temiz(G, s, f, b):
-    G.cek(s, W, H, 1, f, EXR, (0, 0, 32, 32)); X = [G.boncuk, *G.ip, G.damla, G.bardak, G.kasik, G.toz] + [x[0] for x in G.dam2] + ([G.kagit] if s["ad"] == "j" else [])
+    G.cek(s, W, H, 1, f, EXR, (0, 0, 32, 32)); X = [G.boncuk, *G.ip, G.damla, *G.ucan.values(), G.toz] + ([G.kagit] if s["ad"] == "j" else []); eski = [x.hide_render for x in X]
     for x in X: x.hide_render = True
     g = sahne.cek(G.sc, W // b, H // b, A.spp, EXR, None, f)[0]
-    for x in X: x.hide_render = False
+    for x, v in zip(X, eski): x.hide_render = v
     return dict(g=g.astype(np.float16))
 
 

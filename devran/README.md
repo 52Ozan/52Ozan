@@ -72,13 +72,13 @@ Gerekenler: Python 3.13 (`bpy` 5.3, numpy, scipy, numba, opencv, soundfile, mido
 Film, dört çekirdekli ve ekran kartsız bir makinede, kodun yazılması dahil yaklaşık 9 saatte bitti.
 
 ```bash
+sh motor/derle.sh                                                  # ışın izleyiciyi derler
 cd blender
 python cek.py a,b,c --katman arka --olcek .8333 --cikti ../kare     # gökyüzü
 python cek.py b,c --katman gemi --cikti ../kare_gemi                # gemi
 python kabin_cek.py g j --cikti ../kare_gemi                        # kabin
 python yama.py m,d --cikti ../kare                                  # uzaktaki küçük gemi, tam çözünürlükte
 ANNY=anny-0.6.2-py3-none-any.whl python yuru.py --cikti ../kare_gemi_e   # bahçede yürüyen, koşan, seksek oynayanlar
-sh ../motor/derle.sh
 cd ../kurgu
 python canli.py ../kare_gemi ../kare_gemi_e                          # bahçe karelerini onlara hazırlar
 python muzik.py ../ses && python ses.py ../ses ../ses/karisim.wav
