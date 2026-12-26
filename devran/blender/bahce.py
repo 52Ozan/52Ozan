@@ -128,49 +128,17 @@ def aycicegi(o, x, y, h, e=(.35, -.3)):
 
 
 # ---------------------------------------------------------------- insanlar
-def _govde(o, P, rx, ry, mat, n=14):
-    P = np.asarray(P, float); T = birim(np.gradient(P, axis=0)); sol = np.array([0, 1., 0]); V = []; ph = np.arange(n) * 2 * math.pi / n
-    for p, t, a, b in zip(P, T, rx, ry): f = birim(np.cross(sol, t)); V.append(p + a * np.cos(ph)[:, None] * f + b * np.sin(ph)[:, None] * sol)
-    F = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(P) - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple((len(P) - 1) * n + i for i in range(n))]; o.ekle(np.concatenate(V), F, mat, .5)
-
-
-def insan(poz, boy, ust, alt, sac, cocuk=False, elbise=False, ek=(), tohum=1):
-    """Yerel çerçevede (+X öne, +Z yukarı) sade ama orantılı bir insan."""
-    o = Orgu(tohum); k = boy / 1.72; A = lambda *p: np.array(p, float); B = 1.22 if cocuk else 1.; eg = 0.
-    if poz in ("ayakta", "yuruyor", "zipliyor", "ucak"):
-        pel = A(0, 0, .93); fr = dict(ayakta=((.02, .03), (.0, .0)), yuruyor=((.20, .33), (-.06, -.36)), zipliyor=((.06, .02), (.16, -.24)), ucak=((.20, .30), (-.08, -.38)))[poz]; kz = dict(zipliyor=((.50, .06), (.58, .44))).get(poz, ((.50, .06), (.49, .10))); bac = [(A(0, s * .09, .90), A(f[0], s * .105, z[0]), A(f[1], s * .11, z[1])) for s, f, z in zip((1, -1), fr, kz)]; eg = dict(yuruyor=.05, ucak=.16).get(poz, 0.)
-        kol = {"ayakta": [(A(-.02, s * .27, 1.16), A(.10, s * .24, .95)) for s in (1, -1)], "yuruyor": [(A(-.12, .26, 1.16), A(-.10, .25, .92)), (A(.08, -.26, 1.17), A(.24, -.22, 1.0))], "zipliyor": [(A(.04, s * .40, 1.30), A(.10, s * .58, 1.44)) for s in (1, -1)], "ucak": [(A(.0, s * .46, 1.42), A(.0, s * .70, 1.44)) for s in (1, -1)]}[poz]; ust0 = 0.
-    elif poz == "oturan": pel = A(0, 0, .17); bac = [(A(.02, s * .10, .17), A(.33, s * .30, .20), A(.34, -s * .06, .08)) for s in (1, -1)]; kol = [(A(.10, s * .27, .44), A(.30, s * .15, .36)) for s in (1, -1)]; ust0 = -.76; eg = .10
-    elif poz == "comelen": pel = A(-.10, 0, .36); bac = [(A(-.06, s * .11, .36), A(.30, s * .16, .50), A(.05, s * .14, .06)) for s in (1, -1)]; kol = [(A(.34, s * .24, .60), A(.56, s * .12, .48)) for s in (1, -1)]; ust0 = -.57; eg = .60
-    don = lambda p: pel + A((p[0]) * math.cos(eg) + (p[2] - .93) * math.sin(eg), p[1], (p[2] - .93) * math.cos(eg) - p[0] * math.sin(eg)); ayak = "k_kahve"
-    if not elbise:
-        for a, b, c in bac: o.boru([a, (a + b) / 2, b, (b + c) / 2, c], [.088, .076, .058, .054, .040], alt, 9, True, .5)
-    else:
-        for a, b, c in bac: o.boru([b, (b + c) / 2, c], [.050, .046, .034], "ten", 8, True, .5)
-        if poz in ("oturan", "comelen"): o.kure(pel + A(.16, 0, .02), .36, alt, 18, 10, (1, 1.05, .42), .5)
-        else: _govde(o, [don(A(0, 0, z)) for z in (1.08, .95, .75, .52)], (.105, .14, .20, .26), (.135, .175, .23, .29), alt)
-    for a, b, c in bac: d = c - b; o.kutu(c + A(.05, 0, -.02), (.25, .095, .08), ayak, None, .03)
-    _govde(o, [don(A(x, 0, z)) for x, z in ((0, .90), (0, 1.02), (.0, 1.14), (.012, 1.30), (.0, 1.42), (-.01, 1.50))], (.115, .110, .105, .122, .095, .045), (.155, .145, .138, .178, .165, .055), ust)
-    for s, (e, h) in zip((1, -1), kol):
-        w = don(A(0, s * .185, 1.415)); e, h = (don(e), don(h)) if poz in ("ayakta", "yuruyor", "zipliyor", "ucak") else (e, h); o.boru([w, (w + e) / 2, e], [.058, .052, .043], ust, 8, True, .5); o.boru([e, (e + h) / 2, h], [.040, .036, .028], "ten", 8, True, .5); o.kure(h, .042, "ten", 8, 6, (1, 1, 1), .5)
-    b0 = don(A(.02, 0, 1.63)); o.boru([don(A(-.005, 0, 1.46)), don(A(.005, 0, 1.56))], .048, "ten", 8, True, .5); o.kure(b0, .104 * B, "ten", 16, 12, (1.0, .84, 1.14), .5)
-    if "yazma" in ek: o.kure(b0 + A(-.022, 0, .014), .125 * B, "k_beyaz", 16, 12, (1.02, .92, 1.12), .5); _govde(o, [don(A(-.03, 0, z)) for z in (1.60, 1.50, 1.38)], (.09, .12, .15), (.09, .16, .21), "k_beyaz")
-    elif "sapka" in ek: o.donel([(.05, .27), (.062, .27), (.075, .13), (.16, .11), (.17, .001)], "hasir", 22, b0 + A(0, 0, .0), (.12, 0, 1.)); o.kure(b0 + A(-.02, 0, .0), .108 * B, sac, 14, 10, (1, .9, 1.08), .5)
-    else: o.kure(b0 + A(-.022, 0, .026), .112 * B, sac, 16, 12, (1.0, .92, 1.08), .5)
-    if "orgu" in ek:
-        for s in (1, -1): o.boru([b0 + A(-.06, s * .08, -.02), b0 + A(-.13, s * .13, -.10), b0 + A(-.15, s * .13, -.26)], [.028, .024, .012], sac, 7, True, .5); o.kure(b0 + A(-.13, s * .13, -.10), .024, "k_kirmizi", 7, 5)
-    if "sac_uzun" in ek: _govde(o, [don(A(-.055, 0, z)) for z in (1.66, 1.52, 1.34)], (.085, .065, .035), (.095, .115, .09), sac)
-    if "sepet" in ek:
-        c = A(.36, 0, 1.02 if poz != "comelen" else .20); o.donel([(-.10, .001), (-.10, .15), (.06, .21), (.06, .19), (-.06, .13), (-.06, .001)], "hasir", 18, c, (0, 0, 1)); [o.kure(c + A(q * .11 * math.cos(w), q * .11 * math.sin(w), .02 + .03 * (q < .6)), .05, "domates", 9, 6) for q, w in [(1, i * .9) for i in range(7)] + [(.45, i * 2.1) for i in range(3)]]
-    if "cay" in ek: h = kol[1][1]; o.kure(h + A(.03, 0, .05), .032, "cay", 9, 7, (1, 1, 1.4))
-    for i in range(len(o.V)): o.V[i] = o.V[i] * (k * (1.0 if not cocuk else 1.02), k * (1.0 if not cocuk else 1.06), k)
-    return o
-
-
-def kisiler():
-    return [("bahcivan", insan("comelen", 1.74, "k_mavi", "k_kot", "siyah", ek=("sapka", "sepet"), tohum=3)), ("sepetli", insan("yuruyor", 1.66, "k_sari", "k_kot", "kahve", ek=("sac_uzun", "sepet"), tohum=4)),
-            ("anne", insan("oturan", 1.66, "k_firuze", "k_mor", "kahve", elbise=True, ek=("sac_uzun", "cay"), tohum=5)), ("dede", insan("oturan", 1.72, "k_gri", "k_kahve", "kir", ek=("cay",), tohum=6)), ("nine", insan("oturan", 1.58, "k_yesil", "k_kirmizi", "kir", elbise=True, ek=("yazma",), tohum=7)),
-            ("kiz", insan("zipliyor", 1.22, "k_sari", "k_kirmizi", "siyah", True, True, ("orgu",), 8)), ("oglan", insan("ayakta", 1.16, "k_mavi", "k_gri", "kahve", True, tohum=9)), ("ucak", insan("ucak", 1.05, "k_kirmizi", "k_kot", "siyah", True, tohum=10)), ("baba", insan("ayakta", 1.80, "k_beyaz", "k_kot", "siyah", tohum=11))]
+def kisi_kur(ad, MT, kol):
+    """Bahçedeki kişi: beden.py'nin gövdesi, elindekiler ve şapkası."""
+    import beden, yakin
+    K = beden.yukle(ad + "_e", kol); kok, sg, sl = K["ten"], K["el"]["Right"], K["el"]["Left"]
+    if ad in ("nine", "dede", "anne"): yakin.esya(ad, K["el"], MT, kol, kok)
+    o = Orgu(12)
+    if ad == "sepetli" or ad == "bahcivan":
+        c = (sg[0] + sl[0]) / 2 + np.array([.13, 0, .055]) if ad == "sepetli" else np.array([.62, -.34, .11]); o.donel([(-.10, .001), (-.10, .15), (-.02, .185), (.06, .21), (.068, .205), (.06, .19), (-.06, .13), (-.06, .001)], "hasir", 26, c, (0, 0, 1)); [o.kure(c + np.array([q * .11 * math.cos(w), q * .11 * math.sin(w), .02 + .035 * (q < .6)]), .046 + .008 * math.sin(w * 3), "domates", 12, 9, (1, 1, .86)) for q, w in [(1, i * .9) for i in range(7)] + [(.45, i * 2.1) for i in range(3)]]
+    if ad == "bahcivan": m, g = K["bas"][0], K["bas"][1:]; o.donel([(.030, .25), (.040, .255), (.050, .215), (.062, .118), (.090, .112), (.150, .098), (.165, .070), (.170, .001)], "hasir", 34, m - g[:, 0] * .012 + g[:, 2] * .010, g[:, 2] + g[:, 0] * .10); o.donel([(.060, .1195), (.082, .1165)], "k_kirmizi", 34, m - g[:, 0] * .012 + g[:, 2] * .010, g[:, 2] + g[:, 0] * .10)
+    if o.V: bagla(o, ad + " eşya", MT, kol).parent = kok
+    return kok
 
 
 # ---------------------------------------------------------------- blok
@@ -242,11 +210,13 @@ def yan_blok(o, uc):
 
 def kur(kol0, don, acilar, ana):
     """acilar: içi yeniden kurulacak blokların orta açıları; ana: ana bloğun açısı. Döner: hareketli kişilerin nesneleri."""
-    MT = hepsi(); L = []
+    MT = hepsi(); MT["cam_ic"] = malzeme.camlar("Bardak camı", (.98, .99, .98), .93); L = []
     for k, am in enumerate(acilar):
         kol = bpy.data.collections.new(f"Bahçe {k}"); kol0.children.link(kol); o = Orgu(40 + k); kabuk(o); ana_blok(o) if am == ana else yan_blok(o, 0); n = bagla(o, f"Bahçe {k}", MT, kol, am); n.parent = don; n.pass_index = 1
         if am == ana:
-            for i, (ad, q) in enumerate(kisiler()): p = bagla(q, "Kişi " + ad, MT, kol); p.pass_index = 3 + i; L.append(p)
+            for i, ad in enumerate(yol.YOL):
+                p = kisi_kur(ad, MT, kol); L.append(p)
+                for q in [p, *p.children_recursive]: q.pass_index = 3 + i
         t = np.array([0, -math.sin(am), math.cos(am)]); s = np.array([-1., 0, 0]); u = np.array([0, -math.cos(am), -math.sin(am)])
         def isik(ad, tip, guc, renk, d, yer=(0, 0, 0), **oz):          # d: düz çerçevede ışığın gidiş yönü
             l = bpy.data.lights.new(ad, tip); l.energy = guc; l.color = renk; [setattr(l, a, b) for a, b in oz.items()]; w = bpy.data.objects.new(ad, l); kol0.objects.link(w); w.parent = don; z = -birim(t * d[0] + s * d[1] + u * d[2]); x = birim(np.cross(t if abs(z @ t) < .9 else s, z)); y = np.cross(z, x); p = t * yer[0] + s * yer[1] - u * (RT - yer[2]); w.matrix_local = Matrix([[float(v) for v in (x[i], y[i], z[i], p[i])] for i in range(3)] + [[0, 0, 0, 1]]); w.light_linking.receiver_collection = kol; w.light_linking.blocker_collection = kol; return w

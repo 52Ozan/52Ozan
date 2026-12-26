@@ -27,3 +27,16 @@ YOL = dict(bahcivan=_sabit(8.3, 1.60, math.pi * .5), sepetli=_yuru(9.5, .42, 2.,
 def matrisler(t, am=ANA):
     """Kişilerin o andaki matrisleri (halka çerçevesinde)."""
     return [yer4(am, *f(t)) for f in YOL.values()]
+
+
+# ---------------------------------------------------------------- pencerelerdeki hareket (gövde yakın planı)
+def _T(p): M = np.eye(4); M[:3, 3] = p; return M
+def _D(eks, a): x, y, z = eks; K = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0.]]); M = np.eye(4); M[:3, :3] = np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K; return M
+
+
+def matrisler_yakin(t, am=.5 * math.pi / 3):
+    """Çocuğun sallanan ön kolu, kedinin kuyruğu; çocuk, kız, nine, dede, anne, baba (yakin.kur ile aynı sıra)."""
+    z0, esik = -2.36, RT - 38.54
+    def s(x, y, z, yon, f, g=1.): return yer4(am, x, y, z0 + z, yon + .045 * g * math.sin(t * .83 + f)) @ _D((1., 0, 0), .012 * g * math.sin(t * 1.07 + 2 * f)) @ _D((0, 1., 0), .016 * g * math.sin(t * .71 + 3 * f))
+    c = s(5.02, -6.44, .31, -math.pi / 2 + .10, .4, 1.4); e = (.067, -.280, 1.023); K = [c, s(3.86, -6.42, .50 + .022 * abs(math.sin(2.9 * t)), -math.pi / 2 - .12, 2., 1.5), s(9.58, -5.98, 0., -2.42, 1.1), s(8.02, -5.90, 0., -.62, 3.2), s(10.62, -6.42, 0., -math.pi / 2 - .22, 4.4, .8), s(1.95, -5.62, 0., -math.pi / 2 + .55, 5.3)]
+    return [c @ _T(e) @ _D((1., 0, 0), .03 + .36 * math.sin(2 * math.pi * 1.12 * t)) @ _T([-q for q in e]), yer4(am, 8.62, -6.98 + .20, esik + .006, 0.) @ _T((.07, .06, .03)) @ _D((0, 1., 0), .16 * math.sin(t * 1.9) + .07 * math.sin(t * 4.3)), *K]

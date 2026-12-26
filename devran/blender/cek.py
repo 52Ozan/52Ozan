@@ -6,7 +6,7 @@ Var olan kareler atlanır, yarıda kalan iş aynı komutla sürer.
 import sys, os, math, time, argparse
 import numpy as np
 YER = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [YER, os.path.join(YER, "..", "motor")]
-if "gemi" in sys.argv or os.environ.get("DEVRAN_BPY"): import bpy      # önce Blender yüklenmeli: iki tarafın iş parçacığı kitaplığı aynı olsun
+if {"gemi", "not"} & {*sys.argv} or os.environ.get("DEVRAN_BPY"): import bpy      # önce Blender yüklenmeli: iki tarafın iş parçacığı kitaplığı aynı olsun
 import motor as M, cekimler as C
 SAKLA = os.environ.get("DEVRAN_SAKLA", "/tmp/devran"); os.makedirs(SAKLA, exist_ok=True)
 
@@ -55,9 +55,9 @@ def cevre(s, w=1024):
 
 class Gemi:
     """Cycles sahnesi: DEVRAN ve kopan levhalar."""
-    def __init__(self, bahceli=False):
+    def __init__(self, bahceli=False, yakin=False):
         import bpy, sahne, gemi, kopma, malzeme
-        self.bpy, self.sahne, self.malzeme = bpy, sahne, malzeme; self.sc, self.cam = sahne.temiz(); sahne.katmanli(self.sc); self.bahceli = bahceli; self.kok, self.don, self.MT, *q = gemi.kur(bahceli=bahceli); self.kisi = q[0] if q else []; kol = bpy.data.collections.new("Levhalar"); self.sc.collection.children.link(kol); self.levha = kopma.kur(self.MT, kol); self.kolL = kol; self.son = None
+        self.bpy, self.sahne, self.malzeme = bpy, sahne, malzeme; self.sc, self.cam = sahne.temiz(); sahne.katmanli(self.sc); self.tur = bahceli, yakin; self.kok, self.don, self.MT, *q = gemi.kur(bahceli=bahceli, yakin=yakin); self.kisi = q[0] if q else []; kol = bpy.data.collections.new("Levhalar"); self.sc.collection.children.link(kol); self.levha = kopma.kur(self.MT, kol); self.kolL = kol; self.son = None
         for m in bpy.data.materials:                                       # pikselden küçük pürüz basamakları hesaplanmaz
             for x in (m.node_tree.nodes if m.node_tree else ()):
                 if x.type == "TEX_NOISE" and not x.inputs["Detail"].is_linked: x.inputs["Detail"].default_value = {8.: 5.5, 7.: 4.}.get(round(x.inputs["Detail"].default_value, 3), x.inputs["Detail"].default_value)
@@ -117,7 +117,7 @@ def main():
                 if not isinstance(G, kabin.Kabin): G = kabin.Kabin()
                 veri = dict(g=G.cek(s, W, H, A.spp or 18, f, f"/tmp/_{os.getpid()}.exr").astype(np.float16))
             elif ge:
-                if not isinstance(G, Gemi) or G.bahceli != (ad == "e"): G = Gemi(ad == "e")
+                if not isinstance(G, Gemi) or G.tur != (ad == "e", ad == "b"): G = Gemi(ad == "e", ad == "b")
                 g, z, i, yer = G.cek(s, W, H, A.spp or 14, f, f"/tmp/_{os.getpid()}.exr"); veri = dict(g=g.astype(np.float16), z=G.sahne.z_kodla(z), i=i, yer=yer, boy=W)
             else: a = arka(s, C.durum(ad, min((f + .5) / C.FPS, C.SURE[ad])), W, H, A.spp or s.get("spp", 3), 3, f + 1); veri = dict(a=a.astype(np.float16))
             np.savez(yol[:-4] + f".{os.getpid()}.npz", **veri); os.replace(yol[:-4] + f".{os.getpid()}.npz", yol); print(f"KARE {ad} {f}/{n} {A.katman} {time.time() - t0:.1f}", flush=True)

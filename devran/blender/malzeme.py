@@ -68,8 +68,8 @@ def mikro(N, P):
     return d, pr, ek, parca, y
 
 
-def boya(ad, renk, puruz=.45, metal=0., oyna=.25, kir=.35, kabarti=.006, olcek=1., kaplama=0., puruz_oyna=.14, isi=None, ozgul=.5, ayrinti=True, asinma=.55):
-    """Boyalı / metal yüzey: panel başına ton farkı, lekeler, akıntı izleri, kenar aşınması, perçin ve ek yerleri."""
+def boya(ad, renk, puruz=.45, metal=0., oyna=.25, kir=.35, kabarti=.006, olcek=1., kaplama=0., puruz_oyna=.14, isi=None, ozgul=.5, ayrinti=True, asinma=.55, yakin=0.):
+    """Boyalı / metal yüzey: panel başına ton farkı, lekeler, akıntı izleri, kenar aşınması, perçin ve ek yerleri. yakin: çizik, isabet izi ve merkezkaç akıntılarının gücü."""
     m, nt, N = yeni(ad); P = N("ShaderNodeTexCoord").outputs["Object"]; var = N("ShaderNodeAttribute", attribute_name="var").outputs["Fac"]; MR = lambda v, a, b, c=0., d=1.: N("ShaderNodeMapRange", {"Value": v, "From Min": a, "From Max": b, "To Min": c, "To Max": d}).outputs[0]
     leke = N("ShaderNodeTexNoise", {"Vector": P, "Scale": .55 * olcek, "Detail": 8., "Roughness": .64}).outputs["Fac"]; ince = N("ShaderNodeTexNoise", {"Vector": P, "Scale": 7. * olcek, "Detail": 7., "Roughness": .7}).outputs["Fac"]
     G = N("ShaderNodeMapping", {"Vector": P, "Scale": (1.2 * olcek, 9. * olcek, 9. * olcek)}).outputs[0]; ciz = N("ShaderNodeTexNoise", {"Vector": G, "Scale": 2.2, "Detail": 7., "Roughness": .7}).outputs["Fac"]
@@ -81,8 +81,17 @@ def boya(ad, renk, puruz=.45, metal=0., oyna=.25, kir=.35, kabarti=.006, olcek=1
         c = N.karis(N.mat("MULTIPLY", parca, .16), c, tuple(x * .72 for x in renk)); c = N.karis(MR(bas, .0, .16, .42 * kir / .35, 0.), c, kirli)                   # kenarda biriken kir
         c = N.karis(N.mat("MULTIPLY", MR(bas, -.012, .012, 1., 0.), asinma), c, (.36, .345, .33) if max(renk) < .3 else (.20, .195, .19)); c = N.karis(N.mat("MULTIPLY", ek, .75), c, tuple(x * .22 for x in renk)); c = N.karis(N.mat("MULTIPLY", pr, .6), c, (.16, .155, .15))
         h2 = N.mat("SUBTRACT", N.mat("MULTIPLY", pr, .8), N.mat("MULTIPLY", ek, 1.1)); pek = N.mat("MULTIPLY", MR(bas, -.012, .012, 1., 0.), -.12)
+    ycz = 0.
+    if yakin:                                                          # yalnız birkaç metreden görülen izler
+        q = N("ShaderNodeSeparateXYZ", {"Vector": P}); yc = N.mat("SQRT", N.mat("ADD", N.mat("MULTIPLY", q.outputs[1], q.outputs[1]), N.mat("MULTIPLY", q.outputs[2], q.outputs[2]))); s = N.mat("MULTIPLY", N.mat("ARCTAN2", q.outputs[2], q.outputs[1]), 38.); ks = lambda a, b, c_: N("ShaderNodeCombineXYZ", {0: a, 1: b, 2: c_}).outputs[0]
+        ak = N("ShaderNodeTexNoise", {"Vector": ks(N.mat("MULTIPLY", s, 9.), N.mat("MULTIPLY", yc, .42), N.mat("MULTIPLY", q.outputs[0], .8)), "Scale": 1., "Detail": 5., "Roughness": .62}).outputs["Fac"]; ge = N("ShaderNodeTexNoise", {"Vector": P, "Scale": .8, "Detail": 2.}).outputs["Fac"]
+        c = N.karis(N.mat("MULTIPLY", N.mat("MULTIPLY", MR(ak, .54, .72), MR(ge, .40, .62)), .50 * yakin), c, tuple(x * y for x, y in zip(renk, (.34, .27, .21))))                                     # dışa doğru savrulan akıntılar
+        cz = N("ShaderNodeTexNoise", {"Vector": N("ShaderNodeMapping", {"Vector": ks(s, yc, q.outputs[0]), "Rotation": (0, 0, .62), "Scale": (1.1, 34., 34.)}).outputs[0], "Scale": 1., "Detail": 3., "Roughness": .55}).outputs["Fac"]; cz = N.mat("MULTIPLY", MR(cz, .660, .690), MR(ge, .47, .60)); c = N.karis(N.mat("MULTIPLY", cz, .42 * yakin), c, tuple(min(1., x * 1.35) for x in renk) if max(renk) > .3 else (.30, .30, .30))      # çizikler
+        v = N("ShaderNodeTexVoronoi", {"Vector": ks(s, yc, N.mat("MULTIPLY", q.outputs[0], .5)), "Scale": 3.6}, feature="F1"); rk = N("ShaderNodeSeparateColor", {0: v.outputs["Color"]}).outputs[0]; ya = N.mat("MULTIPLY", N.mat("POWER", rk, 5.), .085); iz = N("ShaderNodeMapRange", {"Value": v.outputs["Distance"], "From Min": N.mat("MULTIPLY", ya, .62), "From Max": N.mat("ADD", ya, .001), "To Min": 1., "To Max": 0.}).outputs[0]; hale = N("ShaderNodeMapRange", {"Value": v.outputs["Distance"], "From Min": ya, "From Max": N.mat("ADD", N.mat("MULTIPLY", ya, 2.4), .002), "To Min": 1., "To Max": 0.}).outputs[0]
+        c = N.karis(N.mat("MULTIPLY", hale, .20 * yakin), c, tuple(x * .45 for x in renk)); c = N.karis(N.mat("MULTIPLY", iz, .80 * yakin), c, (.05, .047, .045)); ycz = N.mat("SUBTRACT", N.mat("MULTIPLY", cz, -.10), N.mat("MULTIPLY", iz, -.2))                          # göktaşı tozu isabetleri
     pz = N.mat("ADD", puruz - puruz_oyna / 2, N.mat("ADD", N.mat("MULTIPLY", var, puruz_oyna), N.mat("ADD", N.mat("MULTIPLY", N.mat("SUBTRACT", leke, .5), puruz_oyna * 2), N.mat("MULTIPLY", N.mat("SUBTRACT", ince, .5), puruz_oyna * 1.6))))
     if ayrinti: pz = N.mat("ADD", pz, pek)
+    if yakin: pz = N.mat("ADD", pz, ycz)
     b = N("ShaderNodeBsdfPrincipled", {"Base Color": c, "Metallic": metal, "Roughness": N.mat("MINIMUM", N.mat("MAXIMUM", pz, .07), .95), "Coat Weight": kaplama, "Coat Roughness": .12, "Specular IOR Level": ozgul})
     if kabarti > 0:
         n1 = N("ShaderNodeBump", {"Height": N.mat("ADD", h, N.mat("MULTIPLY", ince, .35)), "Distance": kabarti * 4, "Strength": .35}).outputs[0]
@@ -90,6 +99,12 @@ def boya(ad, renk, puruz=.45, metal=0., oyna=.25, kir=.35, kabarti=.006, olcek=1
         nt.links.new(n1, b.inputs["Normal"])
     if isi: b.inputs["Emission Color"].default_value = (*isi, 1); b.inputs["Emission Strength"].default_value = 1.
     nt.links.new(b.outputs[0], N("ShaderNodeOutputMaterial").inputs[0]); return m
+
+
+def yakinlar():
+    """Birkaç metreden görülen gövdenin malzemeleri."""
+    m, nt, N = yeni("Uyarı şeridi"); q = N("ShaderNodeSeparateXYZ", {"Vector": N("ShaderNodeAttribute", attribute_name="pk").outputs["Vector"]}); f = N.mat("GREATER_THAN", N.mat("FRACT", N.mat("DIVIDE", N.mat("ADD", q.outputs[0], q.outputs[1]), .11)), .5); k = N("ShaderNodeTexNoise", {"Vector": N("ShaderNodeTexCoord").outputs["Object"], "Scale": 14., "Detail": 5.}).outputs["Fac"]; k = N("ShaderNodeMapRange", {"Value": k, "From Min": .50, "From Max": .66}).outputs[0]; c = N.karis(N.mat("MULTIPLY", k, .55), N.karis(f, (.72, .40, .02), (.028, .028, .030)), (.42, .40, .37)); nt.links.new(N("ShaderNodeBsdfPrincipled", {"Base Color": c, "Roughness": .5}).outputs[0], N("ShaderNodeOutputMaterial").inputs[0])
+    return dict(beyaz_y=boya("Seramik yakın", (.63, .61, .57), .42, 0, .26, .42, puruz_oyna=.20, asinma=.75, yakin=1.), fildis_y=boya("Fildişi yakın", (.50, .455, .385), .46, 0, .28, .42, asinma=.75, yakin=1.), gri_y=boya("Gri yakın", (.20, .205, .21), .42, .15, .45, .4, asinma=.8, yakin=.8), sari=boya("Tutamak sarısı", (.70, .39, .035), .38, 0, .12, .30, kaplama=.2, ayrinti=False, yakin=.7), uyari=m, cam_y=camlar("Oda camı", (.97, .985, .98), .97), lomboz_y=isima("Kapak penceresi", (1., .62, .30), 1.5))
 
 
 def folyo(ad, renk, puruz=.16):

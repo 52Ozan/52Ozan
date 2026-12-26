@@ -54,10 +54,12 @@ def yonle(h, G):
 
 
 def cekim_b(t):
-    """Gövde yakın plan: pencerelerde insanlar, dönen halkanın üstünde ad; kamera halkanın sırtına yükselir, delik gövdenin ufkundan doğar."""
+    """Gövde yakın plan. Önce pencereler: içeride hayat, 'aşağı' halkanın dışı. Kamera yarım tur döner (gemide yön yoktur), ad düzelir, halkanın sırtından delik doğar."""
     h = birim((.13, -1., .16)); G = kutup(36, -78, 9); R = yonle(h, G)                         # h: geminin eksenlerinde deliğin yönü
-    p = egri(t, (0, (14.2, 3.0, 41.2)), (5, (15.4, 3.6, 42.2)), (9.5, (14.2, 11., 45.2)), (14, (9.4, 16.5, 47.0))); y = egri(t, (0, (-7.4, -3.8, -1.0)), (4.5, (-7.8, -5., -1.5)), (9.5, (-4.0, -9.2, -.5)), (14, (-1.5, -10., .55))); mm = float(egri(t, (0, 33), (14, 25)))
-    return dict(G=G, ax=bak(p, p + y) @ R.T, mm=mm, kam=R @ p, R=R, don=math.radians(44) + SPIN * t * .5, zaman=(t - 7) * 3, isik=20, yansi=8, dolgu=.0011, poz=1.05)
+    dn = math.radians(13.9) + SPIN * t * .5; x, al, r = egri(t, (0, (13.1, 39.4, 38.42)), (3., (13.9, 33.8, 38.75)), (5.4, (15.8, 28.6, 41.0)), (7.7, (15.6, 20.4, 44.0)), (9.6, (14.2, 8.4, 46.4)), (14, (9.4, -24., 49.2)))      # eksen, halka üstünde açı, yarıçap
+    dx, dt, de = egri(t, (0, (-5.6, 2.3, -.33)), (3., (-6.4, 2.2, -.42)), (5.4, (-8.4, 2.2, -.9)), (7.7, (-5.9, 6.8, -2.6)), (9.6, (-4., 8.82, -2.66)), (14, (-1.5, 9.52, -3.12)))
+    a = math.radians(al) + dn; e, q = np.array([0, math.cos(a), math.sin(a)]), np.array([0, -math.sin(a), math.cos(a)]); p = np.array([x, 0, 0]) + e * r; y = np.array([dx, 0, 0]) + q * dt + e * de; mm = float(egri(t, (0, 37), (3., 34.5), (5.4, 30), (9.6, 27.6), (14, 25)))
+    return dict(G=G, ax=bak(p, p + y, up=birim(ara(e, Z3, yay((t - 5.7) / 4))), roll=math.pi * (1 - yay((t - 2.6) / 5.2))) @ R.T, mm=mm, kam=R @ p, R=R, don=dn, zaman=(t - 7) * 3, isik=20, yansi=8, dolgu=.0011, poz=1.05, yakin=1)
 
 
 def cekim_c(t):
@@ -164,5 +166,6 @@ def dunya(s):
     def T(M, p=(0, 0, 0)): A = np.eye(4); A[:3, :3] = M; A[:3, 3] = p; return A
     L = {0: np.eye(4), 1: T(D @ R @ don((1, 0, 0), s["don"])), 2: T(D @ R)}
     if "bahce" in s: import yol; L.update({3 + i: L[1] @ M for i, M in enumerate(yol.matrisler(s["t"]))})
+    if "yakin" in s: import yol; L.update({3 + i: L[1] @ M for i, M in enumerate(yol.matrisler_yakin(s["t"]))})
     if "kopma" in s: from kopma import levhalar; L.update({3 + i: T(M, p) for i, (M, p) in enumerate(levhalar(s, D))})
     return L

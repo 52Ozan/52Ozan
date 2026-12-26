@@ -2,6 +2,7 @@ __pycache__/
 *.so
 *.raw
 *.npz
+!blender/veri/insanlar.npz
 *.exr
 *.wav
 cikti/

@@ -42,12 +42,16 @@ def yaysal(a0, a1, r, x, n=24): a = np.linspace(a0, a1, n); return np.stack([np.
 
 
 BAHCE = set()
-def yasam(o, am, no):
+def yasam(o, am, no, yakin=False):
     """Yaşam bloğu: katmanlı seramik zırh, yanlarda gömük pencere kuşağı, içte bahçeye bakan tavan camı."""
     a0, a1 = am - YB, am + YB; r = o.r; Lu = R + 2
     for i in range(8):
         S, L = serit(BLOK, i)
         if i == 4: continue
+        if yakin and i == 2:                                           # yakından görülen yüz: ince plakalar, gerçek odalar
+            import yakin as Y
+            for c, d in (((0, .412), (.602, 1)) if no == Y.ODALI else ((0, 1),)): o.yuzey(S, a0, a1, c, d, 44, 1, "alt", -.62, .5)
+            Y.yan_yuz(o, S, L, Lu, a0, a1, no); continue
         o.yuzey(S, a0, a1, 0, 1, 44, 1, "alt", -.62 if i in (2, 6) else -.10, .5)
         if i == 0:                                                     # dış yüz: ısı karoları, bakım rayları
             o.kapla(S, a0, a1, .03, .30, R + 6.2, L, "koyu", .8, 1.6, .035, (.05, .10)); o.kapla(S, a0, a1, .70, .97, R + 6.2, L, "koyu", .8, 1.6, .035, (.05, .10)); o.kapla(S, a0, a1, .32, .68, R + 6.2, L, makina, .7, 2.6, .05, (.06, .34), .04)
@@ -265,14 +269,18 @@ def yazi(metin, boy, S, u, v, Lu, Lv, mat, MT, kol, ad, font=None, yuk=.112, ara
     p, nn = S(u + co[:, 0] / Lu, v + co[:, 1] / Lv); me.vertices.foreach_set("co", (p + nn * yuk).astype(np.float32).ravel()); me.materials.clear(); me.materials.append(MT[mat]); a = me.attributes.new("var", "FLOAT", "FACE"); a.data.foreach_set("value", np.full(len(me.polygons), .5, np.float32)); me.update(); ob = bpy.data.objects.new(ad, me); kol.objects.link(ob); return ob
 
 
-def kur(tohum=52, bahceli=False):
+def kur(tohum=52, bahceli=False, yakin=False):
     """Gemiyi kurar. Döner: (kök, döner boşluk, malzemeler[, kişiler]). Kök geminin konumu, boşluk halkanın dönüşüdür."""
     BAHCE.clear(); BAHCE.update((3, 4, 5) if bahceli else ())
-    kol = bpy.data.collections.new("DEVRAN"); bpy.context.scene.collection.children.link(kol); MT = malzeme.hepsi(); kok = bpy.data.objects.new("DEVRAN", None); kol.objects.link(kok); don = bpy.data.objects.new("Halka ekseni", None); kol.objects.link(don); don.parent = kok
+    kol = bpy.data.collections.new("DEVRAN"); bpy.context.scene.collection.children.link(kol); MT = malzeme.hepsi(); MT.update(malzeme.yakinlar() if yakin else {}); kok = bpy.data.objects.new("DEVRAN", None); kol.objects.link(kok); don = bpy.data.objects.new("Halka ekseni", None); kol.objects.link(don); don.parent = kok
     F = "/usr/share/fonts/opentype/montserrat/Montserrat-SemiBold.otf"; F = F if os.path.exists(F) else None; N = [None] * 4
     o = Orgu(tohum)
-    for k, a in enumerate(BLOKLAR): yasam(o, a, k)
+    yb = []
+    for k, a in enumerate(BLOKLAR):
+        if yakin and k in (0, 5): q = Orgu(1); q.r = o.r; yasam(q, a, k); q = Orgu(900 + k); yasam(q, a, k, True); yb.append(q)      # öteki blokların düzeni değişmesin diye sayı dizisi aynı ilerler
+        else: yasam(o, a, k)
     N[0] = o.nesne("Yaşam blokları", MT, kol); o = Orgu(tohum + 1)
+    for q in yb: q.nesne("Yakın blok", MT, kol).parent = don
     for k, a in enumerate(MAKINELER): makine(o, a, k); boyun(o, a - BIRIM / 2 + YB, a - YM); boyun(o, a + YM, a + BIRIM / 2 - YB)
     N[1] = o.nesne("Makine bölmeleri", MT, kol); o = Orgu(tohum + 3); kopru(o, 0.); kopru(o, math.pi); yildiz_gobek(o); N[2] = o.nesne("Köprü ve göbek", MT, kol, 28.); o = Orgu(tohum + 2); govde(o); N[3] = o.nesne("Komuta gövdesi", MT, kol, 30.)
     for x in N[:3]: x.parent = don
@@ -281,13 +289,17 @@ def kur(tohum=52, bahceli=False):
     def yan(i): S, L = serit(BLOK, i); return (S, -(R + 2), -L) if i == 2 else (S, R + 2, L)         # yazı iki yüzde de dışarıdan düz okunsun
     for i in (2, 6):                                                   # ad ve numara: yan yüzlerin üst zırhında
         S, Lu, Lv = yan(i)
-        for k in range(6): y = yazi("DEVRAN" if k % 2 == 0 else "52", 2.5, S, BLOKLAR[k], ust(i)(.19), Lu, Lv, "yazi" if k % 2 == 0 else "firuze", MT, kol, f"Ad {i}{k}", F, .135, 1.3); y.parent = don
+        for k in range(6): y = yazi("DEVRAN" if k % 2 == 0 else "52", 2.5, S, BLOKLAR[k], ust(i)(.19), Lu, Lv, "yazi" if k % 2 == 0 else "firuze", MT, kol, f"Ad {i}{k}", F, .1385 if yakin and i == 2 and k in (0, 5) else .135, 1.3); y.parent = don
     r = np.random.default_rng(tohum + 9); SOZ = ["BASMA", "TUTUNMA NOKTASI", "HALAT 07", "KAPAK 12", "DİKKAT · DÖNER HALKA", "KURTARMA", "BÖLME 21", "HAT 3", "İTİCİ — UZAK DUR", "GİRİŞ 4", "BASINÇ 1 ATM", "SU", "HAVA", "BAHÇE 5"]
     for k in range(60):                                                # küçük uyarı yazıları
-        i = int(r.choice([2, 6])); S, Lu, Lv = yan(i); y = yazi(SOZ[r.integers(len(SOZ))], r.choice([.20, .26, .34]), S, BLOKLAR[r.integers(6)] + r.uniform(-.3, .3), ust(i)(r.choice([.05, .33, .83, .96])), Lu, Lv, "yazi" if r.random() < .8 else "kirmizi", MT, kol, f"Etiket {k}", F, .17, 1.12); y.parent = don
+        i = int(r.choice([2, 6])); S, Lu, Lv = yan(i); soz, boy, b, da, v, renk = SOZ[r.integers(len(SOZ))], r.choice([.20, .26, .34]), int(r.integers(6)), r.uniform(-.3, .3), r.choice([.05, .33, .83, .96]), "yazi" if r.random() < .8 else "kirmizi"
+        if yakin and i == 2 and b in (0, 5): continue                  # yakın bloğun yazıları yakin.py'de
+        y = yazi(soz, boy, S, BLOKLAR[b] + da, ust(i)(v), Lu, Lv, renk, MT, kol, f"Etiket {k}", F, .17, 1.12); y.parent = don
     S, L = silindir_yuzey(12., 21., 5.2)
     for k, u in enumerate((math.pi / 2, -math.pi / 2, 0., math.pi)): y = yazi("DEVRAN", 1.7, lambda p, q, u=u: S(u + (q - .5), .5 + (p - .5)), .5, .5, L, -5.2, "yazi", MT, kol, f"Gövde adı {k}", F, .19, 1.2); y.parent = kok
+    if yakin: import yakin as Y; ek = Y.kur(kol, don, MT, yazi, F)
     for x in kol.objects:
         if x.type == "MESH": x.pass_index = 1 if x.parent == don else 2
+    if yakin: return kok, don, MT, ek
     if bahceli: import bahce; return kok, don, MT, bahce.kur(kol, don, [BLOKLAR[4], BLOKLAR[5], BLOKLAR[3]], BLOKLAR[4])
     return kok, don, MT

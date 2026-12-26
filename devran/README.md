@@ -16,7 +16,7 @@ kıyısında donar, kızarır, söner.
 | Çekim | Süre | Ne görülür |
 |---|---|---|
 | a | 0:00 | Karanlıkta bir çizgi; çizgi bir göze dönüşür, başlık gölgenin içine oturur |
-| b, c | 0:18 | Geminin gövdesi, pencerelerde insanlar; delik gövdenin ufkundan doğar |
+| b, c | 0:18 | Pencerelerin ardında hayat: çay içen nine ve dede, el sallayan çocuklar. Kamera yarım tur döner, geminin adı düzelir, delik gövdenin ufkundan doğar |
 | d | 0:46 | Dev deliğin önünde minicik gemi |
 | e | 0:56 | Tavan camının altında bahçe: domatesler, çay sofrası, seksek oynayan çocuk |
 | f | 1:06 | Diskin üstünde alçak uçuş |
@@ -38,8 +38,14 @@ Disk hacimlidir: gaz bulutları hesaplanır, kendi ışığını verir ve birbir
 kendisi de aynı bükük uzayda izlenir; deliğin arkasına geçince görüntüsünün çembere açılması bu yüzden gerçektir.
 
 **Gemi.** `blender/gemi.py` gemiyi Blender 5.3 içinde sıfırdan kurar: altı yaşam bloğu, zırh levhaları, borular, motorlar, köprü ve
-gözlem kubbesi. `blender/bahce.py` blokların içindeki bahçeyi ve insanları, `blender/kabin.py` kubbenin içini kurar. Cycles ile render edilir; ışığı,
-o anda geminin bulunduğu yerden görünen kara delik gökyüzünden gelir.
+gözlem kubbesi. `blender/yakin.py` gövdenin yakından görülen yüzünü (ince plakalar, cıvatalar, kapaklar) ve pencerelerin ardındaki odaları,
+`blender/bahce.py` tavan camının altındaki bahçeyi, `blender/kabin.py` kubbenin içini kurar. Cycles ile render edilir; ışığı, o anda geminin
+bulunduğu yerden görünen kara delik gökyüzünden gelir.
+
+![Pencereler](gorseller/12_pencerede_hayat.jpg)
+
+**İnsanlar.** `blender/beden.py` anatomik bir gövde ağını yaşa, boya ve kiloya göre biçimlendirir, duruş verir, giydirir, saçını tel tel çıkarır.
+Pencerelerdeki aile ile bahçedeki aile aynı kişilerdir.
 
 **Kurgu.** `kurgu/birlestir.py` gökyüzünü, gemiyi, alevleri ve kopan parçaları birleştirir, renkleri film eğrisinden geçirir, anlatımı yazar.
 Yavaş çekimlerde her karenin tamamı yeniden hesaplanmaz: aradaki kareler geminin bilinen hareketiyle ve optik akışla kurulur (`kurgu/ara.py`).
@@ -76,4 +82,5 @@ python film.py ../film ../ses/karisim.wav ../devran.mp4
 - Kerr uzayında ışın izleme için yöntem: James, von Tunzelmann, Franklin, Thorne (2015), *Gravitational lensing by spinning black holes*.
 - Uzayın nehir benzetmesi: Hamilton ve Lisle (2008), *The river model of black holes*.
 - Orkestra sesleri: MuseScore General ses bankası (MIT). Yazı tipleri: EB Garamond, Montserrat ve Caveat (SIL Open Font License).
+- İnsan gövde ağı, yaş hedefleri ve iskelet ağırlıkları: MakeHuman (CC0), `anny` 0.6.2 paketinden (Apache 2.0). Kurulmuş hâli `blender/veri/insanlar.npz`.
 - Gemi, hikâye, çekimler ve müzik özgündür.

@@ -23,13 +23,17 @@ def odak_disi(a, d):
     K = np.clip(r - q + .5, 0, 1).astype(np.float32); K *= 1 + .25 * np.clip(q / max(r, 1), 0, 1) ** 4; K /= K.sum(); b = cv2.filter2D(b, -1, K, borderType=cv2.BORDER_REPLICATE); return cv2.resize(b, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_CUBIC) if k > 1 else b
 
 
+def ortu(g):
+    """Örtü kanalı gürültüsü giderilmeden gelir: odak dışı (geniş) kenarlarda yumuşatılır."""
+    g = np.nan_to_num(g.astype(np.float32)); a = g[..., 3]; w = cv2.boxFilter(((a > .03) & (a < .97)).astype(np.float32), -1, (13, 13)); w = np.clip((w - .30) / .30, 0, 1); g[..., 3] = a * (1 - w) + cv2.GaussianBlur(cv2.medianBlur(a, 5), (0, 0), 2.0) * w; return g
+
+
 class Kabin:
     """Kabin karelerinin arası optik akışla (saydamlıkla çarpılmış renk üstünde)."""
     def __init__(self, kls, ad): self.kls, self.ad = kls, ad; self.K = sorted(int(x.split("_")[1]) for x in os.listdir(kls) if x.startswith(ad + "_") and x.endswith("_g.npz")); self.bel = {}
     def oku(self, k):
         if k not in self.bel:
-            g = np.nan_to_num(np.load(f"{self.kls}/{self.ad}_{k:04d}_g.npz")["g"].astype(np.float32)); a = g[..., 3]       # örtü kanalı gürültü giderilmeden gelir: odak dışı (geniş) kenarlarda yumuşat
-            w = cv2.boxFilter(((a > .03) & (a < .97)).astype(np.float32), -1, (13, 13)); w = np.clip((w - .30) / .30, 0, 1); g[..., 3] = a * (1 - w) + cv2.GaussianBlur(cv2.medianBlur(a, 5), (0, 0), 2.0) * w; self.bel[k] = ara._T(g)
+            self.bel[k] = ara._T(ortu(np.load(f"{self.kls}/{self.ad}_{k:04d}_g.npz")["g"]))
             if len(self.bel) > 3: self.bel.pop(min(self.bel))
         return self.bel[k]
     def kare(self, f):
@@ -94,7 +98,7 @@ class Kurgu:
             if ad not in self.G: self.G = {ad: Kabin(self.g, ad)}
             g = self.G[ad].kare(f); y = f"{self.g}/{ad}_{f:04d}_n.npz"
             if os.path.exists(y) and g.shape[1] == 1600:                        # dönen notun çevresi: bu karenin kendi render'ı
-                q = np.load(y); x0, y0, x1, y1 = (int(v) for v in q["kutu"]); n = lambda a, b, u: np.minimum(np.where(a > 0, np.arange(b - a) + .5, 99), np.where(b < u, b - a - .5 - np.arange(b - a), 99)); m = np.minimum(n(y0, y1, g.shape[0])[:, None], n(x0, x1, g.shape[1])[None]); m = np.clip(m / 10., 0, 1)[..., None].astype(np.float32); g = g.copy(); g[y0:y1, x0:x1] = g[y0:y1, x0:x1] * (1 - m) + np.nan_to_num(q["g"].astype(np.float32)) * m
+                q = np.load(y); x0, y0, x1, y1 = (int(v) for v in q["kutu"]); n = lambda a, b, u: np.minimum(np.where(a > 0, np.arange(b - a) + .5, 99), np.where(b < u, b - a - .5 - np.arange(b - a), 99)); m = np.minimum(n(y0, y1, g.shape[0])[:, None], n(x0, x1, g.shape[1])[None]); m = np.clip(m / 10., 0, 1)[..., None].astype(np.float32); g = g.copy(); g[y0:y1, x0:x1] = g[y0:y1, x0:x1] * (1 - m) + ortu(q["g"]) * m
             g = buyut(g, W, H); b = odak_disi(b, C.bulanik(s) * W / C.W0); b = b * (1 - g[..., 3:4]) + g[..., :3]
         elif ad in C.GEMILI:
             if ad not in self.G: self.G = {ad: ara.Gemi(self.g, ad, W, H)}
