@@ -126,7 +126,8 @@ YAZI = [
     *_tek(403.6, 406.0, "Ufukta bir *duvar* yok.", y=.46, x=.235, px=58), *_tek(406.5, 408.6, "Bir *ses* yok.", y=.46, x=.235, px=58), *_tek(409.0, 411.4, "Yalnızca *dönüş* yok.", y=.46, x=.235, px=58),
     *_tek(414.2, 418.0, "Arkama baktım.", golge=1.5), *_iki(418.8, 425.4, "Bütün evren", "bir *yüzük* kadar kalmıştı.", golge=1.5),
     *_tek(432.4, 439.6, "Önümdeyse yalnızca *o* vardı.", golge=1.8),
-    *_iki(445.0, 452.4, "Direndikçe gökyüzü küçüldü.", "Bir *boncuk* kadar kaldı.", ara=2.6, golge=1.9), *_tek(453.8, 457.8, "Sonra direnmeyi *bıraktım*.", golge=1.8), *_iki(460.6, 467.6, "Ve bütün yıldızlar", "çembere *döndü*.", golge=1.2),
+    satir("Direndikçe", 444.5, 448.3, y=.405, x=.135), satir("gökyüzü", 444.9, 448.3, y=.50, x=.135), satir("küçüldü.", 445.3, 448.3, y=.595, x=.135), *_iki(448.5, 452.1, "Bir *boncuk*", "kadar kaldı.", ara=.4, y=.455, x=.135),
+    *_tek(453.8, 457.8, "Sonra direnmeyi *bıraktım*.", golge=1.8), *_iki(460.6, 467.6, "Ve bütün yıldızlar", "çembere *döndü*.", golge=1.2),
     *_tek(479.0, 487.6, "Işık bile burada *döner*.", px=72, golge=1.7)]
 for _i, _m in enumerate(("Gece *döner*.", "Dünya *döner*.", "Mevsim *döner*.", "Saat *döner*.", "Gemi *döner*.", "Işık *döner*.", "Karanlık bile *döner*.")): _t = 489.375 + _i * 1.5 * V; YAZI += [satir(_m, _t + .25, _t + 1.5 * V - .12, y=.885, px=78, golge=.95, gel=.35, git=.28, adim=.018)]
 YAZI += [
