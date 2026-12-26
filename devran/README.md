@@ -56,12 +56,15 @@ Gemi ufku geçer. İçeride bütün yıldızlar bir çembere döner, sonunda evi
 
 ![Halkanın içinden](gorseller/23_halkanin_icinden.jpg)
 
+![Geminin içindeki bahçe](gorseller/27_bahcede_bir_gun.jpg)
+
 | | |
 |---|---|
 | ![Ev](gorseller/18_ev.jpg) | ![Yörüngeden gece](gorseller/19_yorungeden_gece.jpg) |
 | ![Anne ile kızı](gorseller/20_anne_ile_kiz.jpg) | ![İki saat](gorseller/21_iki_saat.jpg) |
 | ![Uzayın nehri](gorseller/22_uzay_nehri.jpg) | ![Fener](gorseller/25_fener.jpg) |
 | ![Siluet](gorseller/24_siluet.jpg) | ![Halkanın içinde halka](gorseller/26_halka_icinde_halka.jpg) |
+| ![Pencerede küçük kız](gorseller/28_pencerede_kiz.jpg) | ![Ufkun içi](gorseller/29_ufkun_ici.jpg) |
 
 **Ufkun içi.** `motor/motor.cpp` ufku geçen, sonra içeride tutunmaya çalışan bir gözlemcinin gökyüzünü izler: yıldızlar önce bir boncuk kadar
 küçülür, gözlemci direnmeyi bırakınca bir çember olur.
