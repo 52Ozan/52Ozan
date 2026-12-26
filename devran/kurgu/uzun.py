@@ -48,7 +48,7 @@ def konum(B, n):
 
 # Kesim listesi. Filmin saati müziğin saatidir; kesmeler ölçü başlarına düşer. Dört perde: ev ve yolculuk, gemide yaşam, zamanın ayrılması, ufkun ötesi; sonunda ev.
 KESIM = [
-    bol("ev1", "ev1", 0, 22.5, 0, ac=2.2, kapa=.0),
+    bol("ev1", "ev1", 0, 22.5, 0, ac=2.2, kapa=.0, ek=(14.625,), gop=600),
     bol("dn", "dn", 22.5, 43.125, 0, gec=("ev1", 22.5, 1.4, 1.)),
     bol("b", "b", 43.125, 56.25, .55),
     bol("x", "x", 56.25, 69.375, .4),
@@ -69,7 +69,7 @@ KESIM = [
     bol("s2", None, 241.9, 243.75),
     bol("il", "il", 243.75, 265.5, 0),
     bol("st", "st", 265.5, 285.0, .4),
-    bol("ev2", "ev2", 285.0, 311.25, 0, gec=("st", 19.9, 1.8, 0.)),
+    bol("ev2", "ev2", 285.0, 311.25, 0, gec=("st", 19.9, 1.8, 0.), gop=600),
     bol("s3", None, 311.25, 315.0),
     bol("h", "h", 315.0, 337.5, .8, ac=1.2),
     bol("r", "r", 337.5, 352.5, .6),
@@ -94,7 +94,7 @@ HALKA_AN = [q for q in HALKA_AN if q <= 523.3]; KESIM.append(bol("halka", "halka
 KESIM += [
     bol("s5", None, 523.125, 526.875),
     bol("m", "m", 526.875, 541.875, .8, ac=1.5, kapa=1.2),
-    bol("ev3", "ev3", 541.875, 557.8, 0, ac=2.0, kapa=1.8),
+    bol("ev3", "ev3", 541.875, 557.8, 0, ac=2.0, kapa=1.8, ek=(), gop=600),
     bol("s6", None, 557.8, 564.375)]
 
 
@@ -136,7 +136,11 @@ YAZI += [
 
 
 PARCA, TAVAN = 120, 5200                                                  # bir parçanın kare sayısı; en yüksek veri hızı (kbit/sn)
-def parcalar(B): n0, n1 = round(B["a"] * FPS), round(B["b"] * FPS); m = max(1, round((n1 - n0) / PARCA)); s = [n0 + (n1 - n0) * i // m for i in range(m + 1)]; return [(f"{B['ad']}_{i:02d}", s[i], s[i + 1]) for i in range(m)]
+def parcalar(B):
+    """Bölümün ayrı ayrı kodlanan parçaları. ek: parçalar yalnız bu anlarda (bir parlamanın arkasında) başlar; ince yıldız izlerinde her anahtar kare bir titreme olarak görünür."""
+    n0, n1 = round(B["a"] * FPS), round(B["b"] * FPS); m = max(1, round((n1 - n0) / PARCA)); s = [n0 + (n1 - n0) * i // m for i in range(m + 1)]
+    if "ek" in B: s = [n0, *(round(e * FPS) for e in B["ek"]), n1]; m = len(s) - 1
+    return [(f"{B['ad']}_{i:02d}", s[i], s[i + 1]) for i in range(m)]
 
 
 class Halka:
@@ -164,14 +168,14 @@ class Ciz:
         g = float(yay(x / B["ac"]) if B["ac"] and x < B["ac"] else 1.) * float(yay((B["b"] - t) / B["kapa"]) if B["kapa"] and B["b"] - t < B["kapa"] else 1.); o = o * g if g < 1 else o
         if self.bas is not None:
             import cekimler as C; f, iz, al_ = harf.baslik_faz(k / FPS)
-            if al_ > .003: o = harf.baslik_bas(o, *self.bas(C.durum(B["kay"], k / FPS), f, iz), al_ * g)
+            if al_ > .003: o = harf.baslik_bas(o, *self.bas(C.durum(B["kay"], k / FPS), f, iz), al_ * g, harf.baslik_isi(k / FPS))
         L = harf.Katman(); [L.satir(s, t) for s in YAZI]; return np.clip(L.bas(o), 0, 1)
 
 
 def bolum(B, p, kls, cikti, crf=21., hiz="medium", taslak=1):
     """Bir bölümün p parçasını (ad, ilk kare, son kare) sessiz MP4 olarak kodlar."""
     ad, n0, n1 = p; yol = f"{cikti}/{ad}.mp4"; w, h = int(W / taslak), int(H / taslak) // 2 * 2; ciz = Ciz(B, kls)
-    c = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", hiz, "-crf", str(crf), "-tune", "film", "-x264-params", "aq-mode=3:aq-strength=0.9", "-maxrate", f"{TAVAN}k", "-bufsize", f"{2 * TAVAN}k", "-g", "48", "-threads", "1", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-video_track_timescale", "12288", yol + ".tmp.mp4"]; q = subprocess.Popen(c, stdin=subprocess.PIPE)
+    c = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", hiz, "-crf", str(crf), "-tune", "film", "-x264-params", "aq-mode=3:aq-strength=0.9", "-maxrate", f"{TAVAN}k", "-bufsize", f"{2 * TAVAN}k", "-g", str(B.get("gop", 48)), "-threads", "1", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-video_track_timescale", "12288", yol + ".tmp.mp4"]; q = subprocess.Popen(c, stdin=subprocess.PIPE)
     for n in range(n0, n1): o = ciz(n); o = cv2.resize(o, (w, h), interpolation=cv2.INTER_AREA) if taslak > 1 else o; q.stdin.write((o * 255 + np.random.default_rng(n).random((h, w, 1), np.float32) * .999).astype(np.uint8).tobytes())
     q.stdin.close(); r = q.wait(); os.replace(yol + ".tmp.mp4", yol) if r == 0 else None; print("BÖLÜM", ad, n1 - n0, "kare", "tamam" if r == 0 else r, flush=True); return r
 

@@ -97,7 +97,7 @@ class Baslik:
         if iz > 1e-3:
             J = izgara(4)
             for i in range(n): u = (i + .5) / n; T += bak(J, faz + iz * u, W // 2, H // 2) * (1 - u) ** 1.3
-            T *= 5.5 / n * cv2.resize(J[3], (W // 2, H // 2), interpolation=cv2.INTER_LINEAR); T = cv2.GaussianBlur(T, (0, 0), 1.2)
+            T *= 5.5 / n * float(yay(iz / .14)) * cv2.resize(J[3], (W // 2, H // 2), interpolation=cv2.INTER_LINEAR); T = cv2.GaussianBlur(T, (0, 0), 1.2)      # iz kısaldıkça söner; yoksa harfin üstünde birikip kilit anında sıçrar
         return K, cv2.resize(T, (W, H), interpolation=cv2.INTER_LINEAR)
 
 
@@ -111,3 +111,8 @@ def baslik_bas(c, K, T, al, isi=1., y=.835, px=190):
 def baslik_faz(t, gel=(8.6, 12.7), git=(17.0, 19.4)):
     """Başlığın zaman çizelgesi: (açı, iz, örtü). gel: ilk ışıktan kilitlenmeye, git: savrulup sönme."""
     u = np.clip((t - gel[0]) / (gel[1] - gel[0]), 0, 1); v = max(0., (t - git[0]) / (git[1] - git[0])); f = 2.7 * (1 - u) ** 2.6; hiz = 2.7 * 2.6 * (1 - u) ** 1.6 / (gel[1] - gel[0]); return f - 1.5 * v ** 2.3, min(.9, .55 * hiz) + min(.7, 1.6 * v ** 1.5), float(yay((t - gel[0]) / 1.3) * (1 - yay((v - .38) / .6)))
+
+
+def baslik_isi(t, kilit=12.7):
+    """Kilit anında (müziğin vuruşu) harfler bir an ışır, sonra yavaşça durulur."""
+    u = t - kilit; return 1 + 1.5 * (math.exp(-(u / .13) ** 2) if u < 0 else math.exp(-u / .65))
