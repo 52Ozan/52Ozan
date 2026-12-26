@@ -40,15 +40,15 @@ def sinyal(f, d=.55, son=.35): q = tt(d + son); return ((np.sin(2 * np.pi * f * 
 
 def efektler(E):
     # ev: gece böcekleri, hafif rüzgâr; giden geminin sesi görüntüsünden geç gelir
-    cirpi(0., 23.5, .008); ruzgar("uzay", 0., 23., 160, 900, .20, .25, 3., 3.); d = 7.4; t = tt(d); ekle("vur", suz(pembe(d), "low", 210) * (zarf(t, d, 2.4, 3.4) * (.75 + .25 * yavas(d, 6)))[:, None], an("ev1", 14.6) + 1.3, .55)
+    cirpi(0., 23.5, .005); ruzgar("uzay", 0., 23., 160, 900, .20, .25, 3., 3.); d = 7.4; t = tt(d); ekle("vur", suz(pembe(d), "low", 210) * (zarf(t, d, 2.4, 3.4) * (.75 + .25 * yavas(d, 6)))[:, None], an("ev1", 14.6) + 1.3, .55)
     # Dünya: telsizin uzak hışırtısı, sonra gün doğumu
     d = 20.; t = tt(d); w = suz(gur(d), "band", [900, 2600]) * np.clip(yavas(d, 3., -.7, 1.), 0, 1); ekle("isaret", w * zarf(t, d, 3., 6.), 23., .018, .3); [ekle("isaret", sinyal(1046.5, .07, .1), 25. + k * 2.6, .03, .4) for k in range(5)]; ruzgar("uzay", 22.5, 21., 70, 420, .32, .2, 3., 2.5); ters("vur", an("dn", 16.6), 4.2, .10, 400, 5200)
     # gemi: gövde, pencereler, bahçe
     eski(E, "b", ("gemi", "vur"), .55)
-    a = B["x"]["a"]; d = 13.1; t = tt(d); ekle("ic", suz(pembe(d), "band", [400, 2600]) * (zarf(t, d, .4, .6) * (.6 + .4 * yavas(d, 5, 0, 1)))[:, None], a, .05); [kus("ic", a + q, .020, r.uniform(-.8, .8)) for q in np.sort(r.uniform(.3, 12.3, 11))]
+    a = B["x"]["a"]; d = 13.1; t = tt(d); ekle("ic", suz(pembe(d), "band", [400, 2600]) * (zarf(t, d, .4, .6) * (.6 + .4 * yavas(d, 5, 0, 1)))[:, None], a, .05); [kus("ic", a + q, .014, r.uniform(-.8, .8)) for q in np.sort(r.uniform(.3, 12.3, 11))]
     for j in range(14): t0 = a + .35 + j * .66; q = tt(.2); ekle("ic", suz(gur(.2), "band", [160, 1100]) * np.exp(-q / .028) * np.clip(q / .003, 0, 1), t0, .045, -.05 * (-1) ** j)      # adımlar
     for bas, m in ((2.2, 9), (7.1, 7)):
-        for j in range(m): tin("ic", 3150 * (1.06 if j % 2 else 1.) * r.uniform(.985, 1.015), a + bas + j * .172 + r.uniform(-.012, .012), .06, -.45, .5, ((1, 1, .20), (1.72, .5, .12), (2.87, .3, .07)))
+        for j in range(m): tin("ic", 3150 * (1.06 if j % 2 else 1.) * r.uniform(.985, 1.015), a + bas + j * .172 + r.uniform(-.012, .012), .045, -.45, .5, ((1, 1, .20), (1.72, .5, .12), (2.87, .3, .07)))
     a = B["v"]["a"]; d = 11.2; t = tt(d); motor("gemi", a, d, zarf(t, d, 2., 3.) * (.35 + .65 * np.exp(-((t - 4.6) / 2.2) ** 2)), .22, 41.); ruzgar("uzay", a, d, 120, 900, .30, .4, 2., 2.)
     eski(E, "a", ("uzay",), .7); eski(E, "c", ("gemi", "uzay"), .7); a = B["yp"]["a"]; d = 11.7; t = tt(d); oda = lambda a, d, g: ekle("ic", (suz(pembe(d), "low", 800) * .4 + (.10 * sinus(110, d) + .05 * sinus(220, d, 1))[:, None]) * zarf(tt(d), d, .4, .4)[:, None], a, g); oda(a, d, .20)
     # başlık: dönerek gelir, 135. saniyede yerine oturur
@@ -64,11 +64,11 @@ def efektler(E):
         g = .036 if i < 5 else .028; [ekle("isaret", sinyal(f, .16, .4), a + t0 + j * .11, g * v, p) for j, (f, v, p) in enumerate(((659.3, 1., -.1), (987.8, .7, .1)))] if i < 9 or i % 2 == 0 else None
         if i <= 5: [tik("ic", a + t0 + .12 + k / 21, .035 * r.uniform(.6, 1.), r.uniform(1.6, 2.2), -.2) for k in range(len(m))]
     # saatler: GEMİ her saniye bir vurur; EV hızlanır, tıkırtı bir vızıltıya, vızıltı bir uğultuya karışır
-    a = B["st"]["a"]; bas = B["st"]["bas"]; d = 19.5; [tik("ic", a + k + .1, .50 * (1 - ss(12., 15., k)), .82, -.55) for k in range(16)]; X = np.arange(0, 20., 1 / 2000); Y = np.array([saatler.tur(x) for x in X[::40]]); Y = np.interp(X, X[::40], Y) * 20; k_ = np.flatnonzero(np.diff(np.floor(Y)) > 0); son = -1.
+    a = B["st"]["a"]; bas = B["st"]["bas"]; d = 19.5; [tik("ic", a + k + .1, .70 * (1 - ss(12., 15., k)), .82, -.55) for k in range(16)]; X = np.arange(0, 20., 1 / 2000); Y = np.array([saatler.tur(x) for x in X[::40]]); Y = np.interp(X, X[::40], Y) * 20; k_ = np.flatnonzero(np.diff(np.floor(Y)) > 0); son = -1.
     for k in k_:
         x = X[k]
         if x < bas or x - son < .028: continue
-        son = x; h = 1 / max(X[min(k + 1, len(X) - 1)] - X[k], 1e-3); tik("ic", a + x - bas, .48 * (1 - .75 * float(ss(9.5, 13., x))), 1.12 + .5 * float(ss(4., 13., x)), .55)
+        son = x; h = 1 / max(X[min(k + 1, len(X) - 1)] - X[k], 1e-3); tik("ic", a + x - bas, .66 * (1 - .75 * float(ss(9.5, 13., x))), 1.12 + .5 * float(ss(4., 13., x)), .55)
     t = tt(d); hz = np.interp(t + bas, [0, 9, 12, 15.5, 20], [30, 55, 110, 220, 220]); v = ss(9.2, 14.5, t + bas) * (1 - ss(18.2, 19.5, t)); ekle("gaz", ((sinus(hz, d) * .5 + sinus(hz * 2.003, d) * .25 + sinus(hz * 3.01, d) * .10) * (1 + .3 * np.sin(2 * np.pi * np.interp(t, [0, 10, 19], [.5, 3., 6.]) * t)))[:, None] * v[:, None] + suz(gur(d, True), "band", [500, 3800]) * v[:, None] * .16, a, .16)
     # yıllar: gün geçtikçe hızlanan rüzgâr; sonra lamba söner
     a = B["ev2"]["a"]; d = 20.6; t = tt(d); g_ = .42 * t + .0052 * t ** 3; ruz = suz(gur(d, True), "band", [260, 2400]) * ((.25 + .75 * np.sin(np.pi * (g_ % 1.)) ** 2) * egri(d, (0, .15), (9, .45), (16, .9), (20., 1.), (20.6, 0)))[:, None]; ekle("gaz", ruz, a, .17); tik("ic", a + 20.35, .55, .6, .15); ekle("ic", suz(gur(.12), "band", [900, 4200]) * np.exp(-tt(.12) / .02), a + 20.35, .10, .15); ruzgar("uzay", a + 20.6, 9.2, 160, 760, .24, .2, 1.5, 3.)
@@ -79,7 +79,7 @@ def efektler(E):
     for i, q in enumerate(fener.YANIS): k = fener.kizil(q); ar = (fener.YANIS[i + 1] - q) if i + 1 < len(fener.YANIS) else 4.; ekle("isaret", sinyal(1318.5 * k ** 1.25, .22 + .30 * ar, .3 + .5 * ar), an("s", q), .27 * (.55 + .45 * k), .25 - .25 * (1 - k)); ekle("isaret", sinyal(1318.5 * k ** 1.25, .2 + .3 * ar, .4), an("s", q) + .21, .06 * k, -.5)
     eski(E, "i", ("gemi", "vur", "metal", "gaz"), .62, .1, .12)
     # dördüncü perde
-    eski(E, "j", ("ic", "cam", "kalp"), .62); eski(E, "k", ("gemi", "gaz", "vur", "metal"), .17, .1, .4, alcak=900); eski(E, "k", ("ic", "kalp"), .60, .1, .4); eski(E, "l", ("uzay", "kalp"), .9)
+    eski(E, "j", ("ic", "cam", "kalp"), .36); eski(E, "k", ("gemi", "gaz", "vur", "metal"), .085, .1, .4, alcak=900); eski(E, "k", ("ic", "kalp"), .34, .1, .4); eski(E, "l", ("uzay", "kalp"), .9)
     a = B["p"]["a"]; ruzgar("gaz", a, 12.6, 90, 1300, .50, .7, 1., 3.); gumbur("vur", an("p", 11.4), .9, 54, 25, 7.)
     a = B["t"]["a"]; [kalp("kalp", a + k * 1.18, .30) for k in range(9)]; nefes("ic", an("t", 10.2), 1.5, True, .15); nefes("ic", an("t", 11.8), 2.2, False, .13); d = 20.; t = tt(d); ruzgar("nehir", a + 11.4, 20.3, 200, 3200, .36, .7, 4., 1.2); ekle("gaz", (sinus(egri(d, (0, 55), (8, 82.4), (20, 110)), d) * .6 + sinus(egri(d, (0, 110), (8, 164.8), (20, 220)), d) * .3) * zarf(t, d, 6., 1.), a + 11.6, .08)
     a = B["y"]["a"]; ruzgar("cam", a, 14.9, 1400, 6200, .10, .9, 3., 1.5); ruzgar("gaz", a, 14.9, 90, 700, .34, .4, 2., 1.)
@@ -89,7 +89,7 @@ def efektler(E):
     for a, c in zip(U.HALKA_AN[:-1], U.HALKA_AN[1:]): s = c - a; q = tt(min(.30, s * 1.4)); ekle("vur", suz(gur(len(q) / SR)[:len(q)], "band", [140, 2400]) * np.exp(-q / (.022 + .05 * s)) + sinus(92, len(q) / SR)[:len(q)] * np.exp(-q / .05) * .8, a, .20 if s > .3 else .13, .5 * math.sin(a * 9))
     ters("vur", 523.12, 9., .34, 140, 5200)
     # sonunda ev: işaret uzaklaşır, lamba yeniden yanar
-    eski(E, "m", ("uzay",), .9); eski(E, "m", ("isaret",), .34, alcak=1500); a = B["ev3"]["a"]; cirpi(a, 17., .008); ruzgar("uzay", a, 17., 160, 800, .20, .2, 2.5, 4.); tik("ic", a + 3.2, .55, .85, .15); ekle("ic", suz(gur(.10), "band", [1200, 5200]) * np.exp(-tt(.10) / .016), a + 3.2, .10, .15)
+    eski(E, "m", ("uzay",), .9); eski(E, "m", ("isaret",), .18, alcak=1500); a = B["ev3"]["a"]; cirpi(a, 17., .005); ruzgar("uzay", a, 17., 160, 800, .20, .2, 2.5, 4.); tik("ic", a + 3.2, .55, .85, .15); ekle("ic", suz(gur(.10), "band", [1200, 5200]) * np.exp(-tt(.10) / .016), a + 3.2, .10, .15)
 
 
 def usta(x):
