@@ -229,6 +229,14 @@ def noktasiz(t, r=2, e=.0007):
     k = lambda q: cv2.GaussianBlur(q, (2 * r + 1, 2 * r + 1), 1.05); Y = t[..., :3] @ np.float32([.3, .59, .11]); m = k(Y); v = k(Y * Y) - m * m; ort = k(t); A = (k(t * Y[..., None]) - ort * m[..., None]) / (v + np.float32(e))[..., None]; return k(A) * Y[..., None] + k(ort - A * m[..., None])
 
 
+DURAN = ("w", "s")                                                             # ışık halkasının kadrajda yerinden oynamadığı çekimler: orada parlak çizgi hiç taşınmamalı
+
+
+def aykiri(F):
+    """Karanlıkta eşleşme belirsizdir; akış orada tek başına sıçrayıp komşudaki ince halkayı boşluğa kopyalar. Çevresinin ortancasından kopan yamalar ortancaya çekilir."""
+    h, w = F.shape[:2]; q = 4; k = cv2.resize(F, (w // q, h // q), interpolation=cv2.INTER_NEAREST); m = cv2.resize(np.dstack([cv2.medianBlur(np.clip(k[..., c] * 4 + 128, 0, 255).astype(np.uint8), 15).astype(np.float32) / 4 - 32 for c in (0, 1)]), (w, h), interpolation=cv2.INTER_LINEAR); d = np.hypot(F[..., 0] - m[..., 0], F[..., 1] - m[..., 1]); s = np.clip((d - (2.5 + .8 * np.hypot(m[..., 0], m[..., 1]))) / 2., 0, 1).astype(np.float32); s = np.where(np.abs(m).max(-1) > 30, 0, s)[..., None]; return F * (1 - s) + m * s
+
+
 class Arka:
     """Bir çekimin seyrek kara delik karelerinden istenen kareyi kurar (RGB + yıldız geçirgenliği)."""
     def __init__(self, kls, ad):
@@ -253,6 +261,7 @@ class Arka:
         u = (f - i) / (j - i); s1 = C.durum(self.ad, f / C.FPS); (A, HA), (B, HB) = self.dondur(self.oku(i), i, s1), self.dondur(self.oku(j), j, s1); gri = lambda t: np.clip((t[..., :3] @ np.float32([.3, .59, .11])) * 105 + (1 - t[..., 3]) * 18, 0, 255).astype(np.uint8); h, w = A.shape[:2]
         if _dis[0] is None: d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); d.setFinestScale(1); d.setPatchSize(12); d.setPatchStride(5); _dis[0] = d
         a, b = gri(A), gri(B); F, G = _dis[0].calc(a, b, None), _dis[0].calc(b, a, None); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        if self.ad in DURAN: F, G = aykiri(F), aykiri(G)
         def kay(x, y, M): q = M[2, 0] * x + M[2, 1] * y + M[2, 2]; return ((M[0, 0] * x + M[0, 1] * y + M[0, 2]) / q).astype(np.float32), ((M[1, 0] * x + M[1, 1] * y + M[1, 2]) / q).astype(np.float32)
         def pay(sx, sy): return np.minimum(np.minimum(sx, w - 1 - sx), np.minimum(sy, h - 1 - sy))       # kaynak karenin kenarına uzaklık (piksel)
         ic = np.minimum(pay(*kay(xx, yy, HA)), pay(*kay(xx, yy, HB))); e = int(.045 * w)         # kadraja yeni giren (ya da çıkan) şeritte eşleşme yoktur: genişliği içerideki akıştan ölçülür
@@ -262,4 +271,9 @@ class Arka:
         if not m.all() and m.any():                                        # orada akış içeriden uzatılır, renk yalnız o kenarı gören kareden alınır
             _, e = cv2.distanceTransformWithLabels((~m).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); yer = np.zeros(int(e.max()) + 1, np.int64); yer[e[m]] = np.flatnonzero(m); e = yer[e]; F, G = (q.reshape(-1, 2)[e] for q in (F, G))
         xa, ya = kay(xx - u * F[..., 0], yy - u * F[..., 1], HA); xb, yb = kay(xx - (1 - u) * G[..., 0], yy - (1 - u) * G[..., 1], HB); kes = lambda q: np.clip((q + 1.) / 10, 0, 1).astype(np.float32) + 1e-4       # özgün kareden tek adımda okunur: hem keskin kalır hem kadraj dışı da bulunur
-        wa, wb = (1 - u) * kes(pay(xa, ya)), u * kes(pay(xb, yb)); wa = (wa / (wa + wb))[..., None]; return _iT(wa * cv2.remap(self.oku(i), xa, ya, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE) + (1 - wa) * cv2.remap(self.oku(j), xb, yb, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
+        wa, wb = (1 - u) * kes(pay(xa, ya)), u * kes(pay(xb, yb)); wa = (wa / (wa + wb))[..., None]; a, b = cv2.remap(self.oku(i), xa, ya, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), cv2.remap(self.oku(j), xb, yb, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); o = wa * a + (1 - wa) * b
+        if self.ad not in DURAN: return _iT(o)
+        fark = lambda p, q: cv2.GaussianBlur(np.abs(p - q).max(-1), (0, 0), 2.); s = np.clip((fark(a, b) - fark(A, B) - .02) / .06, 0, 1)                      # taşınan iki kare birbirini tutmuyor, duran iki kare tutuyorsa orada hareket yoktur
+        if np.abs(HA - np.eye(3)).max() > .05: s *= np.clip((ic - 3) / 20, 0, 1)      # kadraj kenarında iki kareden biri orayı görmez
+        if s.max() > 0: s = cv2.GaussianBlur(cv2.dilate(s, np.ones((5, 5), np.uint8)), (0, 0), 1.6)[..., None]; wa, wb = (1 - u) * kes(pay(*kay(xx, yy, HA))), u * kes(pay(*kay(xx, yy, HB))); wa = (wa / (wa + wb))[..., None]; o = o * (1 - s) + (wa * A + (1 - wa) * B) * s
+        return _iT(o)
