@@ -60,6 +60,26 @@ def _tara(z, no, M, W, H, x0, y0, serit):
     return ZT, U, V, N, ZY, UY, VY
 
 
+@njit(parallel=True, cache=True)
+def cam_ayikla(z, no):
+    """Pencere camı bazı piksellerde kendi derinliğini yazar (yansıyan örnek). 5x5 çevresinde yalnız kalan böyle pikseller arkadaki yüzeyin derinliğini alır."""
+    h, w = z.shape; zo = z.copy(); mo = no.copy(); say = np.zeros(h, np.int64)
+    for j in prange(2, h - 2):
+        for i in range(2, w - 2):
+            d = z[j, i]
+            if d > 5e4: continue
+            ayni = 0; uzak = 0; yakin = 99; bz = d; bn = no[j, i]
+            for b in range(-2, 3):
+                for a in range(-2, 3):
+                    q = z[j + b, i + a]
+                    if q < d * 1.012: ayni += 1
+                    elif q < 5e4:
+                        uzak += 1; u = a * a + b * b
+                        if u < yakin: yakin = u; bz = q; bn = no[j + b, i + a]
+            if ayni <= 6 and uzak >= 15: zo[j, i] = bz; mo[j, i] = bn; say[j] += 1
+    return zo, mo, say.sum()
+
+
 def doldur(g, z, no, tur=3):
     """Kenar piksellerinde (kısmi örtme) derinlik yoksa en yakın komşudan alınır: kenar yumuşatması taşınırken kaybolmasın."""
     for _ in range(tur):
@@ -83,6 +103,8 @@ class Gemi:
             q = np.load(f"{self.kls}/{self.ad}_{k:04d}_g.npz"); g = np.nan_to_num(q["g"].astype(np.float32)); zk = q["z"]; z = np.where(zk == 65535, np.float32(1e10), .02 * np.exp(zk.astype(np.float32) / 65000 * math.log(2.5e6))).astype(np.float32); no0 = q["i"]; yer = [int(v) for v in q["yer"]]; b = (int(q["boy"]) if "boy" in q else C.W0) // self.W
             if b > 1 and g.shape[0] > 2:                               # taslak boyu: anahtarlar küçültülür
                 x, y = -yer[0] % b, -yer[1] % b; g = g[y:, x:]; h_, w_ = g.shape[0] // b, g.shape[1] // b; g = cv2.resize(g[:h_ * b, :w_ * b], (w_, h_), interpolation=cv2.INTER_AREA); z = z[y + b // 2::b, x + b // 2::b][:h_, :w_].copy(); no0 = no0[y + b // 2::b, x + b // 2::b][:h_, :w_].copy(); yer = [(yer[0] + x) // b, (yer[1] + y) // b]
+            for _ in range(2):
+                if min(z.shape) > 8: z, no0, _s = cam_ayikla(z, no0)
             z, no = doldur(g, z, no0); s = C.durum(self.ad, k / C.FPS); P = kamera(s, self.W, self.H); self.bel[k] = (g, z, no, tuple(yer), P, C.dunya(s))
             if len(self.bel) > 5: self.bel.pop(min(self.bel, key=lambda a: abs(a - k) if a != k else -1) if False else max(self.bel, key=lambda a: abs(a - k)))
         return self.bel[k]
@@ -108,10 +130,12 @@ class Gemi:
         # yalnız bir uzak karede görünen "ön" yüzey güvenilmez: en yakın iki karenin derinliği esas alınır
         top = np.zeros((H, W, 4), np.float32); ag = np.zeros((H, W), np.float32); NO = np.zeros((H, W), np.uint8)
         for w, k, (Z, r, N, _, _) in sorted(T, key=lambda t: t[0]):
-            m = (Z < ZM * 1.012 + .06); top += r * (w * m)[..., None]; ag += w * m; NO = np.where(m & (Z < 1e8), N, NO)
+            m = (Z < ZM * (1.0035 if self.ad == "e" else 1.012) + .06); top += r * (w * m)[..., None]; ag += w * m; NO = np.where(m & (Z < 1e8), N, NO)
         o = top / np.maximum(ag, 1e-6)[..., None]; bos = (ZM > 1e8) | (o[..., 3] < .5)
         for w, k, (Z, r, N, ZY, y) in sorted(T, key=lambda t: t[0]):       # hiçbir karede görünmeyen yarıklar
             m = bos & (ZY < 1e8); o = np.where(m[..., None], y, o); ZM = np.where(m, ZY, ZM)
+        dolu = (o[..., 3] > .9).astype(np.float32); n8 = cv2.boxFilter(dolu, -1, (3, 3), normalize=False); m = (o[..., 3] < .5) & (n8 >= 6)      # tek piksellik delikler komşulardan kapanır
+        if m.any(): q = cv2.boxFilter(o * dolu[..., None], -1, (3, 3), normalize=False) / np.maximum(n8, 1)[..., None]; zq = cv2.boxFilter(np.where(dolu > 0, np.minimum(ZM, 5e4), 0).astype(np.float32), -1, (3, 3), normalize=False) / np.maximum(n8, 1); o = np.where(m[..., None], q, o).astype(np.float32); ZM = np.where(m, zq, ZM).astype(np.float32)
         return o, ZM, NO, P1, L1
 
 

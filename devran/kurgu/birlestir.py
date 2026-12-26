@@ -127,7 +127,7 @@ YAZI = dict(
     a=[_s("Her şey döner.", 3.6, 7.0), _s("Dönen her şeyin ortasında bir karanlık vardır.", 7.5, 11.6), ("DEVRAN", 40, ("delik", .0248), -.1177, INCE, .42, 11.9, 17.3, 1.6, 1.2, 1.)],
     b=[_s("Gemiyi dönsün diye yaptık.", 5.9, 9.0), _s("Döndükçe ayağımız yere bastı.", 9.3, 12.9)],
     d=[_s("Yedi yıl ona doğru düştük.", 1.2, 4.9), _s("O hiç kıpırdamadı.", 5.4, 9.2)],
-    e=[_s("İçeride domates ektik, çay demledik.", 1.0, 5.0), _s("Çocuklarımız oldu.", 5.5, 9.3)],
+    e=[_s("İçeride domates ektik,", 1.0, 5.0, x=.135, y=.80), _s("çay demledik.", 1.5, 5.0, x=.135, y=.872), _s("Çocuklarımız oldu.", 5.5, 9.3, x=.135, y=.836)],
     h=[_s("Uzayı görebilseydik, bir nehir görürdük.", 1.6, 6.0), _s("Işık da o nehirde yüzer.", 6.6, 10.4), _s("Ama ufkun ötesinde nehir, ışıktan hızlı akar.", 11.0, 15.8), _s("Bir an için gemi, çemberin kendisi oldu.", 18.3, 23.2)],
     i=[_s("Ayaklarımız, başımızdan daha hızlı düşüyor.", 3.0, 7.6)],
     j=[_s("Annemin boncuğu artık aşağıyı gösteriyor.", 1.3, 5.4), _s("Oysa burada aşağı diye bir şey yoktu.", 6.2, 10.6)],
