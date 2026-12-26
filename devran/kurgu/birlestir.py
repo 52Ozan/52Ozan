@@ -44,11 +44,14 @@ _f = {}
 def yazi(metin, px, x, y, font, aralik=0., ss=3):
     """Harf harf dizilmiş yazının 0..1 maskesi; (x, y): orta nokta, ekran oranı; aralik: harf arası (boyun katı)."""
     from PIL import Image, ImageDraw, ImageFont
-    k = (font, px)
+    px = px * W / C.W0; k = (font, px)
     if k not in _f: _f[k] = ImageFont.truetype(font, int(px * ss))
     F = _f[k]; g = [F.getlength(c) for c in metin]; top = sum(g) + aralik * px * ss * (len(g) - 1); im = Image.new("L", (W * ss, int(px * ss * 2)), 0); d = ImageDraw.Draw(im); q = x * W * ss - top / 2
     for c, w in zip(metin, g): d.text((q, px * ss * 1.35), c, 255, font=F, anchor="ls"); q += w + aralik * px * ss
     m = np.asarray(im.resize((W, im.height // ss), Image.LANCZOS), np.float32) / 255; o = np.zeros((H, W), np.float32); y0 = int(y * H - m.shape[0] * .55); a, b = max(0, y0), min(H, y0 + m.shape[0]); o[a:b] = m[a - y0:b - y0]; return o
+def delik(s, dx, dy):
+    """Deliğin ekrandaki merkezine göre konum: başlık delikle birlikte kayar."""
+    q = np.asarray(s["ax"]) @ -np.asarray(s["G"], float); tx = 18 / s["mm"]; return .5 + .5 * q[0] / q[2] / tx + dx, .5 - .5 * q[1] / q[2] / (tx * H / W) + dy
 def belir(t, a, b, g=1., c=1.): return yay((t - a) / g) * (1 - yay((t - b + c) / c))
 INCE = "/usr/share/fonts/truetype/montserrat/Montserrat-ExtraLight.ttf"; INCE = INCE if os.path.exists(INCE) else "/usr/share/fonts/opentype/inter/Inter-ExtraLight.otf"
 SERIF = "/usr/share/fonts/opentype/ebgaramond/EBGaramond12-Italic.otf"
@@ -83,10 +86,13 @@ class Kurgu:
         """Doğrusal ışık: bütün katmanlar."""
         t = f / C.FPS; s = C.durum(ad, t)
         if ad not in self.A: self.A = {ad: ara.Arka(self.a, ad)}
-        b = buyut(self.A[ad].kare(f), W, H); b = np.nan_to_num(self.yildiz(s, b), posinf=200.)[..., :3]
+        b = buyut(self.A[ad].kare(f), W, H); y = f"{self.a}/{ad}_{f:04d}_y.npz"
+        if W == C.W0 and os.path.exists(y):                                # küçük geminin her karede yeniden izlenen çevresi
+            q = np.load(y); x0, y0, x1, y1 = q["kutu"]; h_, w_ = y1 - y0, x1 - x0; m = np.minimum(np.minimum(np.arange(w_)[None] + .5, w_ - .5 - np.arange(w_)[None]), np.minimum(np.arange(h_)[:, None] + .5, h_ - .5 - np.arange(h_)[:, None])); m = np.clip(m / 12., 0, 1); m = (m * m * (3 - 2 * m))[..., None].astype(np.float32); b[y0:y1, x0:x1] = b[y0:y1, x0:x1] * (1 - m) + q["a"].astype(np.float32) * m
+        b = np.nan_to_num(self.yildiz(s, b), posinf=200.)[..., :3]
         if ad in C.KABIN:
             if ad not in self.G: self.G = {ad: Kabin(self.g, ad)}
-            g = buyut(self.G[ad].kare(f), W, H); b = odak_disi(b, C.bulanik(s)); b = b * (1 - g[..., 3:4]) + g[..., :3]
+            g = buyut(self.G[ad].kare(f), W, H); b = odak_disi(b, C.bulanik(s) * W / C.W0); b = b * (1 - g[..., 3:4]) + g[..., :3]
         elif ad in C.GEMILI:
             if ad not in self.G: self.G = {ad: ara.Gemi(self.g, ad, W, H)}
             g, Z, NO, P1, L1 = self.G[ad].kare(f); v = ara.hiz(Z, NO, ad, f, P1, L1, W, H); g = ara.suzdur(g, v); b = b * (1 - np.clip(g[..., 3:4], 0, 1)) + g[..., :3]
@@ -97,7 +103,7 @@ class Kurgu:
     def kare(self, ad, f, yazili=True):
         b, s = self.ham(ad, f); t = s["t"]; D = C.SURE[ad]; o = np.minimum(b * s["poz"], 60.); o = renk.isima(o, s.get("mercek", .12)); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); r2 = ((xx / W - .5) ** 2 + ((yy / H - .5) * H / W) ** 2) * 4; o *= (1 - .17 * r2)[..., None]
         if "sars" in s:                                                   # kamera sarsıntısı (dönüş): bütün katmanlar birlikte
-            dx, dy, a = s["sars"]; M = cv2.getRotationMatrix2D((W / 2, H / 2), math.degrees(a), 1.012); M[:, 2] += (dx, dy); o = cv2.warpAffine(o, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); o = np.maximum(o, 0)
+            dx, dy, a = s["sars"]; M = cv2.getRotationMatrix2D((W / 2, H / 2), math.degrees(a), 1.012); M[:, 2] += (dx * W / C.W0, dy * W / C.W0); o = cv2.warpAffine(o, M, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); o = np.maximum(o, 0)
         c = renk.film(o.astype(np.float32)); d = c.copy()
         for k, m in ((0, 1.0005), (2, .9995)): d[..., k] = cv2.warpAffine(c[..., k], np.float32([[m, 0, W / 2 * (1 - m)], [0, m, H / 2 * (1 - m)]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         c = d; k = 1.
@@ -110,21 +116,22 @@ class Kurgu:
         if yazili:
             for m, px, x, y, fo, ar, a, e, g1, g2, gu in YAZI.get(ad, ()):
                 A = belir(t, a, e, g1, g2)
-                if A > 0: M = yazi(m, px, x, y, fo, ar + (.05 if fo == INCE else .006) * (t - a) / (e - a)); gol = np.clip(cv2.GaussianBlur(cv2.resize(M, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 4.5) * 3.4, 0, 1); c = c * (1 - (.62 if fo != INCE else .3) * A * cv2.resize(gol, (W, H), interpolation=cv2.INTER_LINEAR))[..., None]; c = c * (1 - .95 * A * gu * M[..., None]) + (M * A * gu)[..., None] * np.float32([.97, .95, .91])
-        gr = np.random.default_rng(f * 7 + ord(ad) * 100003).normal(0, 1, (H, W)).astype(np.float32); gr = cv2.GaussianBlur(gr, (0, 0), .55); l = c.mean(-1); c = c + (gr * (.0065 + .013 * np.clip(l * (1 - l) * 4, 0, 1)))[..., None]; return (np.clip(c, 0, 1) * 255 + np.random.default_rng(f).random((H, W, 1), np.float32)).astype(np.uint8)
+                if isinstance(x, tuple): x, y = delik(s, x[1], y)
+                if A > 0: M = yazi(m, px, x, y, fo, ar + (.05 if fo == INCE else .006) * (t - a) / (e - a)); gol = np.clip(cv2.GaussianBlur(cv2.resize(M, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 4.5 * W / C.W0) * 3.4, 0, 1); c = c * (1 - (.62 if fo != INCE else .3) * A * cv2.resize(gol, (W, H), interpolation=cv2.INTER_LINEAR))[..., None]; c = c * (1 - .95 * A * gu * M[..., None]) + (M * A * gu)[..., None] * np.float32([.97, .95, .91])
+        gr = np.random.default_rng(f * 7 + ord(ad) * 100003).normal(0, 1, (H, W)).astype(np.float32); gr = cv2.GaussianBlur(gr, (0, 0), .55); l = c.mean(-1); c = c + (gr * (.0065 + .013 * np.clip(l * (1 - l) * 4, 0, 1)))[..., None]; return np.minimum(np.clip(c, 0, 1) * 255 + np.random.default_rng(f).random((H, W, 1), np.float32), 255).astype(np.uint8)
 
 
 # (metin, punto, x, y, yazı tipi, harf arası, başlangıç, bitiş, belirme, sönme, güç); süreler çekimin kendi saniyesiyle
 def _s(m, a, b, x=.5, y=.905, px=37): return (m, px, x, y, SERIF, .018, a, b, .9, .8, .94)
 YAZI = dict(
-    a=[_s("Her şey döner.", 3.6, 7.0), _s("Dönen her şeyin ortasında bir karanlık vardır.", 7.5, 11.6), ("DEVRAN", 40, .5425, .405, INCE, .42, 11.9, 17.3, 1.6, 1.2, 1.)],
+    a=[_s("Her şey döner.", 3.6, 7.0), _s("Dönen her şeyin ortasında bir karanlık vardır.", 7.5, 11.6), ("DEVRAN", 40, ("delik", .0248), -.1177, INCE, .42, 11.9, 17.3, 1.6, 1.2, 1.)],
     b=[_s("Gemiyi dönsün diye yaptık.", 5.9, 9.0), _s("Döndükçe ayağımız yere bastı.", 9.3, 12.9)],
     d=[_s("Yedi yıl ona doğru düştük.", 1.2, 4.9), _s("O hiç kıpırdamadı.", 5.4, 9.2)],
     e=[_s("İçeride domates ektik, çay demledik.", 1.0, 5.0), _s("Çocuklarımız oldu.", 5.5, 9.3)],
     h=[_s("Uzayı görebilseydik, bir nehir görürdük.", 1.6, 6.0), _s("Işık da o nehirde yüzer.", 6.6, 10.4), _s("Ama ufkun ötesinde nehir, ışıktan hızlı akar.", 11.0, 15.8), _s("Bir an için gemi, çemberin kendisi oldu.", 18.3, 23.2)],
     i=[_s("Ayaklarımız, başımızdan daha hızlı düşüyor.", 3.0, 7.6)],
     j=[_s("Annemin boncuğu artık aşağıyı gösteriyor.", 1.3, 5.4), _s("Oysa burada aşağı diye bir şey yoktu.", 6.2, 10.6)],
-    k=[_s("Ufukta bir duvar yok.", 7.9, 10.4), _s("Bir ses yok.", 10.7, 12.9), _s("Yalnızca geri dönüş yok.", 13.2, 15.9)],
+    k=[_s("Ufukta bir duvar yok.", 7.9, 10.4, x=.235, y=.40), _s("Bir ses yok.", 10.7, 12.9, x=.235, y=.40), _s("Yalnızca geri dönüş yok.", 13.2, 15.9, x=.235, y=.40)],
     l=[_s("Arkama baktım.", 2.6, 5.8), _s("Bütün evren bir yüzük kadar kalmıştı.", 6.6, 11.8)],
     m=[_s("Dışarıdan bakan biri için hiç düşmedik.", 2.8, 7.4, y=.79), _s("Hâlâ oradayız. Ufkun kıyısında, dönüyoruz.", 8.0, 13.6, y=.79)],
     n=[_s("Devran döner.", 4.4, 9.2, x=.5225, y=.665, px=40)])
@@ -132,7 +139,7 @@ YAZI = dict(
 
 def main():
     from PIL import Image
-    p = argparse.ArgumentParser(); p.add_argument("cekim"); p.add_argument("--arka", required=True); p.add_argument("--gemi", required=True); p.add_argument("--cikti", required=True); p.add_argument("--faz", default="0/1"); p.add_argument("--kareler", default=""); p.add_argument("--adim", type=int, default=1); A = p.parse_args(); os.makedirs(A.cikti, exist_ok=True); K = Kurgu(A.arka, A.gemi); fa, fb = map(int, A.faz.split("/")); cv2.setNumThreads(2)
+    p = argparse.ArgumentParser(); p.add_argument("cekim"); p.add_argument("--arka", required=True); p.add_argument("--gemi", required=True); p.add_argument("--cikti", required=True); p.add_argument("--faz", default="0/1"); p.add_argument("--kareler", default=""); p.add_argument("--adim", type=int, default=1); p.add_argument("--bol", type=int, default=1, help="taslak: boyu böl"); A = p.parse_args(); globals().update(W=C.W0 // A.bol, H=C.H0 // A.bol); os.makedirs(A.cikti, exist_ok=True); K = Kurgu(A.arka, A.gemi); fa, fb = map(int, A.faz.split("/")); cv2.setNumThreads(2)
     for ad in A.cekim.split(","):
         n = int(round(C.SURE[ad] * C.FPS)); L = [int(x) for x in A.kareler.split(",")] if A.kareler else list(range(0, n, A.adim)); m = (len(L) + fb - 1) // fb; L = L[fa * m:(fa + 1) * m]                 # ardışık parçalar: anahtar kareler bellekte kalsın
         for f in L:

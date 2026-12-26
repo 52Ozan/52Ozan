@@ -68,20 +68,21 @@ def cekim_c(t):
 
 def cekim_d(t):
     """Ölçek: diskin üstünde bir nokta kadar gemi (eğri uzayda izlenir)."""
-    u = t / 11; G = kutup(53 - 2.5 * u, -101 + 3.2 * u, 8.9); ax = bak(G, (-3, 0, 1.5), roll=-.16); m = 18 / math.tan(math.radians(25)); p = ara((-1.8, -31., 5.9), (-8.2, -25., 4.3), yay(u) * .35 + u * .65); v = np.array([-1., .85, -.22])
+    u = t / 11; G = kutup(53 - 2.5 * u, -101 + 3.2 * u, 8.9); ax = bak(G, (-3, 0, 1.5), roll=-.16); m = 18 / math.tan(math.radians(25)); p = ara((-1.8, -31., 5.9), (-8.2, -25., 4.3), yay(u) * .35 + u * .65); v = np.array([-1., .85 - .62 * yay((t - 1.5) / 7.5), -.22])
     return dict(G=G, ax=ax, mm=m, zaman=(t - 5.5) * 3, poz=.85, mot=dict(gemi=1, gemip=p, gemiR=eksen(v, .2), gemia=SPIN * t, gemis=.0125, gemiort=42, gemipar=5.0, gemiisik=(1, 1, 1)), Gisik=p)
 
 
 def cekim_e(t):
     """Halkanın içinden: tavan camlarının altında bahçeler akar, delik halkanın öbür ucunda."""
     p = egri(t, (0, (8.5, 10., -15.)), (10, (6.8, 5., -19.5))); q = egri(t, (0, (-1.5, -12., -33.)), (10, (-2.2, -17., -29.))); f = birim((-.36, -.71, -.60)); s = birim(np.cross(f, Z3)); G = kutup(33, -60, 12); R = yonle(f - .44 * s + .20 * np.cross(s, f), G)
-    return dict(G=G, ax=bak(p, q, roll=.12) @ R.T, mm=24, kam=R @ p, R=R, don=math.radians(-50) + SPIN * .5 * t, zaman=(t - 4.5) * 3, isik=22, yansi=8, dolgu=.0014, poz=1.1)
+    b = bak(p, q, roll=.12); n = birim(b[2] - .183 * b[0] + .058 * b[1]); s = birim(np.cross(n, b[1])); b = np.array([s, np.cross(s, n), n])        # delik sol üstte, bahçe sağ altta
+    return dict(G=G, ax=b @ R.T, mm=34.5, kam=R @ p, R=R, don=math.radians(-50) + SPIN * .5 * t, zaman=(t - 4.5) * 3, isik=22, yansi=8, dolgu=.0014, poz=1.1, bahce=True)
 
 
 def cekim_f(t):
     """Gazın üstünde alçak uçuş."""
     u = t / 12; a = -92 + 15 * u; r = 20.5 - 1.6 * u; z = float(egri(t, (0, 3.0), (5.6, 2.1), (12, 1.75))); G = np.array([r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), z]); il = np.array([-math.sin(math.radians(a)), math.cos(math.radians(a)), 0]); ic = -birim(np.array([G[0], G[1], 0])); hed = G + il * 8 + ic * (5.2 + 1.6 * u) - Z3 * (1.05 - .1 * u)
-    ax = bak(G, hed, roll=-.10 + .04 * math.sin(t * .5)); R = eksen(il * (.32 - .1 * u) + ic - Z3 * .05, -.35 + .25 * u)
+    ax = bak(G, hed, roll=-.10 + .04 * math.sin(t * .5)); R = eksen(il * (.04 - .08 * u) + ic - Z3 * .05, -.35 + .25 * u)
     return dict(G=G, ax=ax, mm=27, kam=-ax[2] * (205 - 58 * yay(u)) + ax[0] * (20 - 44 * u) - ax[1] * (13 - 9 * u) + titre(t, .5), R=R, don=.2 + SPIN * t, zaman=(t - 6.5) * 4, isik=11, yansi=6, dolgu=.001, poz=.92, guc=1., yakin=True)
 
 
@@ -127,7 +128,7 @@ def cekim_i(t):
 def cekim_k(t):
     """Düşüş: gemi sağda, deliğe doğru; gölge büyür, motorlar susar, gökyüzü geride kalır."""
     v = t / 16; r = float(egri(t, (0, 8.6), (6, 6.2), (12, 3.5), (16, 2.25))); G = ks(r, -64 - 10 * v, 9 - 3 * v); f = birim(-G); g = birim(np.cross(f, Z3)); b = birim(np.cross(g, f)); y = birim(f + g * (.42 - .20 * v) - b * .04); ax = bak(G, G + y, roll=.10 - .10 * v)
-    q = birim(y + ax[0] * (.22 - .16 * v) - ax[1] * (.03 - .03 * v)); kam = -q * (150 - 22 * yay(v)) + titre(t, .35 * (1 - yay((t - 6.6) / .5)), 5); sv = .12 + .72 * yay((t - 6.6) / 11.); R = eksen(f * math.cos(sv) - g * math.sin(sv) + b * (.05 - .20 * yay((t - 6.6) / 10.)), .15 + .35 * yay((t - 6.6) / 11.))        # motorlar susunca gemi savrulur
+    q = birim(y + ax[0] * (.22 - .16 * v) - ax[1] * (.03 - .03 * v)); kam = -q * (150 - 22 * yay(v)) + titre(t, .35 * (1 - yay((t - 6.6) / .5)), 5); sv = .40 + .50 * yay((t - 6.6) / 11.); R = eksen(f * math.cos(sv) - g * math.sin(sv) + b * (.05 - .20 * yay((t - 6.6) / 10.)), .15 + .35 * yay((t - 6.6) / 11.))        # motorlar susunca gemi savrulur
     return dict(G=G, ax=ax, mm=21, kam=kam, R=R, don=2. + SPIN * t * .8, zaman=(t - 8) * 1.5, dus=1., isik=float(egri(t, (0, 6.4), (9, 3.6), (16, 1.3))), yansi=3., dolgu=.0008, poz=float(egri(t, (0, .27), (8, .30), (16, .80))), guc=1.6 * (1 - yay((t - 6.6) / .45)), gelgit=(f, .055), envher=4)
 
 
@@ -142,7 +143,7 @@ def cekim_m(t):
     """Dışarıdan: gemi ufkun kıyısında donar, kızarır, söner."""
     r = float(egri(t, (0, 4.6), (5, 3.0), (10, 2.45), (16, 2.28))); G = kutup(15.8 - .9 * t / 16, -70 + 2 * t / 16, 15); p = ks(r, -97 + 24 / r, 13); k = yay((t - 3.) / 10.5); ss = 1 - .96 * yay((t - 9.5) / 5.5); c = np.array([1. + .4 * k, (1 - k) ** 1.6 + .055 * k, (1 - k) ** 3.2]) * ss
     ax = bak(G, (.6, 0, .35), roll=-.05); pan = math.radians(float(egri(t, (0, -5.6), (5, -1.6), (10, .8), (16, 1.6)))); ax = np.array([ax[0] * math.cos(pan) - ax[2] * math.sin(pan), ax[1], ax[2] * math.cos(pan) + ax[0] * math.sin(pan)]); eg = math.radians(-1.6); ax = np.array([ax[0], ax[1] * math.cos(eg) - ax[2] * math.sin(eg), ax[2] * math.cos(eg) + ax[1] * math.sin(eg)])
-    return dict(G=G, ax=ax, mm=float(egri(t, (0, 50), (16, 60))), zaman=(t - 8) * 1.5, poz=.36, mot=dict(gemi=1, gemip=p, gemiR=eksen(birim(-p) + birim(np.cross(Z3, p)) * .30, .3), gemia=1. + 3.2 * (1 - math.exp(-t / 3.)), gemis=.0045, gemiort=5., gemipar=4.5, gemiisik=c), Gisik=kutup(max(r, 2.6), -80, 13), spp=4)
+    return dict(G=G, ax=ax, mm=float(egri(t, (0, 50), (16, 60))), zaman=(t - 8) * 1.5, poz=.36, mot=dict(gemi=1, gemip=p, gemiR=eksen(.6 * birim(-p) + .7 * birim(np.cross(Z3, p)) - .4 * Z3, .3), gemia=1. + 3.2 * (1 - math.exp(-t / 3.)), gemis=.0045, gemiort=5., gemipar=4.5, gemiisik=c), Gisik=kutup(max(r, 2.6), -80, 13), spp=4)
 
 
 def cekim_n(t):
@@ -160,5 +161,6 @@ def dunya(s):
     if "gelgit" in s: f, e = s["gelgit"]; f = birim(f); D = np.eye(3) * (1 - e / 2) + np.outer(f, f) * (1.5 * e)
     def T(M, p=(0, 0, 0)): A = np.eye(4); A[:3, :3] = M; A[:3, 3] = p; return A
     L = {0: np.eye(4), 1: T(D @ R @ don((1, 0, 0), s["don"])), 2: T(D @ R)}
+    if "bahce" in s: import yol; L.update({3 + i: L[1] @ M for i, M in enumerate(yol.matrisler(s["t"]))})
     if "kopma" in s: from kopma import levhalar; L.update({3 + i: T(M, p) for i, (M, p) in enumerate(levhalar(s, D))})
     return L

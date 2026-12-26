@@ -55,9 +55,9 @@ def cevre(s, w=1024):
 
 class Gemi:
     """Cycles sahnesi: DEVRAN ve kopan levhalar."""
-    def __init__(self):
+    def __init__(self, bahceli=False):
         import bpy, sahne, gemi, kopma, malzeme
-        self.bpy, self.sahne, self.malzeme = bpy, sahne, malzeme; self.sc, self.cam = sahne.temiz(); sahne.katmanli(self.sc); self.kok, self.don, self.MT = gemi.kur(); kol = bpy.data.collections.new("Levhalar"); self.sc.collection.children.link(kol); self.levha = kopma.kur(self.MT, kol); self.kolL = kol; self.son = None
+        self.bpy, self.sahne, self.malzeme = bpy, sahne, malzeme; self.sc, self.cam = sahne.temiz(); sahne.katmanli(self.sc); self.bahceli = bahceli; self.kok, self.don, self.MT, *q = gemi.kur(bahceli=bahceli); self.kisi = q[0] if q else []; kol = bpy.data.collections.new("Levhalar"); self.sc.collection.children.link(kol); self.levha = kopma.kur(self.MT, kol); self.kolL = kol; self.son = None
         for m in bpy.data.materials:                                       # pikselden küçük pürüz basamakları hesaplanmaz
             for x in (m.node_tree.nodes if m.node_tree else ()):
                 if x.type == "TEX_NOISE" and not x.inputs["Detail"].is_linked: x.inputs["Detail"].default_value = {8.: 5.5, 7.: 4.}.get(round(x.inputs["Detail"].default_value, 3), x.inputs["Detail"].default_value)
@@ -70,6 +70,7 @@ class Gemi:
         n = self.MT; L = C.dunya(s); self.kok.matrix_world = mathutils.Matrix((L[2]).tolist()); self.don.rotation_euler = (s["don"], 0, 0); kop = "kopma" in s; self.kolL.hide_render = not kop
         if kop:
             for i, o in enumerate(self.levha): o.matrix_world = mathutils.Matrix(L[3 + i].tolist())
+        for i, o in enumerate(self.kisi): o.matrix_world = mathutils.Matrix(L[3 + i].tolist())
         g = lambda ad: n[ad].node_tree.nodes["Güç"].outputs[0]; g("alev").default_value = 7 * s["guc"]; g("huzme").default_value = 1.5 * s["guc"]
         for o in self.bpy.data.objects:
             if "hüzme" in o.name: o.hide_render = True          # motor huzmeleri birleştirmede hacim olarak çizilir
@@ -109,8 +110,8 @@ def main():
                 if not isinstance(G, kabin.Kabin): G = kabin.Kabin()
                 veri = dict(g=G.cek(s, W, H, A.spp or 18, f, f"/tmp/_{os.getpid()}.exr").astype(np.float16))
             elif ge:
-                if not isinstance(G, Gemi): G = Gemi()
-                g, z, i, yer = G.cek(s, W, H, A.spp or 14, f, f"/tmp/_{os.getpid()}.exr"); veri = dict(g=g.astype(np.float16), z=G.sahne.z_kodla(z), i=i, yer=yer)
+                if not isinstance(G, Gemi) or G.bahceli != (ad == "e"): G = Gemi(ad == "e")
+                g, z, i, yer = G.cek(s, W, H, A.spp or 14, f, f"/tmp/_{os.getpid()}.exr"); veri = dict(g=g.astype(np.float16), z=G.sahne.z_kodla(z), i=i, yer=yer, boy=W)
             else: a = arka(s, C.durum(ad, min((f + .5) / C.FPS, C.SURE[ad])), W, H, A.spp or s.get("spp", 3), 3, f + 1); veri = dict(a=a.astype(np.float16))
             np.savez(yol[:-4] + f".{os.getpid()}.npz", **veri); os.replace(yol[:-4] + f".{os.getpid()}.npz", yol); print(f"KARE {ad} {f}/{n} {A.katman} {time.time() - t0:.1f}", flush=True)
 

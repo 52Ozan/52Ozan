@@ -41,6 +41,7 @@ def kapak(o, K, a, yon, mat, b=0.):
 def yaysal(a0, a1, r, x, n=24): a = np.linspace(a0, a1, n); return np.stack([np.full_like(a, x), r * np.cos(a), r * np.sin(a)], 1)
 
 
+BAHCE = set()
 def yasam(o, am, no):
     """Yaşam bloğu: katmanlı seramik zırh, yanlarda gömük pencere kuşağı, içte bahçeye bakan tavan camı."""
     a0, a1 = am - YB, am + YB; r = o.r; Lu = R + 2
@@ -78,7 +79,8 @@ def yasam(o, am, no):
         for c, d in ((.11, .49), (.51, .89)): o.levha(S, a, b, c, d, R - 5.8, L, -.08, "cam", .14, .01, 1, .5, -.12)
     o.boru(yaysal(a0, a1, R - 5.84, 0), .16, "titan", 8)
     for x in (-4.15, 4.15): o.boru(yaysal(a0, a1, R - 5.86, x), .13, "bakir", 8)
-    galeri(o, a0 + .012, a1 - .012)
+    if no in BAHCE: q = Orgu(1); q.r = o.r; galeri(q, a0 + .012, a1 - .012)      # bu bloğun içini bahce.py kurar
+    else: galeri(o, a0 + .012, a1 - .012)
     for a, s in ((a0, -1), (a1, 1)):                                   # uç perdeleri
         halka(o, BLOK, a, .006 * s, ((-3.2, .04), (-3.0, .24), (-.6, .24), (0, .02)), "titan"); kapak(o, BLOK, a, s, "koyu", .02)
         for j in range(8):
@@ -263,8 +265,9 @@ def yazi(metin, boy, S, u, v, Lu, Lv, mat, MT, kol, ad, font=None, yuk=.112, ara
     p, nn = S(u + co[:, 0] / Lu, v + co[:, 1] / Lv); me.vertices.foreach_set("co", (p + nn * yuk).astype(np.float32).ravel()); me.materials.clear(); me.materials.append(MT[mat]); a = me.attributes.new("var", "FLOAT", "FACE"); a.data.foreach_set("value", np.full(len(me.polygons), .5, np.float32)); me.update(); ob = bpy.data.objects.new(ad, me); kol.objects.link(ob); return ob
 
 
-def kur(tohum=52):
-    """Gemiyi kurar. Döner: (kök, döner boşluk, malzemeler). Kök geminin konumu, boşluk halkanın dönüşüdür."""
+def kur(tohum=52, bahceli=False):
+    """Gemiyi kurar. Döner: (kök, döner boşluk, malzemeler[, kişiler]). Kök geminin konumu, boşluk halkanın dönüşüdür."""
+    BAHCE.clear(); BAHCE.update((3, 4, 5) if bahceli else ())
     kol = bpy.data.collections.new("DEVRAN"); bpy.context.scene.collection.children.link(kol); MT = malzeme.hepsi(); kok = bpy.data.objects.new("DEVRAN", None); kol.objects.link(kok); don = bpy.data.objects.new("Halka ekseni", None); kol.objects.link(don); don.parent = kok
     F = "/usr/share/fonts/opentype/montserrat/Montserrat-SemiBold.otf"; F = F if os.path.exists(F) else None; N = [None] * 4
     o = Orgu(tohum)
@@ -286,4 +289,5 @@ def kur(tohum=52):
     for k, u in enumerate((math.pi / 2, -math.pi / 2, 0., math.pi)): y = yazi("DEVRAN", 1.7, lambda p, q, u=u: S(u + (q - .5), .5 + (p - .5)), .5, .5, L, -5.2, "yazi", MT, kol, f"Gövde adı {k}", F, .19, 1.2); y.parent = kok
     for x in kol.objects:
         if x.type == "MESH": x.pass_index = 1 if x.parent == don else 2
+    if bahceli: import bahce; return kok, don, MT, bahce.kur(kol, don, [BLOKLAR[4], BLOKLAR[5], BLOKLAR[3]], BLOKLAR[4])
     return kok, don, MT

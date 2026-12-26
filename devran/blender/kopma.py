@@ -2,18 +2,18 @@
 import math
 import numpy as np
 import cekimler as C
-import gemi as G
-N = 170
+R_H = 38.0                             # gemi.R (gemi.py Blender ister, bu dosyayı kurgu da kullanır)
+N = 210
 _r = np.random.default_rng(77)
-A0 = _r.uniform(0, 2 * math.pi, N); YUZ = _r.choice(3, N, p=[.45, .3, .25]); T0 = np.sort(2.2 + 11.3 * _r.random(N) ** .75); BOY = np.stack([_r.uniform(.9, 2.6, N), _r.uniform(.7, 1.9, N), _r.uniform(.07, .14, N)], 1); EK = _r.normal(0, 1, (N, 3)); EK /= np.linalg.norm(EK, axis=1, keepdims=True); HIZ = _r.uniform(.4, 2.6, N); SAC = _r.normal(0, 1, (N, 3)) * [1.1, 1.1, 1.1]; X0 = _r.uniform(-1, 1, N)
+A0 = _r.uniform(0, 2 * math.pi, N); YUZ = _r.choice(3, N, p=[.45, .3, .25]); T0 = np.sort(2.2 + 11.3 * _r.random(N) ** .75); _b = 1.5 + 4.2 * _r.random(N) ** 2.2; BOY = np.stack([_b, _b * _r.uniform(.45, .85, N), .10 + .022 * _b], 1)      # çoğu küçük, birkaçı kapı kadar büyük; EK = _r.normal(0, 1, (N, 3)); EK /= np.linalg.norm(EK, axis=1, keepdims=True); HIZ = _r.uniform(.4, 2.6, N); SAC = _r.normal(0, 1, (N, 3)) * [1.1, 1.1, 1.1]; X0 = _r.uniform(-1, 1, N)
 MALZ = [("beyaz", "koyu", "gri", "beyaz")[k] for k in _r.integers(0, 4, N)]
 
 
 def yer(i, a):
     """Halkanın kendi eksenlerinde, a açısındaki i. levhanın yeri ve dış normali."""
     c, s = math.cos(a), math.sin(a)
-    if YUZ[i] == 0: r, x, n = G.R + 6.35, X0[i] * 4.4, np.array([0, c, s])
-    else: q = 1 if YUZ[i] == 1 else -1; r, x = G.R + 4.95 + X0[i] * .7, q * (6.35 - X0[i] * .72); n = C.birim([q * .69, .72 * c, .72 * s])
+    if YUZ[i] == 0: r, x, n = R_H + 6.35, X0[i] * 4.4, np.array([0, c, s])
+    else: q = 1 if YUZ[i] == 1 else -1; r, x = R_H + 4.95 + X0[i] * .7, q * (6.35 - X0[i] * .72); n = C.birim([q * .69, .72 * c, .72 * s])
     return np.array([x, r * c, r * s]), n
 
 

@@ -80,7 +80,10 @@ class Gemi:
 
     def anahtar(self, k):
         if k not in self.bel:
-            q = np.load(f"{self.kls}/{self.ad}_{k:04d}_g.npz"); g = np.nan_to_num(q["g"].astype(np.float32)); zk = q["z"]; z = np.where(zk == 65535, np.float32(1e10), .02 * np.exp(zk.astype(np.float32) / 65000 * math.log(2.5e6))).astype(np.float32); z, no = doldur(g, z, q["i"]); s = C.durum(self.ad, k / C.FPS); P = kamera(s, self.W, self.H); self.bel[k] = (g, z, no, tuple(int(v) for v in q["yer"]), P, C.dunya(s))
+            q = np.load(f"{self.kls}/{self.ad}_{k:04d}_g.npz"); g = np.nan_to_num(q["g"].astype(np.float32)); zk = q["z"]; z = np.where(zk == 65535, np.float32(1e10), .02 * np.exp(zk.astype(np.float32) / 65000 * math.log(2.5e6))).astype(np.float32); no0 = q["i"]; yer = [int(v) for v in q["yer"]]; b = (int(q["boy"]) if "boy" in q else C.W0) // self.W
+            if b > 1 and g.shape[0] > 2:                               # taslak boyu: anahtarlar küçültülür
+                x, y = -yer[0] % b, -yer[1] % b; g = g[y:, x:]; h_, w_ = g.shape[0] // b, g.shape[1] // b; g = cv2.resize(g[:h_ * b, :w_ * b], (w_, h_), interpolation=cv2.INTER_AREA); z = z[y + b // 2::b, x + b // 2::b][:h_, :w_].copy(); no0 = no0[y + b // 2::b, x + b // 2::b][:h_, :w_].copy(); yer = [(yer[0] + x) // b, (yer[1] + y) // b]
+            z, no = doldur(g, z, no0); s = C.durum(self.ad, k / C.FPS); P = kamera(s, self.W, self.H); self.bel[k] = (g, z, no, tuple(yer), P, C.dunya(s))
             if len(self.bel) > 5: self.bel.pop(min(self.bel, key=lambda a: abs(a - k) if a != k else -1) if False else max(self.bel, key=lambda a: abs(a - k)))
         return self.bel[k]
 
@@ -137,6 +140,16 @@ def _iT(a): return np.dstack([np.expm1(np.maximum(a[..., :3], 0)) / 3, np.clip(a
 _dis = [None]
 
 
+def halka(t, yari=6., n=13):
+    """Işık halkasının iç kenarında bir pikselden ince olan üçüncü görüntü örneklemede noktalanır; doku yönünde ortalayınca kesintisiz ince çizgiye döner. t: _T uzayında kare."""
+    yari = yari * t.shape[1] / 1600; g = t[..., :3].mean(-1); y = cv2.GaussianBlur(g, (0, 0), 1.); gx, gy = cv2.Sobel(y, cv2.CV_32F, 1, 0), cv2.Sobel(y, cv2.CV_32F, 0, 1); J = cv2.GaussianBlur(np.dstack([gx * gx, gy * gy, gx * gy]), (0, 0), 3.2); koh = np.sqrt((J[..., 0] - J[..., 1]) ** 2 + 4 * J[..., 2] ** 2) / (J[..., 0] + J[..., 1] + 1e-6)
+    K = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)); ac = cv2.morphologyEx(g, cv2.MORPH_OPEN, K); hk = cv2.boxFilter((ac < .12).astype(np.float32), -1, (15, 15)); m = ((g - ac > .10) & (ac < .12)).astype(np.float32); m = cv2.GaussianBlur(cv2.dilate(m, K), (0, 0), 1.5) * np.clip((koh - .55) / .25, 0, 1) * np.clip(hk * 3 - 1, 0, 1)      # karanlığın içindeki ince parlak çizginin çevresi
+    if m.max() < .01: return t
+    aci = .5 * np.arctan2(2 * J[..., 2], J[..., 0] - J[..., 1]) + np.pi / 2; ux, uy = np.cos(aci).astype(np.float32), np.sin(aci).astype(np.float32); yy, xx = np.mgrid[0:g.shape[0], 0:g.shape[1]].astype(np.float32); o = np.zeros_like(t); ag = 0.
+    for k in np.linspace(-yari, yari, n): w = float(np.exp(-(k / yari * 1.5) ** 2)); o += np.float32(w) * cv2.remap(t, xx + ux * np.float32(k), yy + uy * np.float32(k), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); ag += w
+    return t * (1 - m[..., None]) + o * np.float32(1 / ag) * m[..., None]
+
+
 class Arka:
     """Bir çekimin seyrek kara delik karelerinden istenen kareyi kurar (RGB + yıldız geçirgenliği)."""
     def __init__(self, kls, ad):
@@ -144,17 +157,27 @@ class Arka:
 
     def oku(self, k):
         if k not in self.bel:
-            self.bel[k] = _T(np.minimum(np.nan_to_num(np.load(f"{self.kls}/{self.ad}_{k:04d}_a.npz")["a"].astype(np.float32), posinf=200), 200))
+            t = _T(np.minimum(np.nan_to_num(np.load(f"{self.kls}/{self.ad}_{k:04d}_a.npz")["a"].astype(np.float32), posinf=200), 200)); self.bel[k] = halka(t, 3. if self.ad == "h" else 6.)
             if len(self.bel) > 3: self.bel.pop(min(self.bel))
         return self.bel[k]
 
     def dondur(self, a, k, s1):
         """Kamera dönüşünü ve odak değişimini çıkarır: k karesi s1'in bakışıyla."""
-        h, w = a.shape[:2]; s0 = C.durum(self.ad, k / C.FPS); K = lambda s: np.array([[w / 2 * s["mm"] / 18, 0, (w - 1) / 2], [0, -w / 2 * s["mm"] / 18, (h - 1) / 2], [0, 0, 1.]]); H = K(s0) @ np.asarray(s0["ax"]) @ np.asarray(s1["ax"]).T @ np.linalg.inv(K(s1)); return cv2.warpPerspective(a, H, (w, h), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
+        h, w = a.shape[:2]; s0 = C.durum(self.ad, k / C.FPS); K = lambda s: np.array([[w / 2 * s["mm"] / 18, 0, (w - 1) / 2], [0, -w / 2 * s["mm"] / 18, (h - 1) / 2], [0, 0, 1.]]); H = K(s0) @ np.asarray(s0["ax"]) @ np.asarray(s1["ax"]).T @ np.linalg.inv(K(s1)); return cv2.warpPerspective(a, H, (w, h), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE), H
 
     def kare(self, f):
         K = self.K; i = K[max(0, int(np.searchsorted(K, f, "right")) - 1)]; j = K[min(len(K) - 1, int(np.searchsorted(K, f)))]
         if i == j or f >= K[-1]: return _iT(self.oku(i if i <= f else j))
-        u = (f - i) / (j - i); s1 = C.durum(self.ad, f / C.FPS); A, B = self.dondur(self.oku(i), i, s1), self.dondur(self.oku(j), j, s1); gri = lambda t: np.clip((t[..., :3] @ np.float32([.3, .59, .11])) * 105 + (1 - t[..., 3]) * 18, 0, 255).astype(np.uint8); h, w = A.shape[:2]
+        u = (f - i) / (j - i); s1 = C.durum(self.ad, f / C.FPS); (A, HA), (B, HB) = self.dondur(self.oku(i), i, s1), self.dondur(self.oku(j), j, s1); gri = lambda t: np.clip((t[..., :3] @ np.float32([.3, .59, .11])) * 105 + (1 - t[..., 3]) * 18, 0, 255).astype(np.uint8); h, w = A.shape[:2]
         if _dis[0] is None: d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); d.setFinestScale(1); d.setPatchSize(12); d.setPatchStride(5); _dis[0] = d
-        a, b = gri(A), gri(B); F, G = _dis[0].calc(a, b, None), _dis[0].calc(b, a, None); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); return _iT((1 - u) * cv2.remap(A, xx - u * F[..., 0], yy - u * F[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE) + u * cv2.remap(B, xx - (1 - u) * G[..., 0], yy - (1 - u) * G[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
+        a, b = gri(A), gri(B); F, G = _dis[0].calc(a, b, None), _dis[0].calc(b, a, None); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        def kay(x, y, M): q = M[2, 0] * x + M[2, 1] * y + M[2, 2]; return ((M[0, 0] * x + M[0, 1] * y + M[0, 2]) / q).astype(np.float32), ((M[1, 0] * x + M[1, 1] * y + M[1, 2]) / q).astype(np.float32)
+        def pay(sx, sy): return np.minimum(np.minimum(sx, w - 1 - sx), np.minimum(sy, h - 1 - sy))       # kaynak karenin kenarına uzaklık (piksel)
+        ic = np.minimum(pay(*kay(xx, yy, HA)), pay(*kay(xx, yy, HB))); e = int(.045 * w)         # kadraja yeni giren (ya da çıkan) şeritte eşleşme yoktur: genişliği içerideki akıştan ölçülür
+        def bant(q): return 14 + 1.25 * float(np.percentile(np.abs(q), 92))
+        pay4 = [max(bant(F[s_ + (c,)]), bant(G[s_ + (c,)])) for s_, c in (((slice(None), slice(e, 2 * e)), 0), ((slice(None), slice(-2 * e, -e)), 0), ((slice(e, 2 * e), slice(None)), 1), ((slice(-2 * e, -e), slice(None)), 1))]
+        sol, sag, ust, alt = (int(min(v, .2 * w)) if v > 15.5 else 0 for v in pay4); m = ic > (14 if np.abs(HA - np.eye(3)).max() > .05 else -9); m[:, :sol] = False; m[:, w - sag:] = False; m[:ust] = False; m[h - alt:] = False
+        if not m.all() and m.any():                                        # orada akış içeriden uzatılır, renk yalnız o kenarı gören kareden alınır
+            _, e = cv2.distanceTransformWithLabels((~m).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); yer = np.zeros(int(e.max()) + 1, np.int64); yer[e[m]] = np.flatnonzero(m); e = yer[e]; F, G = (q.reshape(-1, 2)[e] for q in (F, G))
+        xa, ya = kay(xx - u * F[..., 0], yy - u * F[..., 1], HA); xb, yb = kay(xx - (1 - u) * G[..., 0], yy - (1 - u) * G[..., 1], HB); kes = lambda q: np.clip((q + 1.) / 10, 0, 1).astype(np.float32) + 1e-4       # özgün kareden tek adımda okunur: hem keskin kalır hem kadraj dışı da bulunur
+        wa, wb = (1 - u) * kes(pay(xa, ya)), u * kes(pay(xb, yb)); wa = (wa / (wa + wb))[..., None]; return _iT(wa * cv2.remap(self.oku(i), xa, ya, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE) + (1 - wa) * cv2.remap(self.oku(j), xb, yb, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
