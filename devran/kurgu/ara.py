@@ -176,7 +176,7 @@ class Gemi:
             for k in K[max(0, j - 1):j + 1]: gk |= self.gok(k, s1)
             bos &= ~cv2.dilate(gk.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
             for k in sorted((k for k in K[max(0, j - 3):j + 3] if k not in [t[1] for t in T]), key=lambda k: abs(k - f)):
-                if bos.sum() < 40: break
+                if bos.sum() < (40 if self.ad == "b" else 250): break
                 t = self.tasi(k, s1, P1, L1)
                 if t is None: continue
                 m = bos & (t[0] < 1e8) & (t[1][..., 3] > .9); o = np.where(m[..., None], t[1], o); ZM = np.where(m, t[0], ZM); NO = np.where(m, t[2], NO); bos &= ~m; b0 &= ~m

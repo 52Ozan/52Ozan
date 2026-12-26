@@ -159,6 +159,14 @@ def durum(ad, t):
     s = globals()["cekim_" + ad](t); s.setdefault("mot", {}); s.setdefault("dus", 0.); s.setdefault("envher", 8); s.setdefault("guc", 0.); s["t"] = t; s["ad"] = ad; return s
 
 
+def kesmesiz(M):
+    """Blender nesneleri kesmeyi (shear) tutmaz: gerilme matrisini boy + dönüşe indirger. Kareler arası taşımada da onun kullandığı matris gerekir, yoksa yazılar çift görünür."""
+    b = np.linalg.norm(M, axis=0); m = (M / b).T; a, d, k = m[0, 0], m[1, 1], m[2, 2]; x, y, z = m[1, 2], m[2, 0], m[0, 1]; X, Y, Z = m[2, 1], m[0, 2], m[1, 0]
+    if k < 0: q = (x - X, 1 + a - d - k, z + Z, y + Y) if a > d else (y - Y, z + Z, 1 - a + d - k, x + X)
+    else: q = (z - Z, y + Y, x + X, 1 - a - d + k) if a < -d else (1 + a + d + k, x - X, y - Y, z - Z)
+    w, x, y, z = np.array(q) / np.linalg.norm(q); return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)], [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]]) * b
+
+
 def dunya(s):
     """Parça numarası -> 4x4 dünya matrisi (1: halka, 2: gövde, 3...: kopan levhalar)."""
     R = np.asarray(s["R"], float); D = np.eye(3)
@@ -167,5 +175,6 @@ def dunya(s):
     L = {0: np.eye(4), 1: T(D @ R @ don((1, 0, 0), s["don"])), 2: T(D @ R)}
     if "bahce" in s: import yol; L.update({3 + i: L[1] @ M for i, M in enumerate(yol.matrisler(s["t"]))})
     if "yakin" in s: import yol; L.update({3 + i: L[1] @ M for i, M in enumerate(yol.matrisler_yakin(s["t"]))})
-    if "kopma" in s: from kopma import levhalar; L.update({3 + i: T(M, p) for i, (M, p) in enumerate(levhalar(s, D))})
+    if "gelgit" in s: G = kesmesiz(D @ R); L[1], L[2] = T(G @ don((1, 0, 0), s["don"])), T(G)
+    if "kopma" in s: from kopma import levhalar; L.update({3 + i: T(kesmesiz(M) if abs(M).max() > .01 else M, p) for i, (M, p) in enumerate(levhalar(s, D))})
     return L
