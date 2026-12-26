@@ -79,8 +79,8 @@ KESIM = [
     bol("j", "j", 384.375, 395.625, .4, ac=1.4),
     bol("k", "k", 395.625, 411.5625, 0),
     bol("l", "l", 411.5625, 429.375, 0),
-    bol("p", "p", 429.375, 442.5, .5),
-    bol("t", "t", 442.5, 474.375, 0, gec=("p", 13.6, 1.2, 0.)),
+    bol("p", "p", 429.375, 442.5, .5, [(0, 1.), (8.6, 1.), (13.1, .43)], yak=(10.2, 13.1, 2.0, .90, .42), kapa=.45),
+    bol("t", "t", 442.5, 474.375, 0, ac=1.3),
     bol("y", "y", 474.375, 489.375, 0)]
 _a = 489.375
 for _i, (_ad, _bas, _k) in enumerate((("ev1", 17., {}), ("dn", 16.6, {}), ("ev2", 12., {}), ("st", 11.6, {}), ("c", 6., {}), ("y", 2.6, {}), ("o", 2.2, {}))): KESIM.append(bol(f"n{_i}", _ad, _a, _a + 1.5 * V, _bas, **_k)); _a += 1.5 * V
@@ -164,6 +164,7 @@ class Ciz:
         if B.get("baslik"): self.bas = harf.Baslik()
     def __call__(self, n):
         B = self.B; m = n - round(B["a"] * FPS); t, x, k = n / FPS, m / FPS, konum(B, m); o = (self.K(t) if B["kay"] == "halka" else self.K(k)) if self.K else np.zeros((H, W, 3), np.float32)
+        if "yak" in B and x > B["yak"][0]: a, b, z, cx, cy = B["yak"]; u = min((x - a) / (b - a), 1.); z = 1 + (z - 1) * u * u * (.35 + .65 * u); o = np.clip(cv2.warpAffine(o, np.float32([[z, 0, (1 - z) * cx * W], [0, z, (1 - z) * cy * H]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0, None)      # düşüşün sonu: çember hızlanarak kadrajdan çıkar
         if self.once and x < B["gec"][2]: u = float(yay(x / B["gec"][2])); o = self.once((B["gec"][1] + x * B["gec"][3]) * FPS) * (1 - u) + o * u      # önceki bölümle üst üste erime
         g = float(yay(x / B["ac"]) if B["ac"] and x < B["ac"] else 1.) * float(yay((B["b"] - t) / B["kapa"]) if B["kapa"] and B["b"] - t < B["kapa"] else 1.); o = o * g if g < 1 else o
         if self.bas is not None:
