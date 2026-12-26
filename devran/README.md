@@ -3,6 +3,8 @@
 Halka biçimli bir uzay gemisinin dönen bir kara deliğe girişini anlatan, 3 dakika 26 saniyelik kısa film.
 Görüntünün, müziğin ve seslerin tamamı bu klasördeki kodla üretilir. Hazır video, stok görüntü ya da yapay zekâ görseli yoktur.
 
+Bitmiş film: [`devran.mp4`](devran.mp4) (1920×804, 24 kare/sn, 83 MB)
+
 *"Her şey döner. Dönen her şeyin ortasında bir karanlık vardır."*
 
 ![Açılış](gorseller/01_kara_delik.jpg)
@@ -67,7 +69,7 @@ kendi hareketleriyle taşınır (`blender/kabin_yol.py`). Alarmın yanıp sönme
 ## Yeniden üretmek
 
 Gerekenler: Python 3.13 (`bpy` 5.3, numpy, scipy, numba, opencv, soundfile, mido, pyloudnorm), g++, Embree, ffmpeg, fluidsynth.
-Dört çekirdekli, ekran kartsız bir makinede bütün film yaklaşık 9 saat sürer.
+Film, dört çekirdekli ve ekran kartsız bir makinede, kodun yazılması dahil yaklaşık 9 saatte bitti.
 
 ```bash
 cd blender

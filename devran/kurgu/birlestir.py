@@ -130,8 +130,9 @@ class Kabin:
     def ornek(self, no, q, m, P, sekil):
         """Duran kabinin P noktaları no karesinde nereye düşüyorsa oranın rengi ve güveni; orada görünmüyorsa güven 0."""
         import kabin_yol as Y
-        h, w = self.h, self.w; X, z, _ = Y.perde(self.durum(no), P, w, h); x, y, z = (v.reshape(sekil).astype(np.float32) for v in (X[:, 0] - .5, X[:, 1] - .5, z)); al = lambda t, e=cv2.INTER_NEAREST: cv2.remap(t, x, y, e, borderMode=cv2.BORDER_REPLICATE); D, az, cok, yakin = self.derin(no, True); p = .012 * z + .04
-        return al(q, cv2.INTER_CUBIC), _icerde(x, y, w, h, 48.) * ((z > .05) & (al(az) - p < z) & (z < al(cok) + p)) * (.02 + .98 * (al(yakin) > z * .96 - .06)) * np.clip(1 - al(m, cv2.INTER_LINEAR) * 3, 0, 1)
+        h, w = self.h, self.w; X, z, _ = Y.perde(self.durum(no), P, w, h); x, y, z = (v.reshape(sekil).astype(np.float32) for v in (X[:, 0] - .5, X[:, 1] - .5, z)); al = lambda t, e=cv2.INTER_NEAREST: cv2.remap(t, x, y, e, borderMode=cv2.BORDER_REPLICATE); D, az, cok, yakin = self.derin(no, True); p = .012 * z + .04; yon = 1.
+        if len(x) == h: d = np.diff(x, axis=1); a, b = np.pad(d, ((0, 0), (1, 0)), "edge"), np.pad(d, ((0, 0), (0, 1)), "edge"); yon = np.clip((np.where(np.abs(a) < np.abs(b), a, b) - .12) / .2, 0, 1)      # o kareden sırtı dönük ya da çok yatık görünen yüzey
+        return al(q, cv2.INTER_CUBIC), yon * _icerde(x, y, w, h, 48.) * ((z > .05) & (al(az) - p < z) & (z < al(cok) + p)) * (.02 + .98 * (al(yakin) > z * .96 - .06)) * np.clip(1 - al(m, cv2.INTER_LINEAR) * 3, 0, 1)
     def zemin(self, f, S):
         """Duran kabin: f karesindeki her pikselin gerçek yeri bulunur, rengi iki yandaki karelerde o yerin düştüğü pikselden alınır; ikisinde de
         görünmeyen yerler daha uzaktaki anahtar karelerden, onlarda da yoksa aynı uzaklıktaki çevresinden tamamlanır. S: (kare no, görüntü, cisim maskesi, ağırlık)."""
