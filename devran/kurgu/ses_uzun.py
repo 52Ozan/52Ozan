@@ -105,13 +105,21 @@ def usta(x):
 CEK = ((267., 284.6, -3.2), (352.6, 367.4, -3.2))                          # müziğin, öne çıkan sese yer açtığı yerler (başlangıç, bitiş, dB)
 
 
+def yukseklik(x):
+    """Tümleşik ses yüksekliği (ITU-R BS.1770), parça parça hesaplanır."""
+    from scipy.signal import sosfilt
+    s = np.array([[1.53512485958697, -2.69169618940638, 1.19839281085285, 1., -1.69065929318241, .73248077421585], [1., -2., 1., 1., -1.99004745483398, .99007225036621]]); z = np.zeros((2, 2, 2)); h = SR // 10; E = []
+    for i in range(0, len(x), 10 * SR): y, z = sosfilt(s, x[i:i + 10 * SR], axis=0, zi=z); m = len(y) // h * h; E.append((y[:m] ** 2).reshape(-1, h, 2).mean(1).sum(1))
+    E = np.concatenate(E); e = (E[:-3] + E[1:-2] + E[2:-1] + E[3:]) / 4; L = -.691 + 10 * np.log10(e + 1e-12); r = -.691 + 10 * math.log10(e[L > -70].mean()) - 10; return -.691 + 10 * math.log10(e[(L > -70) & (L > r)].mean())
+
+
 def main():
-    import pyloudnorm as pyln
-    p = argparse.ArgumentParser(); p.add_argument("--muzik", required=True); p.add_argument("--efekt", required=True); p.add_argument("--cikti", required=True); p.add_argument("--efektler", default=""); p.add_argument("--guc", type=float, default=1.); A = p.parse_args()
-    M, d = muzik(A.muzik); t = np.arange(Z.n) / SR; M *= (10 ** (sum(k * ss(a, a + 1.4, t) * (1 - ss(b - 1.4, b, t)) for a, b, k in CEK) / 20)).astype(np.float32)[:, None]; print("müzik", flush=True); efektler(np.load(A.efekt)); print("efekt", flush=True); F = Z.KURU + Z.yanki(suz(Z.YAS, "high", 90), 3.4, .02, 5600, 4)[:Z.n] * .8; F = suz(F, "high", 28); kis = 10 ** (-np.clip((d + 24) * .45, 0, 6.5) / 20); F = F * kis[:, None].astype(np.float32) * A.guc; x = M + F
-    if A.efektler: sf.write(A.efektler, np.clip(F[:int(SON * SR)], -1, 1), SR, subtype="PCM_16")
-    m = pyln.Meter(SR); L = m.integrated_loudness(x[:int(SON * SR)].astype(np.float64)); g = 10 ** ((-15. - L) / 20); print("yükseklik %.1f LUFS, kazanç %.1f dB; efekt %.1f, müzik %.1f" % (L, 20 * math.log10(g), m.integrated_loudness(F.astype(np.float64)), m.integrated_loudness(M.astype(np.float64))), flush=True)
-    x = usta(x * g)[:int(SON * SR)]; x[-int(.05 * SR):] *= np.linspace(1, 0, int(.05 * SR))[:, None]; sf.write(A.cikti, x, SR, subtype="PCM_24"); print("son %.1f LUFS" % m.integrated_loudness(x.astype(np.float64)), "tepe %.2f" % np.abs(x).max(), A.cikti)
+    p = argparse.ArgumentParser(); p.add_argument("--muzik", required=True); p.add_argument("--efekt", required=True); p.add_argument("--cikti", required=True); p.add_argument("--efektler", default=""); p.add_argument("--guc", type=float, default=1.); A = p.parse_args(); N = int(SON * SR)
+    M, d = muzik(A.muzik); d = d.astype(np.float32); t = np.arange(Z.n, dtype=np.float32) / SR; M *= (10 ** (sum(k * ss(a, a + 1.4, t) * (1 - ss(b - 1.4, b, t)) for a, b, k in CEK) / 20)).astype(np.float32)[:, None]; del t; print("müzik", flush=True)
+    efektler(np.load(A.efekt)); print("efekt", flush=True); F = Z.yanki(suz(Z.YAS, "high", 90), 3.4, .02, 5600, 4)[:Z.n]; Z.YAS = None; F *= .8; F += Z.KURU; Z.KURU = None; F = suz(F, "high", 28); F *= (10 ** (-np.clip((d + 24) * .45, 0, 6.5) / 20)).astype(np.float32)[:, None] * A.guc; del d
+    if A.efektler: sf.write(A.efektler, np.clip(F[:N], -1, 1), SR, subtype="PCM_16")
+    x = M + F; L = yukseklik(x[:N]); g = 10 ** ((-15. - L) / 20); print("yükseklik %.1f LUFS, kazanç %.1f dB; efekt %.1f, müzik %.1f" % (L, 20 * math.log10(g), yukseklik(F[:N]), yukseklik(M[:N])), flush=True); del M, F
+    x *= g; x = usta(x)[:N]; x[-int(.05 * SR):] *= np.linspace(1, 0, int(.05 * SR), dtype=np.float32)[:, None]; sf.write(A.cikti, x, SR, subtype="PCM_24"); print("son %.1f LUFS" % yukseklik(x), "tepe %.2f" % np.abs(x).max(), A.cikti)
 
 
 if __name__ == "__main__": main()

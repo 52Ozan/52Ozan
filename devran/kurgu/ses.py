@@ -202,7 +202,10 @@ def yanki(x, sn=4.2, on=.024, parlak=5200, tohum=1):
     for lo, hi, k in ((40, 250, 1.05), (250, 1200, 1.), (1200, 4000, .72), (4000, 9000, .42)): w = sg.sosfilt(sg.butter(2, [lo, hi], "band", fs=SR, output="sos"), r.standard_normal((m, 2)), axis=0); ir += w * (np.exp(-t * 6.9 / (sn * k)))[:, None] * (1. if hi < 4000 else .55)
     ir *= (1 - np.exp(-t / .02))[:, None]; o = int(on * SR); ir = np.concatenate([np.zeros((o, 2)), ir])[:m]
     for k in range(9): i = int(r.uniform(.009, .07) * SR); ir[i, k % 2] += r.uniform(.3, .8) * (.9 - .07 * k) * 6
-    ir /= np.sqrt((ir ** 2).sum(0)).mean(); return np.stack([sg.fftconvolve(x[:, c], ir[:, c])[:len(x)] for c in (0, 1)], 1).astype(np.float32)
+    ir /= np.sqrt((ir ** 2).sum(0)).mean(); y = np.zeros(x.shape, np.float32)
+    for c in (0, 1):
+        for i in range(0, len(x), 20 * SR): q = sg.fftconvolve(x[i:i + 20 * SR, c], ir[:, c]); j = min(len(q), len(x) - i); y[i:i + j, c] += q[:j]      # 20 sn'lik parçalar: uzun filmde de az bellek
+    return y
 
 
 KAZANC = dict(ney=1.15, dip=.80, uzay=1.4, vur=.62, cam=1.5, gemi=.42, ic=1.0, gaz=1.5, nehir=1.0, metal=1.5, kalp=1.0, isaret=1.5)          # çalgı grupları arası denge
