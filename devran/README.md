@@ -54,6 +54,15 @@ Gemi ufku geçer. İçeride bütün yıldızlar bir çembere döner, sonunda evi
 | 8:09 | n0-n6, halkalar | Gece, dünya, mevsim, saat, gemi, ışık: dönen her şey tek bir halkada birleşir |
 | 8:47 | m, ev3 | Dışarıdan bakan için gemi ufukta asılı kalır; evin ışığı yeniden yanar |
 
+![Halkanın içinden](gorseller/23_halkanin_icinden.jpg)
+
+| | |
+|---|---|
+| ![Ev](gorseller/18_ev.jpg) | ![Yörüngeden gece](gorseller/19_yorungeden_gece.jpg) |
+| ![Anne ile kızı](gorseller/20_anne_ile_kiz.jpg) | ![İki saat](gorseller/21_iki_saat.jpg) |
+| ![Uzayın nehri](gorseller/22_uzay_nehri.jpg) | ![Fener](gorseller/25_fener.jpg) |
+| ![Siluet](gorseller/24_siluet.jpg) | ![Halkanın içinde halka](gorseller/26_halka_icinde_halka.jpg) |
+
 **Ufkun içi.** `motor/motor.cpp` ufku geçen, sonra içeride tutunmaya çalışan bir gözlemcinin gökyüzünü izler: yıldızlar önce bir boncuk kadar
 küçülür, gözlemci direnmeyi bırakınca bir çember olur.
 
