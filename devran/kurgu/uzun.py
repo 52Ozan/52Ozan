@@ -104,7 +104,7 @@ YAZI = [
     satir("Annem derdi ki:", 3.4, 9.2, y=.80, px=46, aralik=.03), satir("Her şey *döner*.", 5.0, 9.2, y=.90, px=84), *_tek(10.2, 14.4, "Gece döner. Mevsim döner."), *_tek(15.4, 21.4, "Giden de *döner*.", px=72),
     *_iki(25.2, 31.6, "Gittiğim gece", "ışığı *açık* bıraktı."), *_iki(33.4, 41.6, "“Dönünce sen", "söndürürsün,” dedi."),
     *_tek(45.6, 49.6, "Gemiyi *dönsün* diye yaptık."), *_tek(50.4, 55.6, "Döndükçe ayağımız yere bastı."),
-    *_iki(57.6, 62.6, "Domates ektik,", "çay demledik.", x=.850, y=.62, golge=.9), *_tek(63.8, 68.6, "Çocuklarımız *oldu*."),
+    *_iki(57.6, 62.6, "Domates ektik,", "çay demledik.", x=.850, y=.62, golge=.9), *_tek(63.8, 68.6, "Çocuklarımız *oldu*.", x=.838, y=.86, golge=1.1),
     *_iki(71.2, 79.4, "Yedi yıl boyunca", "ona doğru *düştük*."),
     *_iki(87.6, 95.8, "Dönen her şeyin ortasında", "bir *karanlık* vardır.", golge=.9),
     satir("DEVRAN", 99.4, 106.4, y=.83, x=.045, px=44, tip="bilgi2", aralik=.30, hiza="sol"), satir("214 kişi  ·  yedinci yıl", 100.2, 106.4, y=.895, x=.045, px=32, tip="bilgi", aralik=.06, hiza="sol"),
