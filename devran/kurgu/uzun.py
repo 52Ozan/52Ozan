@@ -19,7 +19,9 @@ class Kare:
         i = min(max(i, 0), self.n)
         if i not in self.B:
             if self.n < 0: raise FileNotFoundError(f"{self.kls}/{self.ad}_*.png")
-            while not os.path.exists(y := f"{self.kls}/{self.ad}_{i:04d}.png"): i = i - 1 if i > 0 else self.n
+            y = f"{self.kls}/{self.ad}_{i:04d}.png"
+            if not os.path.exists(y) and "DEVRAN_TASLAK" not in os.environ: raise FileNotFoundError(y)      # eksik kare sessizce bir öncekiyle doldurulmaz (taslakta doldurulur)
+            while not os.path.exists(y): i = i - 1 if i > 0 else self.n; y = f"{self.kls}/{self.ad}_{i:04d}.png"
             a = cv2.imread(y, cv2.IMREAD_COLOR)[..., ::-1]; a = cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC) if a.shape[1] != W else a; self.B[i] = a.astype(np.float32) / 255
             if len(self.B) > 4: self.B.pop(next(iter(self.B)))
         return self.B[i]
@@ -83,8 +85,8 @@ KESIM = [
 _a = 489.375
 for _i, (_ad, _bas, _k) in enumerate((("ev1", 17., {}), ("dn", 16.6, {}), ("ev2", 12., {}), ("st", 11.6, {}), ("c", 6., {}), ("y", 2.6, {}), ("o", 2.2, {}))): KESIM.append(bol(f"n{_i}", _ad, _a, _a + 1.5 * V, _bas, **_k)); _a += 1.5 * V
 # hızlanan halkalar: kaynak, saniye, dairenin merkezi (x, y) ve yarıçapı (piksel) ya da kare kare izi {kare: (x, y, r)}; hepsi aynı yere, aynı büyüklüğe oturur ve aynı yöne döner
-BONCUK = {130: (1166, 399, 131), 134: (1088, 403, 136), 138: (1006, 408, 141), 142: (912, 413, 146), 146: (808, 418, 150), 150: (694, 422, 155), 154: (572, 427, 160)}; DAMLA = {200: (1462, 409, 216), 206: (1423, 416, 228), 212: (1420, 424, 245), 218: (1435, 436, 269)}
-HALKA = [("gk", 6.0, (960, 402, 250)), ("st", 18.2, (957, 402, 292)), ("g", 5.5, BONCUK), ("o", 1.0, (960, 402, 153)), ("g", 8.4, DAMLA), ("y", .6, (1052, 330, 330)), ("r", 8.0, (960, 402, 219)), ("gk", 9.0, (960, 402, 250)), ("t", 24.5, (960, 402, 300)), ("st", 16.4, (957, 402, 292)), ("o", 3.0, (960, 402, 153)), ("h", 12., (966, 396, 215)), ("t", 27.0, (960, 402, 300))]
+BONCUK = {130: (1166, 399, 131), 134: (1088, 403, 136), 138: (1006, 408, 141), 142: (912, 413, 146), 146: (808, 418, 150), 150: (694, 422, 155), 154: (572, 427, 160)}; SAAT = {394: (980, 403, 296), 404: (975, 402, 298), 437: (964, 402, 312), 457: (960, 402, 320), 479: (957, 402, 324)}; DAMLA = {200: (1462, 409, 216), 206: (1423, 416, 228), 212: (1420, 424, 245), 218: (1435, 436, 269)}
+HALKA = [("gk", 6.0, (960, 402, 250)), ("st", 18.2, SAAT), ("g", 5.5, BONCUK), ("o", 1.0, (960, 402, 153)), ("g", 8.4, DAMLA), ("y", .6, (1052, 330, 330)), ("r", 8.0, (960, 402, 219)), ("gk", 9.0, (960, 402, 250)), ("t", 24.5, (960, 402, 300)), ("st", 16.4, SAAT), ("o", 3.0, (960, 402, 153)), ("h", 12., (966, 396, 215)), ("t", 27.0, (960, 402, 300))]
 HALKA_AN = [_a]                                                            # her halkanın başladığı an
 for _sure, _kac in ((V, 1), (V / 2, 3), (V / 4, 6), (V / 8, 14), (V / 16, 60)): HALKA_AN += [HALKA_AN[-1] + _sure * (_i + 1) for _i in range(_kac)]
 HALKA_AN = [q for q in HALKA_AN if q <= 523.3]; KESIM.append(bol("halka", "halka", _a, 523.125, kapa=.3))
@@ -105,7 +107,7 @@ YAZI = [
     *_iki(71.2, 79.4, "Yedi yıl boyunca", "ona doğru *düştük*."),
     *_iki(87.6, 95.8, "Dönen her şeyin ortasında", "bir *karanlık* vardır.", golge=.9),
     satir("DEVRAN", 99.4, 106.4, y=.83, x=.045, px=44, tip="bilgi2", aralik=.30, hiza="sol"), satir("214 kişi  ·  yedinci yıl", 100.2, 106.4, y=.895, x=.045, px=32, tip="bilgi", aralik=.06, hiza="sol"),
-    *_tek(112.0, 115.2, "— Orada ne var?", golge=.9), *_iki(115.9, 121.6, "— Hiçbir şey. Ama her şey", "onun çevresinde *dönüyor*.", golge=.9),
+    *_tek(111.6, 115.4, "— Orada ne var?", y=.935, px=60, golge=.9), *_tek(115.9, 121.7, "— Hiçbir şey. Ama her şey onun çevresinde *dönüyor*.", y=.935, px=60, golge=.9),
     *_iki(151.2, 159.6, "Annemin boncuğu", "hep *aşağıyı* gösterirdi.", golge=.95),
     *_iki(163.4, 170.8, "Biz döndük, gökyüzü döndü.", "O hiç *kıpırdamadı*.", ara=2.2, golge=.9),
     *_iki(174.0, 180.8, "Çocuklarımız Dünya'yı", "yalnızca *masallardan* biliyordu.", golge=.9),
@@ -113,7 +115,7 @@ YAZI = [
     *_iki(204.4, 210.8, "Kimse geri dönmekten", "söz etmedi."),
     *_tek(214.2, 221.4, "Bir gün rota da *ona* döndü.", golge=.9),
     *_tek(228.2, 236.4, "Işık bile burada *eğilir*.", px=72, golge=.95),
-    *_iki(267.6, 273.6, "Ona yaklaştıkça", "saatler *ayrıldı*.", golge=.95), *_iki(275.0, 281.6, "Burada bir saat,", "orada *bir yıl*.", golge=.95),
+    *_iki(267.6, 273.6, "Ona yaklaştıkça", "saatler *ayrıldı*.", golge=.95), *_iki(275.0, 281.6, "Burada bir saat,", "orada *bir yıl*.", golge=1.7),
     *_iki(289.4, 297.6, "O her gece", "ışığı *açık* bıraktı."), *_tek(307.2, 312.9, "Bir gece, ışık *yanmadı*."),
     *_iki(317.0, 322.8, "Uzayı görebilseydik,", "bir *nehir* görürdük."), *_tek(323.8, 328.0, "Işık da o nehirde yüzer."), *_iki(329.2, 336.2, "Ama ufkun ötesinde nehir,", "*ışıktan* hızlı akar."),
     *_tek(341.0, 348.6, "Döne döne *indik*.", px=72),

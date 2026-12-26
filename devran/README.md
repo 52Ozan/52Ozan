@@ -6,7 +6,8 @@ Halka biçimli bir uzay gemisinin dönen bir kara deliğe girişini anlatan film
 - **Uzun film**, 9 dakika 24 saniye: hikâyenin tamamı; evde başlar, evde biter. Kurgusu Hans Zimmer'in *Interstellar* temasının ölçülerine göre
   yapıldı. Müzik telifli olduğu için bitmiş dosya burada değildir; filmi üreten kod buradadır.
 
-Görüntünün ve efektlerin tamamı bu klasördeki kodla üretilir. Hazır video, stok görüntü ya da yapay zekâ görseli yoktur.
+Görüntünün ve efektlerin tamamı bu klasördeki kodla üretilir. Hazır video, stok görüntü ya da yapay zekâ görseli yoktur. Tek hazır görüntü,
+uzun filmde Dünya'nın yüzeyini ve gece ışıklarını gösteren NASA haritalarıdır.
 
 *"Her şey döner. Dönen her şeyin ortasında bir karanlık vardır."*
 
@@ -43,7 +44,7 @@ Gemi ufku geçer. İçeride bütün yıldızlar bir çembere döner, sonunda evi
 | 0:00 | ev1 | Taş temelli ahşap ev; yıldızlar kutbun çevresinde iz bırakır, ufuktan tek bir ışık yükselir |
 | 0:22 | dn | Yörüngeden gece Türkiye'si, şehir ışıkları, gün doğumu |
 | 0:43 | b, x, v | Geminin pencereleri, içindeki bahçe, yıldızların arasından geçişi |
-| 1:20 | a, c, yp, o | Delik; deliğin önünde gemi; gözlem penceresinde anne ile kızı; harfleri diskle birlikte dönen başlık |
+| 1:20 | a, c, yp, o | Delik; deliğin önünde gemi; gözlem penceresinde birbirine dönen anne ile kızı; harfleri diskle birlikte dönen başlık |
 | 2:24 | g, d, e, yd | Annenin notu ve nazar boncuğu; dev deliğin önünde minicik gemi; aynı pencerede büyüyen çocuk |
 | 3:13 | u, w, f, q | Halkanın içinden geçiş; diskin üstünde gölge; alçak uçuş; ışığın büküldüğü kemer |
 | 4:03 | il, st, ev2 | Annenin iletileri; ayrılan iki saat; evin çevresinde hızlanan mevsimler ve sönen ışık |
@@ -105,7 +106,8 @@ kendi hareketleriyle taşınır (`blender/kabin_yol.py`). Alarmın yanıp sönme
 
 - Gerçekte diskin deliğe doğru dönen yanı çok daha parlak ve mavi görünür. Bu fark filmde bilerek azaltıldı.
 - Renkler gerçek sıcaklığa göre değil, göze göre seçildi. Gerçek bir disk çok daha parlak olurdu.
-- Düşüş sahnelerinde bakış açısı, delikten sabit uzaklıkta duran bir gözlemcininkine yakındır; ufkun içi siyah bırakıldı.
+- Kısa filmde düşüşün bakış açısı, delikten sabit uzaklıkta duran bir gözlemcininkine yakındır ve ufkun içi siyahtır. Uzun filmde ufkun içi
+  hesaplandı: her yıldızın görünen yeri denklemlerden gelir. Yıldızların çembere dönüşü görülsün diye dönüş hızı ve iz uzunluğu elle seçildi.
 - Gelgitin gemiyi germesi, görülebilsin diye abartıldı.
 
 ## Yeniden üretmek
@@ -149,6 +151,8 @@ python uzun.py birles --cikti ../parca_uzun --ses ../ses/uzun.wav --film ../devr
 
 - Kerr uzayında ışın izleme için yöntem: James, von Tunzelmann, Franklin, Thorne (2015), *Gravitational lensing by spinning black holes*.
 - Uzayın nehir benzetmesi: Hamilton ve Lisle (2008), *The river model of black holes*.
-- Orkestra sesleri: MuseScore General ses bankası (MIT). Yazı tipleri: EB Garamond, Montserrat ve Caveat (SIL Open Font License).
+- Orkestra sesleri: MuseScore General ses bankası (MIT). Yazı tipleri: EB Garamond, Montserrat, Caveat, Marcellus ve Jost (SIL Open Font License).
+- Dünya'nın gündüz ve gece haritaları: NASA *Blue Marble* ve *Black Marble* görüntülerinden türetilmiş dosyalar, `three-globe` paketinden (MIT). Depoda yoktur.
+- Uzun filmin müziği: Hans Zimmer, *Interstellar* ana teması. Hakları sahiplerine aittir; ses dosyası ve bu müzikli film depoda yoktur.
 - İnsan gövde ağı, yaş hedefleri ve iskelet ağırlıkları: MakeHuman (CC0), `anny` 0.6.2 paketinden (Apache 2.0). Kurulmuş hâli `blender/veri/insanlar.npz`.
-- Gemi, hikâye, çekimler ve müzik özgündür.
+- Gemi, hikâye, çekimler ve kısa filmin müziği özgündür.

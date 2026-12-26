@@ -128,9 +128,9 @@ def yama(o, Z, m):
 
 
 class Gemi:
-    """Bir çekimin Cycles anahtar karelerinden istenen kareyi kurar."""
+    """Bir çekimin Cycles anahtar karelerinden istenen kareyi kurar. Anahtarlar film boyundan küçük çekilmiş olabilir (boy); taşıma sırasında büyür."""
     def __init__(self, kls, ad, W=1920, H=804):
-        self.kls, self.ad, self.W, self.H = kls, ad, W, H; self.K = sorted(int(x.split("_")[1]) for x in os.listdir(kls) if x.startswith(ad + "_") and x.endswith("_g.npz")); self.bel = {}
+        self.kls, self.ad, self.W, self.H = kls, ad, W, H; self.K = sorted(int(x.split("_")[1]) for x in os.listdir(kls) if x.startswith(ad + "_") and x.endswith("_g.npz")); self.bel = {}; self.boy = {}
 
     def anahtar(self, k):
         if k not in self.bel:
@@ -139,7 +139,7 @@ class Gemi:
                 x, y = -yer[0] % b, -yer[1] % b; g = g[y:, x:]; h_, w_ = g.shape[0] // b, g.shape[1] // b; g = cv2.resize(g[:h_ * b, :w_ * b], (w_, h_), interpolation=cv2.INTER_AREA); z = z[y + b // 2::b, x + b // 2::b][:h_, :w_].copy(); no0 = no0[y + b // 2::b, x + b // 2::b][:h_, :w_].copy(); yer = [(yer[0] + x) // b, (yer[1] + y) // b]
             for _ in range(2):
                 if min(z.shape) > 8: z, no0, _s = cam_ayikla(z, no0)
-            z, no = doldur(g, z, no0); g = arka_ayikla(g, z); s = C.durum(self.ad, k / C.FPS); P = kamera(s, self.W, self.H); self.bel[k] = (g, z, no, tuple(yer), P, C.dunya(s))
+            z, no = doldur(g, z, no0); g = arka_ayikla(g, z); s = C.durum(self.ad, k / C.FPS); bw = int(q["boy"]) // max(b, 1) if "boy" in q else self.W; self.boy[k] = bw, round(bw * self.H / self.W); P = kamera(s, *self.boy[k]); self.bel[k] = (g, z, no, tuple(yer), P, C.dunya(s))
             if len(self.bel) > 5: self.bel.pop(min(self.bel, key=lambda a: abs(a - k) if a != k else -1) if False else max(self.bel, key=lambda a: abs(a - k)))
         return self.bel[k]
 
@@ -154,8 +154,8 @@ class Gemi:
 
     def gok(self, k, s1):
         """k anahtar karesinde gökyüzünün görüldüğü yönler, s1'in bakışıyla."""
-        g, _, _, (x0, y0), _, _ = self.anahtar(k); s0 = C.durum(self.ad, k / C.FPS); A = lambda s: kamera({**s, "kam": (0, 0, 0)}, self.W, self.H)[:, :3]; h, w = g.shape[:2]; p = max(0, -x0); q = np.ones((self.H, self.W + 2 * p), np.uint8); q[y0:y0 + h, x0 + p:x0 + p + w] = g[..., 3] < .5
-        return cv2.warpPerspective(q, np.array([[1, 0, p], [0, 1, 0], [0, 0, 1.]]) @ A(s0) @ np.linalg.inv(A(s1)), (self.W, self.H), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP) > 0
+        g, _, _, (x0, y0), _, _ = self.anahtar(k); s0 = C.durum(self.ad, k / C.FPS); kw, kh = self.boy.get(k, (self.W, self.H)); A = lambda s, w, h: kamera({**s, "kam": (0, 0, 0)}, w, h)[:, :3]; h, w = g.shape[:2]; p = max(0, -x0); q = np.ones((kh, kw + 2 * p), np.uint8); q[y0:y0 + h, x0 + p:x0 + p + w] = g[..., 3] < .5
+        return cv2.warpPerspective(q, np.array([[1, 0, p], [0, 1, 0], [0, 0, 1.]]) @ A(s0, kw, kh) @ np.linalg.inv(A(s1, self.W, self.H)), (self.W, self.H), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP) > 0
 
     def kare(self, f):
         """f karesi: RGBA (önceden çarpılmış), derinlik, parça numarası."""
