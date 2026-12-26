@@ -55,6 +55,22 @@ def kagit(s):
     return p, R, .55 * (1 - q) + .02
 
 
+def not_kutusu(s, W, H, pay=14):
+    """Notun ekranda kapladığı kutu (odak bulanıklığıyla birlikte) ya da None."""
+    kp, KR, kv = kagit(s); u, v = np.meshgrid(np.linspace(0, 1, 64), np.linspace(0, 1, 64)); u, v = u.ravel(), v.ravel(); b = kv * (.30 * (u - .5) ** 2 * 2 + .10 * np.sin(v * 5 + u * 3)) * .55; P = np.stack([(u - .5) * .95, (v - .5) * .75, b - b.min()], 1) @ np.asarray(KR).T + kp
+    q = (P @ np.asarray(s["R"]).T - np.asarray(s["kam"])) @ np.asarray(s["ax"]).T; q = q[q[:, 2] > .03]; f = W * s["mm"] / 36
+    if len(q) < 4: return None
+    z, m, od = q[:, 2], s["mm"], s["odak"] * 100; X, Y = W / 2 + f * q[:, 0] / z, H / 2 - f * q[:, 1] / z; c = np.minimum(m * m / (s["fstop"] * max(od - m, 1.)) * np.abs(z * 100 - od) / (z * 100) / 36 * W / 2, W / 10) + pay; i = (X > -c) & (X < W + c) & (Y > -c) & (Y < H + c)
+    if i.sum() < 2: return None
+    X, Y, c = X[i], Y[i], c[i]; r = max(0, int((X - c).min())), max(0, int((Y - c).min())), min(W, int((X + c).max()) + 1), min(H, int((Y + c).max()) + 1); return r if r[2] > r[0] + 2 and r[3] > r[1] + 2 else None
+
+
+def not_alani(ad, f, W, H, adim=6):
+    """f karesinde yeniden çekilecek alan: notun bu karedeki ve iki yandaki anahtar karelerdeki kutularının birleşimi."""
+    n = int(C.SURE[ad] * C.FPS); a = f // adim * adim; K = [k for k in (not_kutusu(C.durum(ad, g / C.FPS), W, H) for g in {a, f, min(a + adim, n - 1)}) if k]
+    return (min(k[0] for k in K), min(k[1] for k in K), max(k[2] for k in K), max(k[3] for k in K)) if K else None
+
+
 # ---------------------------------------------------------------- malzeme
 def _bagla(nt, N, s): nt.links.new(s, N("ShaderNodeOutputMaterial").inputs[0])
 def cam_mal(ad, renk, ior, puruz=0.):
@@ -220,10 +236,12 @@ class Kabin:
         al = (.5 + .5 * math.sin(t * TAU / 1.15)) ** 3 if cek else 0.; titrek = 1. if not cek else (.35 + .65 * (math.sin(t * 31) * math.sin(t * 11.3) > -.3)) * (1 - .6 * C.yay((t - 7) / 4)); self.alarm.data.energy = 2600 * al; self.lamba.data.energy = s.get("lamba", 26.) * titrek; self.MT["serit"].node_tree.nodes["Güç"].outputs[0].default_value = s.get("serit", 1.3) * titrek; self.MT["ekran"].node_tree.nodes["Güç"].outputs[0].default_value = 1.6 * (1. if titrek > .5 else .5)
         self.sc.world.node_tree.nodes["Kırılma"].outputs[0].default_value = s.get("kirilma", 1.4); sahne.kamera(self.cam, s["kam"], s["ax"], s["mm"], s["odak"], s["fstop"]); self.cam.data.dof.aperture_blades = 9; self.cam.data.clip_start = .02
 
-    def cek(self, s, W, H, spp, tohum=0, dosya="/tmp/_k.exr"):
+    def cek(self, s, W, H, spp, tohum=0, dosya="/tmp/_k.exr", kutu=None):
         if self.son != s["ad"]:
             import cek as K; orta = C.durum(s["ad"], C.SURE[s["ad"]] * .55); self.sc.cycles.use_denoising = True; self.sc.world.cycles.sample_map_resolution = 2048; sahne.harita(self.sc, K.cevre(orta, 3072 if W > 1000 else 1536), s["isik"], s["yansi"]); self.son = s["ad"]
-        self.kur(s); return sahne.cek(self.sc, W, H, spp, dosya, None, tohum)[0]
+        self.kur(s)
+        if kutu: x0, y0, x1, y1 = kutu; g, (x, y) = sahne.cek(self.sc, W, H, spp, dosya, (x0 / W, x1 / W, 1 - y1 / H, 1 - y0 / H), tohum); return g, (x, y, x + g.shape[1], y + g.shape[0])
+        return sahne.cek(self.sc, W, H, spp, dosya, None, tohum)[0]
 
 
 Z3 = np.array([0., 0., 1.])

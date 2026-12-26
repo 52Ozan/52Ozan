@@ -92,7 +92,10 @@ class Kurgu:
         b = np.nan_to_num(self.yildiz(s, b), posinf=200.)[..., :3]
         if ad in C.KABIN:
             if ad not in self.G: self.G = {ad: Kabin(self.g, ad)}
-            g = buyut(self.G[ad].kare(f), W, H); b = odak_disi(b, C.bulanik(s) * W / C.W0); b = b * (1 - g[..., 3:4]) + g[..., :3]
+            g = self.G[ad].kare(f); y = f"{self.g}/{ad}_{f:04d}_n.npz"
+            if os.path.exists(y) and g.shape[1] == 1600:                        # dönen notun çevresi: bu karenin kendi render'ı
+                q = np.load(y); x0, y0, x1, y1 = (int(v) for v in q["kutu"]); n = lambda a, b, u: np.minimum(np.where(a > 0, np.arange(b - a) + .5, 99), np.where(b < u, b - a - .5 - np.arange(b - a), 99)); m = np.minimum(n(y0, y1, g.shape[0])[:, None], n(x0, x1, g.shape[1])[None]); m = np.clip(m / 10., 0, 1)[..., None].astype(np.float32); g = g.copy(); g[y0:y1, x0:x1] = g[y0:y1, x0:x1] * (1 - m) + np.nan_to_num(q["g"].astype(np.float32)) * m
+            g = buyut(g, W, H); b = odak_disi(b, C.bulanik(s) * W / C.W0); b = b * (1 - g[..., 3:4]) + g[..., :3]
         elif ad in C.GEMILI:
             if ad not in self.G: self.G = {ad: ara.Gemi(self.g, ad, W, H)}
             g, Z, NO, P1, L1 = self.G[ad].kare(f); v = ara.hiz(Z, NO, ad, f, P1, L1, W, H); g = ara.suzdur(g, v); b = b * (1 - np.clip(g[..., 3:4], 0, 1)) + g[..., :3]

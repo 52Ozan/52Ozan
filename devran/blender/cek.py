@@ -98,6 +98,13 @@ class Gemi:
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("cekim"); ap.add_argument("--katman", default="arka"); ap.add_argument("--olcek", type=float, default=1.); ap.add_argument("--adim", type=int, default=0); ap.add_argument("--faz", default="0/1"); ap.add_argument("--cikti", default="/tmp/devran/kare"); ap.add_argument("--spp", type=int, default=0); ap.add_argument("--kareler", default=""); A = ap.parse_args()
     k = round(12 * A.olcek); W, H = 160 * k, 67 * k; os.makedirs(A.cikti, exist_ok=True); fa, fb = map(int, A.faz.split("/")); motor_kur(); G = None; ge = A.katman == "gemi"
+    if A.katman == "not":                                              # kabinde hızla dönen not: ara kareyle kurulamaz, çevresi her karede yeniden çekilir
+        import kabin; G = kabin.Kabin()
+        for f in range(int(5 * C.FPS), int(10.3 * C.FPS)):
+            yol = f"{A.cikti}/j_{f:04d}_n.npz"; k = kabin.not_alani("j", f, W, H)
+            if f % 6 == 0 or k is None or os.path.exists(yol): continue
+            t0 = time.time(); g, k = G.cek(C.durum("j", f / C.FPS), W, H, A.spp or 12, f, f"/tmp/_{os.getpid()}.exr", k); np.savez(yol[:-4] + f".{os.getpid()}.npz", g=g.astype(np.float16), kutu=np.array(k)); os.replace(yol[:-4] + f".{os.getpid()}.npz", yol); print(f"KARE j {f} not {k} {time.time() - t0:.1f}", flush=True)
+        return
     for ad in A.cekim.split(","):
         n = int(round(C.SURE[ad] * C.FPS)); L = [int(x) for x in A.kareler.split(",")] if A.kareler else C.anahtarlar(ad, A.adim) if ge else sorted({*range(0, n, A.adim or C.ADIM[ad]), n - 1})
         if not ge: yakin(ad)
