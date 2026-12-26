@@ -103,7 +103,11 @@ def efektler():
     d = 13.6; t = tt(d); motor("gemi", 32.2, d, zarf(t, d, 3., 5.) * (.5 + .5 * np.exp(-((t - 6.5) / 4.) ** 2)), .20, 38.); gumbur("vur", 46., .8, 58, 27, 7.); ruzgar("uzay", 46., 10., 120, 620, .30, .25, 1., 2.)
     # e: camın ardında bahçe
     for t0 in np.sort(rng.uniform(56.5, 65., 15)): kus("ic", t0, .055, rng.uniform(-.8, .8))
-    d = 10.; t = tt(d); w = suz(pembe(d), "band", [500, 2600]) * (.5 + .5 * yavas(d, 7, 0, 1))[:, None]; ekle("ic", w * zarf(t, d, 1.5, 1.5)[:, None], 56., .07); [tin("ic", rng.uniform(700, 1500), t0, .05, rng.uniform(-.6, .6), .25, ((1, 1, .2), (1.6, .3, .1))) for t0 in np.sort(rng.uniform(56.3, 65.7, 42))]
+    d = 10.; t = tt(d); w = suz(pembe(d), "band", [500, 2600]) * (.5 + .5 * yavas(d, 7, 0, 1))[:, None]; ekle("ic", w * zarf(t, d, 1.5, 1.5)[:, None], 56., .07); [tin("ic", rng.uniform(700, 1500), t0, .04, rng.uniform(-.6, .6), .25, ((1, 1, .2), (1.6, .3, .1))) for t0 in np.sort(rng.uniform(56.3, 65.7, 20))]
+    for bas, m in ((57.9, 11), (61.9, 7)):                             # ince belli bardakta dönen kaşık
+        for j in range(m): tin("ic", 3150 * (1.06 if j % 2 else 1.) * rng.uniform(.985, 1.015), bas + j * .172 + rng.uniform(-.012, .012), .085 * (.6 + .4 * math.sin(math.pi * (j + 1) / (m + 1))), -.25, .5, ((1, 1, .20), (1.72, .5, .12), (2.87, .3, .07)))
+    for j in range(7): t0 = 61.4 + .62 * (j + 1) - .02; q = tt(.22); ekle("ic", suz(gur(.22), "band", [180, 1500]) * np.exp(-q / .022) * np.clip(q / .002, 0, 1) + sinus(105, .22) * np.exp(-q / .035) * .7, t0, .11, .15)      # seksek
+    for t0 in (57.2, 59.5, 61.8, 64.1): q = tt(.55); ekle("ic", sinus(910 + 240 * np.sin(np.pi * q / .55), .55) * np.clip(yavas(.55, 60, -.4, 1.), 0, 1) * np.sin(np.pi * q / .55) ** 2, t0, .013, .5)
     # f: alçak uçuş
     d = 12.4; t = tt(d); motor("gemi", 66., d, egri(d, (0, .35), (1.5, .8), (6, .85), (11.6, 1.25), (12.0, 1.2), (12.05, 0)), .42, 49.); ruzgar("gaz", 66., 12.05, 220, 2600, .62, 2.2, .6, .03, .7); ruzgar("gaz", 66., 12.05, 1500, 6000, .16, 3., .6, .03, .7); gumbur("vur", 66., .7, 74, 34, 3.5); ters("vur", 78., 2.6, .42)
     # g: kabin sessizliği
@@ -114,7 +118,7 @@ def efektler():
     inilti("ic", 84.4, 1.8, 132, .05, .3, .04, 1.)
     # h: uzayın nehri
     d = 24.2; t = tt(d); w = gur(d, True); o = np.zeros((len(t), 2), np.float32)
-    for i, b in enumerate(np.geomspace(170, 6800, 15)): o += suz(w, "band", [b * .9, b * 1.11]) * np.stack([.5 + .5 * np.sin(2 * np.pi * (t * (.11 + .017 * i) + i * .37 + k * .22 * (i % 3))) for k in (0, 1)], 1).astype(np.float32) ** 2 * (b / 170) ** -.18
+    for i, b in enumerate(np.geomspace(170, 6800, 15)): o += suz(w, "band", [b * .9, b * 1.11]) * np.stack([(.62 * yavas(d, .22 + .045 * i, -.15, 1) + .38 * yavas(d, .5 + .05 * i, 0, 1)).clip(0) for k in (0, 1)], 1) ** 1.7 * 1.25 * (b / 170) ** -.18
     ekle("nehir", o * egri(d, (0, 0), (2.5, .5), (10, .8), (17.5, 1.), (18.6, .55), (24, .35), (24.2, 0))[:, None], 92., .50); ruzgar("nehir", 92., 24.2, 90, 420, .5, .4, 3., .5)
     ters("vur", 110.1, 4.6, .34, 500, 6500); gumbur("vur", 110.1, .75, 58, 36.7, 7.); [tin("cam", f, 110.1 + .07 * i, .16, (-.7, .7, -.4, .4, 0)[i % 5], 7.) for i, f in enumerate((587.3, 740., 880., 1174.7, 1480., 1760., 2349.3))]
     # i: gelgit

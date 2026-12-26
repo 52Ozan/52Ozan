@@ -12,7 +12,7 @@ GEMILI = "bcefikl"          # Cycles ile çekilen dış sahneler
 KABIN = "gj"
 SPIN = 2 * math.pi / 32     # halkanın dönüşü (rad/s)
 ADIM = dict(a=4, b=6, c=6, d=4, e=6, f=2, g=6, h=2, i=4, j=6, k=3, l=3, m=4, n=4)        # kara delik katmanı kaç karede bir izlenir (arası gerçek akışla tamamlanır)
-GADIM = dict(b=6, c=12, e=8, f=12, i=6, k=12, l=12)                                # Cycles anahtar karelerinin aralığı
+GADIM = dict(b=6, c=12, e=6, f=12, i=6, k=12, l=12)                                # Cycles anahtar karelerinin aralığı
 Z3 = np.array([0., 0., 1.])
 def anahtarlar(ad, adim=0):
     """Cycles ile çekilecek kareler. Kabinde kamera hızlandıkça sıklaşır."""
@@ -76,7 +76,7 @@ def cekim_e(t):
     """Halkanın içinden: tavan camlarının altında bahçeler akar, delik halkanın öbür ucunda."""
     p = egri(t, (0, (8.5, 10., -15.)), (10, (6.8, 5., -19.5))); q = egri(t, (0, (-1.5, -12., -33.)), (10, (-2.2, -17., -29.))); f = birim((-.36, -.71, -.60)); s = birim(np.cross(f, Z3)); G = kutup(33, -60, 12); R = yonle(f - .44 * s + .20 * np.cross(s, f), G)
     b = bak(p, q, roll=.12); n = birim(b[2] - .183 * b[0] + .058 * b[1]); s = birim(np.cross(n, b[1])); b = np.array([s, np.cross(s, n), n])        # delik sol üstte, bahçe sağ altta
-    return dict(G=G, ax=b @ R.T, mm=34.5, kam=R @ p, R=R, don=math.radians(-50) + SPIN * .5 * t, zaman=(t - 4.5) * 3, isik=22, yansi=8, dolgu=.0014, poz=1.1, bahce=True)
+    return dict(G=G, ax=b @ R.T, mm=40, kam=R @ p, R=R, don=math.radians(-40.4 + 1.75 * t), zaman=(t - 4.5) * 3, isik=26, yansi=9, dolgu=.0026, poz=1.1, bahce=True)
 
 
 def cekim_f(t):
@@ -114,7 +114,9 @@ def cekim_j(t):
 
 def cekim_h(t):
     """Uzay bir nehir gibi görünür: çizgiler deliğe dökülür, gemi onunla sürüklenir, arkaya geçince ışığı halka olur."""
-    p, ec = nehir_gemi(t); v = don(Z3, math.radians(-46) * (1 - yay(t / 10.))) @ (nehir_gemi(t + .05)[0] - nehir_gemi(t - .05)[0]); k = yay((t - 13.) / 4.); G = kutup(37 - 3.5 * yay(t / 24), -90, ec); ac = yay(t / 3.); ax = bak(G, (3.0 * (1 - yay((t - 7) / 8)), 0, -.35), roll=.03 * math.sin(t * .2)); m = 18 / math.tan(math.radians(31))
+    p, ec = nehir_gemi(t); v = birim(nehir_gemi(t + .05)[0] - nehir_gemi(t - .05)[0])
+    if t < 11: a = math.radians(114 + 3.6 * t); v = birim(v + (1 - yay((t - 7) / 4)) * (np.array([math.cos(a), math.sin(a), .16]) - v))        # başta akıntıda yan döner: halka hiç karşıdan görünmez
+    k = yay((t - 13.) / 4.); G = kutup(37 - 3.5 * yay(t / 24), -90, ec); ac = yay(t / 3.); ax = bak(G, (3.0 * (1 - yay((t - 7) / 8)), 0, -.35), roll=.03 * math.sin(t * .2)); m = 18 / math.tan(math.radians(31))
     return dict(G=G, ax=ax, mm=m, zaman=0, poz=1.6, mot=dict(disc=0, haze=0, stars=.62, sky=.07, nehir=1.35 * ac * (1 - .40 * k), nehirt=t * 3.4, nehirr=62, nehircol=(.07, .50, .72), nehircol2=(.80, .96, 1.05), gemi=1, gemip=p, gemiR=eksen(v, .3), gemia=SPIN * t, gemis=.034, gemiort=1.2 + 1.1 * k, gemipar=4.0 + 15. * k), isikli=True, spp=6)
 
 

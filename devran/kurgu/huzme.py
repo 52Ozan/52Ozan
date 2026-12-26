@@ -8,7 +8,7 @@ import cekimler as C
 R0, TAU = 38., 2 * math.pi
 MAKINE = [k * TAU / 6 for k in range(6)]                                  # makine bölmelerinin açıları (gemi.py: MAKINELER)
 ANA = [(-50.6, 3.3, 64., 0., 0., 1.0)] + [(-46.2, 1.0, 15., 3.55 * math.cos(k * TAU / 4), 3.55 * math.sin(k * TAU / 4), .8) for k in range(4)]      # x, yarıçap, boy, y, z, güç
-HALKA = lambda: [(-13.1, 2.1, 34., R0 * math.cos(a), R0 * math.sin(a), 1.) for a in MAKINE]
+HALKA = lambda: [(-13.1, 1.9, 27., R0 * math.cos(a), R0 * math.sin(a), 1.) for a in MAKINE]
 
 
 @njit(cache=True, fastmath=True, parallel=True)
@@ -30,9 +30,9 @@ def _topla(out, Z, P, M, o, W, H, tx, ty, zam, x0, y0, x1, y1, n):
                 for m in range(n):
                     t = t0 + (m + kay) * h; x = o[0] + dx * t; y = oy + dy * t; z = oz + dz * t; s = (xb - x) / L
                     if s < 0 or s > 1: continue
-                    rho = math.sqrt(y * y + z * z); w = r * (.80 + .9 * s ** .7); e = rho / w; dis = math.exp(-e * e * 1.9); ic = math.exp(-e * e * 9.); fa = math.atan2(z, y); lif = 1 + .22 * math.sin(fa * 7 + 3.1 * math.sin(x * .35 / r + zam * 9.) + k) * min(1., e * 1.4)
-                    elmas = 1 + .85 * math.exp(-s * 5.5) * math.cos(TAU * (xb - x) / (r * 2.35)) * math.exp(-e * e * 2.5); son = (1 - s) ** 2.1; bas = min(1., s * 26.); E = son * bas * (r / w) ** 1.1 / r; d = E * dis * lif * .55; c = E * ic * elmas * 1.5 * math.exp(-s * 2.2)
-                    q0 += .10 * d + .80 * c; q1 += .34 * d + .92 * c; q2 += 1.05 * d + 1.12 * c
+                    rho = math.sqrt(y * y + z * z); w = r * (.74 + .62 * s ** .8); e = rho / w; dis = math.exp(-e * e * 1.9); ic = math.exp(-e * e * 9.); fa = math.atan2(z, y); lif = 1 + .22 * math.sin(fa * 7 + 3.1 * math.sin(x * .35 / r + zam * 9.) + k) * min(1., e * 1.4)
+                    elmas = 1 + .85 * math.exp(-s * 5.5) * math.cos(TAU * (xb - x) / (r * 2.35)) * math.exp(-e * e * 2.5); son = (1 - s) ** 2.1; bas = min(1., s * 26.); E = son * bas * (r / w) ** 1.1 / r; d = E * dis * lif * .30; c = E * ic * elmas * 2.5 * math.exp(-s * 1.9)
+                    q0 += .15 * d + .74 * c; q1 += .46 * d + .90 * c; q2 += 1.00 * d + 1.08 * c
                 f = h * boy * g; out[j, i, 0] += q0 * f; out[j, i, 1] += q1 * f; out[j, i, 2] += q2 * f
 
 
