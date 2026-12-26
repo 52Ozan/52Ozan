@@ -94,6 +94,13 @@ def doldur(g, z, no, tur=3):
     zi = np.where(z > 5e4, 0, z); e = cv2.dilate(zi.astype(np.float32), np.ones((3, 3), np.uint8)); m = cv2.dilate(no, np.ones((3, 3), np.uint8)); k = (z > 5e4) & (e > 0); return np.where(k, e, z).astype(np.float32), np.where(k, m, no)
 
 
+def beneksiz(o, Z):
+    """Siluetlerde taşımadan kalan tek piksellik benekler komşuların ortancasıyla kapanır. Benzer komşusu olan ince çizgilere (ip, tutamak) dokunulmaz."""
+    k = np.ones((3, 3), np.uint8); z = np.minimum(Z, 5e4).astype(np.float32); m = cv2.dilate(z, k) > cv2.erode(z, k) * 1.02 + .02; m = cv2.dilate(m.astype(np.uint8), k) > 0; g = np.log1p(np.maximum(o[..., :3], 0).mean(-1) * 8); say = np.zeros(g.shape, np.uint8)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)): say += np.abs(g - np.roll(g, (dy, dx), (0, 1))) < .12
+    m &= say <= 1; return np.where(m[..., None], np.dstack([cv2.medianBlur(np.ascontiguousarray(o[..., c], np.float32), 3) for c in range(4)]), o).astype(np.float32) if m.any() else o
+
+
 class Gemi:
     """Bir çekimin Cycles anahtar karelerinden istenen kareyi kurar."""
     def __init__(self, kls, ad, W=1920, H=804):
@@ -137,7 +144,7 @@ class Gemi:
             m = bos & (ZY < 1e8); o = np.where(m[..., None], y, o); ZM = np.where(m, ZY, ZM)
         dolu = (o[..., 3] > .9).astype(np.float32); n8 = cv2.boxFilter(dolu, -1, (3, 3), normalize=False); m = (o[..., 3] < .5) & (n8 >= 6)      # tek piksellik delikler komşulardan kapanır
         if m.any(): q = cv2.boxFilter(o * dolu[..., None], -1, (3, 3), normalize=False) / np.maximum(n8, 1)[..., None]; zq = cv2.boxFilter(np.where(dolu > 0, np.minimum(ZM, 5e4), 0).astype(np.float32), -1, (3, 3), normalize=False) / np.maximum(n8, 1); o = np.where(m[..., None], q, o).astype(np.float32); ZM = np.where(m, zq, ZM).astype(np.float32)
-        return o, ZM, NO, P1, L1
+        return beneksiz(o, ZM), ZM, NO, P1, L1
 
 
 def hiz(Z, NO, ad, f, P1, L1, W, H, sure=.5):

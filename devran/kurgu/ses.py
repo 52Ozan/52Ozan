@@ -10,22 +10,21 @@ YER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.joi
 import cekimler as C
 SR = 48000; rng = np.random.default_rng(52); T, x_ = {}, 0.
 for ad, d_ in C.SURE.items(): T[ad] = x_; x_ += d_
-FILM = x_; KUYRUK = 3.0; n = int((FILM + KUYRUK) * SR); BUS = {}
+FILM = x_; KUYRUK = 3.0; n = int((FILM + KUYRUK) * SR); KURU, YAS = np.zeros((n, 2), np.float32), np.zeros((n, 2), np.float32)      # toplam ve yankıya giden pay
 tt = lambda d: np.arange(int(d * SR), dtype=np.float32) / SR
-def yol(ad):
-    if ad not in BUS: BUS[ad] = np.zeros((n, 2), np.float32)
-    return BUS[ad]
 def suz(x, tip, f, o=2): return sg.sosfilt(sg.butter(o, f, tip, fs=SR, output="sos"), x, axis=0).astype(np.float32)
 def gur(d, st=False): return rng.standard_normal((int(d * SR), 2) if st else int(d * SR), dtype=np.float32)
+SUSAN = ("yayli", "koro", "nefesli", "arp", "vurmali", "kutu", "gaz")
+def sus(i, m): t = np.arange(i, i + m) / SR; return (1 - ss(148.60, 148.63, t) * (1 - ss(149.55, 149.6, t)))[:, None].astype(np.float32)       # motorların sustuğu an müzik de kesilir; yankı kuyruğu kalır
 def ss(a, b, x): x = np.clip((np.asarray(x, np.float32) - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
 def zarf(t, d, g, c): return ss(0, g, t) * (1 - ss(d - c, d, t))
 def ekle(bus, x, t, g=1., pan=0.):
-    B = yol(bus); i = int(round(t * SR))
+    i = int(round(t * SR))
     if i < 0: x = x[-i:]; i = 0
     m = min(len(x), n - i)
     if m <= 0: return
     if x.ndim == 1: p = np.broadcast_to(np.asarray(pan, np.float32), (len(x),)) if np.ndim(pan) == 0 else np.asarray(pan, np.float32); a = (p + 1) * np.pi / 4; x = np.stack([x * np.cos(a), x * np.sin(a)], 1) * 1.2
-    B[i:i + m] += (x[:m] * g).astype(np.float32)
+    x = (x[:m] * g * KAZANC.get(bus, 1.)).astype(np.float32); x = x * sus(i, m) if bus in SUSAN else x; KURU[i:i + m] += x; YAS[i:i + m] += x * ISLAK.get(bus, .1)
 def yavas(d, hz, lo=-1., hi=1.):
     """Yumuşak rastgele eğri."""
     k = int(d * hz) + 5; p = rng.uniform(lo, hi, k); m = int(d * SR); q = np.linspace(1, k - 2.001, m); i = q.astype(int); f = q - i; a, b, c, e = p[i - 1], p[i], p[i + 1], p[np.minimum(i + 2, k - 1)]; return (b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - e + f * (3 * (b - c) + e - a)))).astype(np.float32)
@@ -97,7 +96,7 @@ def efektler():
     ruzgar("uzay", 0., 18.6, 180, 1500, .30, .3, 5., 2.); ruzgar("uzay", 1., 17., 2400, 7000, .05, .5, 4., 3.); gumbur("vur", 12.0, .85, 62, 29, 6.5); ters("vur", 12.0, 3.2, .16); [tin("cam", f, t0, .10, p, 5.) for f, t0, p in ((1174.7, 2.2, -.5), (1760, 6.9, .5), (880, 11.95, 0), (2349, 12.02, .2))]
     # b: gövdenin içinden halkanın uğultusu
     d = 14.4; t = tt(d); u = sum(a * sinus(f, d, i) for i, (f, a) in enumerate(((55, .5), (110.3, .5), (165.2, .26), (220.9, .16), (331, .08)))) * (.75 + .25 * np.sin(2 * np.pi * t * .5)); ekle("gemi", (np.tanh(u) * .5)[:, None] + suz(pembe(d), "band", [90, 700]) * .5, 17.9, .0); ekle("gemi", ((np.tanh(u) * .4)[:, None] + suz(pembe(d), "band", [90, 700]) * .45) * zarf(t, d, 1.5, 3.)[:, None], 17.9, .20)
-    for t0, f, p in ((19.6, 74, -.4), (24.1, 96, .5), (28.3, 61, .1)): inilti("gemi", t0, 2.6, f, .13, p, .06, 1.2)
+    for t0, f, p in ((26.2, 74, -.4), (24.1, 96, .5), (28.3, 61, .1)): inilti("gemi", t0, 2.6, f, .13, p, .06, 1.2)
     ters("vur", 32., 3.4, .24); gumbur("vur", 32., .9, 66, 31, 5.5)
     # c: gemi önümüzden geçer; d: boşluk
     d = 13.6; t = tt(d); motor("gemi", 32.2, d, zarf(t, d, 3., 5.) * (.5 + .5 * np.exp(-((t - 6.5) / 4.) ** 2)), .20, 38.); gumbur("vur", 46., .8, 58, 27, 7.); ruzgar("uzay", 46., 10., 120, 620, .30, .25, 1., 2.)
@@ -153,6 +152,44 @@ def efektler():
     ruzgar("uzay", 191.5, 11.5, 180, 1100, .20, .3, 2., 5.); gumbur("vur", 200., .55, 56, 36.7, 5.5, 1.4); tin("cam", 2349.3, 201.72, .10, .15, 3.)
 
 
+def pencereler():
+    """b: pencerelerin önünden geçerken duvarın ardından gelenler. Bağlamada filmin ninnisi, çay kaşığı, gülen çocuklar; kamera uzaklaştıkça boğulup kapanır."""
+    r = np.random.default_rng(1881); d = 9.; m = int(d * SR); t = tt(d); E = 2 / 7; saz, cam, ses = (np.zeros((m, 2), np.float32) for _ in range(3)); g = lambda k: r.standard_normal(k).astype(np.float32)
+    def koy(o, x, t0, pan=0., v=1.):
+        i = int(t0 * SR); x = x[:max(0, m - i)]; a = (pan + 1) * math.pi / 4; o[i:i + len(x)] += np.stack([x * math.cos(a), x * math.sin(a)], 1) * v
+    def tel(p, s, sert=1.):
+        """Tezeneyle çekilen çift tel (Karplus-Strong)."""
+        k = int(s * SR); o = np.zeros(k, np.float32)
+        for c, v in ((1.0017, .6), (.9984, .6)):
+            f = HZ(p) * c; N = int(round(SR / f - .5)); x = np.zeros(k); u = suz(g(N * 2), "low", 2600 + 3400 * sert)[N:]; x[:N] = u; b = max(1, int(N * .13)); x[b:N + b] -= .85 * u; h = np.zeros(N + 2); h[0] = 1; h[N] = h[N + 1] = -.5 * 10 ** (-3 / (f * 1.7)); o += (sg.lfilter([1.], h, x) * v).astype(np.float32)
+        q = np.arange(k) / SR; o /= np.abs(o).max() + 1e-6; return (o * np.clip(q / .0012, 0, 1) * (1 - ss(s - .03, s, q))).astype(np.float32)
+    # ninninin ilk dört ölçüsü, La telinde; her vuruşta Re dem teli
+    for o0, olcu in enumerate((((57, 3), (58, 2), (57, 2)), ((55, 3), (53, 2), (55, 2)), ((57, 3), (57, 2), (60, 2)), ((62, 3), (60, 2), (58, 2)))):
+        e = 0
+        for p, s in olcu:
+            t0 = o0 * 2. + e * E + r.uniform(-.008, .008)
+            if e: koy(saz, tel(p + 1 if p != 57 else 58, .06), t0 - .055, 0, .32)          # çarpma
+            koy(saz, tel(p, min(1.5, s * E * 1.5)), t0, .05, .62); koy(saz, tel(p - 12, s * E * 1.3, .5), t0 + .004, -.05, .30); koy(saz, tel(50, 1.1, .5), t0 + .009, -.1, .26); koy(saz, tel(62, .8, .7), t0 + .013, .1, .13)
+            for j in range(1, s): koy(saz, tel(62 if j % 2 else 57, .34, .6), t0 + j * E + r.uniform(-.006, .006), .1 * (-1) ** j, .15 + .05 * (j == 2))
+            e += s
+    # mutfak: ince belli bardakta kaşık, sonra tabağa bırakılır
+    for j in range(10): q = tt(.5); f = 3150 * (1.06 if j % 2 else 1.) * r.uniform(.985, 1.015); koy(cam, sum(a * np.sin(2 * np.pi * f * k * q) * np.exp(-q / (.5 * s)) for k, a, s in ((1, 1, .20), (1.72, .5, .12), (2.87, .3, .07))).astype(np.float32) * np.clip(q / .001, 0, 1), .55 + j * .165 + r.uniform(-.012, .012), .15, .5 * (.55 + .45 * math.sin(math.pi * (j + 1) / 11)))
+    for t0, f, v in ((2.42, 1870, .55), (2.47, 2410, .3)): q = tt(.7); koy(cam, (np.sin(2 * np.pi * f * q) * np.exp(-q / .07) + .5 * np.sin(2 * np.pi * f * 2.3 * q) * np.exp(-q / .04)).astype(np.float32), t0, .3, v)
+    # çocuk odası: iki çocuk gülüyor (gırtlak darbesi + çocuk sesi biçimlendiricileri)
+    def gul(f0, hece, F):
+        o = []
+        for j in range(hece):
+            s = r.uniform(.082, .105); q = tt(s); hz = f0 * (1.10 - .035 * j) * (1 + .10 * np.sin(np.pi * q / s)) * r.uniform(.97, 1.03); ph = 2 * np.pi * np.cumsum(hz) / SR; x = np.zeros_like(q)
+            for k in range(1, 13): fk = float(hz.mean()) * k; x += (k ** -.75 * sum(a / math.sqrt(1 + ((fk - c) / w) ** 2) for c, w, a in F) * np.sin(k * ph)).astype(np.float32)
+            z = np.sin(np.pi * q / s) ** .8 * (1. if j < 2 else .9 ** j); o += [x * z + suz(g(len(q)), "band", [900, 4200]) * z * .10, suz(g(int(r.uniform(.045, .07) * SR)), "band", [700, 3800]) * .07 * .9 ** j]
+        return np.concatenate(o).astype(np.float32)
+    A, I = ((900, 130, 1.), (1650, 170, .55), (3500, 260, .25)), ((480, 90, 1.), (2900, 220, .5), (3700, 280, .3))
+    for t0, f0, h, F, pan, v in ((2.55, 415, 6, A, -.55, .34), (3.35, 372, 5, I, -.25, .30), (4.55, 440, 7, I, -.05, .30), (4.95, 385, 5, A, .2, .24)): koy(ses, gul(f0, h, F), t0, pan, v)
+    # duvar: tizler kalır içeride; oda yankısı; uzaklaştıkça iyice boğulur
+    oda = g(int(.42 * SR) * 2).reshape(-1, 2) * np.exp(-np.arange(int(.42 * SR)) / (.085 * SR))[:, None]; oda = suz(oda, "band", [160, 3000]); oda /= np.sqrt((oda ** 2).sum(0)).mean()
+    top = saz * .90 + cam * .24 + ses * .40; top = top + np.stack([sg.fftconvolve(top[:, c], oda[:, c])[:m] for c in (0, 1)], 1) * .55; yk = suz(top, "low", 1500, 3) * .85 + top * .17; uz = suz(top, "low", 520, 3) * .9; u = ss(4.6, 7.2, t)[:, None]; return ((yk * (1 - u) + uz * u) * egri(d, (0, .0), (.35, .35), (1.2, .9), (3., 1.), (5., .85), (6.6, .35), (8.6, 0), (9, 0))[:, None]).astype(np.float32)
+
+
 def ney_yaz():
     ney([(69, 2.3, .55), (70, .45, .6), (69, 1.3, .6), (67, 1.1, .42)], 2.6, .40); ney([(65, .9, .5), (67, .55, .58), (69, 2.6, .66)], 7.7, .40); ney([(74, 1.5, .72), (72, .5, .64), (70, .5, .6), (69, 2.2, .5)], 13.6, .40)
     ney([(74, 2.2, .42), (72, .5, .4), (69, 2.6, .36)], 48.6, .32); ney([(57, 2.0, .60), (58, .6, .62), (57, 2.3, .5)], 150.6, .46); ney([(55, .9, .5), (53, .6, .5), (51, 1.9, .42)], 155.3, .44)
@@ -173,23 +210,16 @@ ISLAK = dict(yayli=.34, koro=.50, nefesli=.36, arp=.44, vurmali=.30, kutu=.50, n
 
 
 def main():
-    stem, cik = sys.argv[1:3]; efektler(); ney_yaz(); hedef = dict(yayli=.110, koro=.085, nefesli=.066, arp=.055, vurmali=.085, kutu=.050)
+    stem, cik = sys.argv[1:3]; efektler(); ney_yaz(); ekle("pencere", pencereler(), T["b"], .50); gumbur("vur", T["b"] + 9.7, .42, 58, 29, 5.5); hedef = dict(yayli=.110, koro=.085, nefesli=.066, arp=.055, vurmali=.085, kutu=.050)
     for ad in hedef:
         P = [f for f in sorted(os.listdir(stem)) if f.startswith(ad + "_") and f.endswith(".wav")]; x = np.zeros((n, 2), np.float32)
         for f in P: a, _ = sf.read(f"{stem}/{f}", dtype="float32"); m = min(n, len(a)); x[:m] += a[:m]
-        e = np.sqrt(sg.fftconvolve((x ** 2).mean(1), np.ones(SR * 2) / (SR * 2), "same").clip(0)); x *= hedef[ad] / np.percentile(e[e > 1e-5], 90); BUS[ad] = x
-    # motorların sustuğu an müzik ve oda birlikte kesilir; yankı kuyruğu kalır
-    kes = lambda t0, t1: 1 - ss(t0, t0 + .03, np.arange(n) / SR) * (1 - ss(t1 - .05, t1, np.arange(n) / SR)); k1 = kes(148.60, 149.6)[:, None]
-    for ad in ("yayli", "koro", "nefesli", "arp", "vurmali", "kutu", "gaz"): BUS[ad] = BUS[ad] * k1 if ad in BUS else None
-    kuru, islak = np.zeros((n, 2), np.float32), np.zeros((n, 2), np.float32)
-    for ad, x in BUS.items():
-        if x is not None: kuru += x * KAZANC.get(ad, 1.); islak += x * KAZANC.get(ad, 1.) * ISLAK.get(ad, .1)
-    o = kuru + yanki(suz(islak, "high", 110)) * .95; o = suz(o, "high", 24); so = np.interp(np.arange(n) / SR, [0, .4, 175.42, 175.55, 176.1, 176.4, FILM + KUYRUK - 1.2, FILM + KUYRUK - .05], [0, 1, 1, 0, 0, 1, 1, 0]).astype(np.float32); o *= so[:, None]                 # ufkun içi: mutlak sessizlik
+        e = np.sqrt(sg.fftconvolve((x ** 2).mean(1), np.ones(SR * 2) / (SR * 2), "same").clip(0)); x *= hedef[ad] / np.percentile(e[e > 1e-5], 90); ekle(ad, x, 0.)
+    o = KURU + yanki(suz(YAS, "high", 110)) * .95; o = suz(o, "high", 24); so = np.interp(np.arange(n) / SR, [0, .4, 175.42, 175.55, 176.1, 176.4, FILM + KUYRUK - 1.2, FILM + KUYRUK - .05], [0, 1, 1, 0, 0, 1, 1, 0]).astype(np.float32); o *= so[:, None]                 # ufkun içi: mutlak sessizlik
     # nazik toplam sıkıştırma ve tavan
     e = np.maximum(np.abs(o).max(1), 1e-6); w = int(.012 * SR); e = np.sqrt(sg.fftconvolve(e ** 2, np.ones(w) / w, "same").clip(1e-12)); db = 20 * np.log10(e); g = -np.maximum(db + 17, 0) * .30; b = math.exp(-1 / (.18 * SR)); g = -sg.lfilter([1 - b], [1, -b], -g); o *= (10 ** (g / 20)).astype(np.float32)[:, None]
     import pyloudnorm as pyln
-    L = pyln.Meter(SR).integrated_loudness(o.astype(np.float64)); o *= 10 ** ((-15.0 - L) / 20); o = np.where(np.abs(o) > .72, np.sign(o) * (.72 + .25 * np.tanh((np.abs(o) - .72) / .25)), o); sf.write(cik, o.astype(np.float32), SR, subtype="PCM_24"); print(f"süre {n / SR:.1f} sn, yükseklik {pyln.Meter(SR).integrated_loudness(o.astype(np.float64)):.1f} LUFS, tepe {np.abs(o).max():.3f}")
-    for ad, x in BUS.items(): print(f"{ad:8s} etkin {np.sqrt((x ** 2).mean()):.4f} tepe {np.abs(x).max():.3f}")
+    L = pyln.Meter(SR).integrated_loudness(o.astype(np.float64)); o *= 10 ** ((-15.0 - L) / 20); o = np.where(np.abs(o) > .72, np.sign(o) * (.72 + .25 * np.tanh((np.abs(o) - .72) / .25)), o); sf.write(cik, o.astype(np.float32), SR, subtype="PCM_24"); print(f"kazanç {10 ** ((-15.0 - L) / 20):.3f}, süre {n / SR:.1f} sn, yükseklik {pyln.Meter(SR).integrated_loudness(o.astype(np.float64)):.1f} LUFS, tepe {np.abs(o).max():.3f}")
 
 
 if __name__ == "__main__": main()
