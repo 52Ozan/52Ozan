@@ -99,9 +99,9 @@ def perde(s, P, W, H):
 
 _u = np.arange(16) * TAU / 16
 def _cember(x, r, n=16): u = np.arange(n) * TAU / n; return np.stack([np.full(n, x), r * np.cos(u), r * np.sin(u)], 1)
-_top = np.array([(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if a or b or c], float); _top /= np.linalg.norm(_top, axis=1)[:, None]
+_top = _kure(9)[0]
 BICIM = {**{f"Damlacık {i}": _top * r * 1.03 for i, (r, _, _) in enumerate(DAMLACIK)}, "Çay bardağı": np.concatenate([_cember(x, r) for x, r in ((-.44, .24), (-.25, .19), (.10, .235), (.43, .29))]),
-         "Kaşık": np.array([(0, .03, 0), (0, -.03, 0), (.5, .02, .05), (.5, -.02, .05), (.95, 0, .01)] + [(1.055 + .145 * math.cos(q), .095 * math.sin(q), -.01) for q in _u]), "Boncuk": np.concatenate([_cember(q * x, r * 1.02, 40) for q in (-1, 1) for x, r in ((.0, .171), (.020, .170), (.033, .161), (.041, .148), (.047, .130), (.058, .095))]), "Halka": np.array([(x, y, z) for x in (-.034, .034) for y, z in ((-.036, .172), (.036, .172), (-.036, .215), (.036, .215), (-.018, .266), (.018, .266))])}
+         "Kaşık": np.array([(1.055 + .145 * math.cos(q), .095 * math.sin(q), -.01) for q in _u]), "Sap": np.array([(0, .03, 0), (0, -.03, 0), (.5, .02, .05), (.5, -.02, .05), (.95, .02, .01), (.95, -.02, .01)]), "Boncuk": np.concatenate([_cember(q * x, r * 1.02, 40) for q in (-1, 1) for x, r in ((.0, .171), (.020, .170), (.033, .161), (.041, .148), (.047, .130), (.058, .095))]), "Turkuaz": _top * (.031, .031, .027) + (0, 0, .236), "Halka": np.array([(x, y, z) for x in (-.034, .034) for y, z in ((-.036, .172), (.036, .172), (-.036, .215), (.036, .215), (-.018, .266), (.018, .266))])}
 
 
 def cisimler(s, W, H):
@@ -110,8 +110,8 @@ def cisimler(s, W, H):
     def koy(ad, N):
         P, z, b = perde(s, N, W, H)
         if z.min() > .25 and P[:, 0].max() > -40 and P[:, 0].min() < W + 40 and P[:, 1].max() > -40 and P[:, 1].min() < H + 40: o[ad] = P, float(z.mean()), float(b.mean()), float(z.min())
-    p, R, ip = boncuk(s); [koy(ad, BICIM[ad] @ np.asarray(Q).T + m) for ad, (m, Q, gizli) in {**yerler(s), "Boncuk": (p, R, False), "Halka": (p, R, False)}.items() if not gizli]
-    d = C.birim(np.gradient(ip, axis=0)); e = np.cross(d, goz - ip); e = e / (np.linalg.norm(e, axis=1)[:, None] + 1e-9) * .022; [koy(f"İp {k}", np.concatenate([(ip + e)[k:k + 8:2], (ip - e)[k:k + 8:2]])) for k in range(0, len(ip) - 6, 6)]; koy("Damla", damla(s)[::37])
+    p, R, ip = boncuk(s); y = yerler(s); [koy(ad, BICIM[ad] @ np.asarray(Q).T + m) for ad, (m, Q, gizli) in {**y, "Sap": y["Kaşık"], "Boncuk": (p, R, False), "Halka": (p, R, False), "Turkuaz": (p, R, False)}.items() if not gizli]
+    d = C.birim(np.gradient(ip, axis=0)); e = np.cross(d, goz - ip); e = e / (np.linalg.norm(e, axis=1)[:, None] + 1e-9) * .022; [koy(f"İp {k}", np.concatenate([(ip + e)[k:k + 10:2], (ip - e)[k:k + 10:2]])) for k in range(0, len(ip) - 6, 6)]; koy("Damla", damla(s)[::37])
     if s["ad"] == "j" and s["t"] > 5: kp, KR, kv = kagit(s); u, v = (q.ravel() for q in np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 9))); b = kv * (.30 * (u - .5) ** 2 * 2 + .10 * np.sin(v * 5 + u * 3)) * .55; koy("Not", np.stack([(u - .5) * .95, (v - .5) * .75, b - b.min()], 1) @ np.asarray(KR).T + kp)
     return o
 

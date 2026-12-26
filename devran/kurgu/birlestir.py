@@ -47,6 +47,14 @@ def zarf_maskesi(m, P, pay, deger=1., duz=False):
 def _icerde(x, y, w, h, pay=1.): return np.clip((np.minimum(x, w - 1 - x) + 1) / pay, 0, 1) * np.clip((np.minimum(y, h - 1 - y) + 1) / pay, 0, 1)      # kadrajın içi; kenarına pay piksel kala azalır
 
 
+def _ice_cek(x, y, P, pay):
+    """(x, y) noktalarını P'nin dışbükey sınırının pay kadar içine çeker: cismin kenarından taşıp arkasındaki rengi örnek almasın."""
+    q = cv2.convexHull(np.asarray(P, np.float32)).reshape(-1, 2); o = q.mean(0); e = np.roll(q, -1, 0) - q; L = np.hypot(e[:, 0], e[:, 1]); k = L > .05; n = np.stack([e[k, 1], -e[k, 0]], 1) / L[k, None]; d = ((q[k] - o) * n).sum(1); s = np.sign(np.median(d)); n, d = n * s, d * s; d = np.maximum(d - np.minimum(pay, d * .3), .4)
+    X, Y = x - o[0], y - o[1]; t = np.ones_like(X)
+    for (a, b), c in zip(n / d[:, None], d): np.maximum(t, X * a + Y * b, out=t)
+    return o[0] + X / t, o[1] + Y / t
+
+
 def cisim_ciz(g, Z, cF, adlar, kaynak):
     """Cisimleri uzaktan yakına gerçek yerlerine çizer; duran kabinin (Z) arkasında kalan yerleri çizilmez.
     kaynak(ad): [(görüntü, sol üst köşesi, o karedeki cisimler, kabinin derinliği, cisimlerin derinliği, ağırlık)]; görüntü, cismin kendi hareketiyle taşınır."""
@@ -54,14 +62,15 @@ def cisim_ciz(g, Z, cF, adlar, kaynak):
     for ad in sorted(adlar, key=lambda a: -cF[a][1]):
         P, z, r, zy = cF[ad]; pay = r + 2.5; a, b = P.min(0) - pay - 5, P.max(0) + pay + 6; x0, y0, x1, y1 = max(int(a[0]), 0), max(int(a[1]), 0), min(int(b[0]), w), min(int(b[1]), h); S = [q for q in kaynak(ad) if ad in q[2]]
         if x1 - x0 < 3 or y1 - y0 < 3 or not S: continue
-        m = cv2.GaussianBlur(zarf_maskesi(np.zeros((y1 - y0, x1 - x0), np.float32), P - (x0, y0), pay), (0, 0), 1.2) * cv2.GaussianBlur((Z[y0:y1, x0:x1] > zy - .04).astype(np.float32), (0, 0), .8); yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32) + .5; T, n = np.zeros((y1 - y0, x1 - x0, 4), np.float32), np.zeros((y1 - y0, x1 - x0), np.float32)
+        siki = ad not in ("Not", "Damla"); m = cv2.GaussianBlur(zarf_maskesi(np.zeros((y1 - y0, x1 - x0), np.float32), P - (x0, y0), 0 if siki else pay), (0, 0), max(.6, r * .5) if siki else 1.2) * cv2.GaussianBlur((Z[y0:y1, x0:x1] > zy - .04).astype(np.float32), (0, 0), .8); yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32) + .5; T, n = np.zeros((y1 - y0, x1 - x0, 4), np.float32), np.zeros((y1 - y0, x1 - x0), np.float32)
         for q, (ox, oy), c, Zk, Ok, v in S:
             if ad == "Not":                                                # kâğıt: düzlem dönüşümü; öteki yüzünü gösteren kare kullanılmaz
                 al = lambda q: float((q[8] - q[0])[0] * (q[72] - q[0])[1] - (q[8] - q[0])[1] * (q[72] - q[0])[0]); f0, f1 = al(P), al(c[ad][0])
                 if f0 * f1 <= 0 or min(abs(f0), abs(f1)) < 60: continue
                 M = cv2.findHomography(P, c[ad][0], 0)[0].astype(np.float32); b = xx * M[2, 0] + yy * M[2, 1] + M[2, 2]; x, y = ((xx * M[k, 0] + yy * M[k, 1] + M[k, 2]) / b - .5 for k in (0, 1))
             else: M = np.linalg.lstsq(np.c_[P, np.ones(len(P))], c[ad][0], rcond=None)[0].astype(np.float32); x, y = (xx * M[0, k] + yy * M[1, k] + M[2, k] - .5 for k in (0, 1))
-            pz = c[ad][1] - c[ad][3] + .04; al = lambda t: cv2.remap(t, x, y, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE); gor = (al(Ok) > c[ad][1] - pz) & (al(Zk) > c[ad][3] - .04) if Zk is not None else al(Ok) > c[ad][1] - pz
+            if siki: x, y = (v - .5 for v in _ice_cek(x + .5, y + .5, c[ad][0], c[ad][2] + 1.3))
+            pz = c[ad][1] - c[ad][3] + (.35 if ad[:2] == "İp" or ad in ("Halka", "Turkuaz", "Boncuk", "Kaşık", "Sap") else .04); al = lambda t: cv2.remap(t, x, y, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE); gor = (al(Ok) > c[ad][1] - pz) & (al(Zk) > c[ad][3] - .04) if Zk is not None else al(Ok) > c[ad][1] - pz
             x, y = x - ox, y - oy; hq, wq = q.shape[:2]; v = v * (_icerde(x, y, wq, hq, 24.) * gor + 1e-4); T += cv2.remap(q, x, y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE) * v[..., None]; n += v
         m = (m * np.clip(n * 50, 0, 1))[..., None]; g[y0:y1, x0:x1] = g[y0:y1, x0:x1] * (1 - m) + T / n[..., None] * m
     return g
@@ -78,8 +87,8 @@ class Kabin:
     def oku(self, k, e="g"):
         """(doğrusal kare, ekrandaki kutusu); e: g anahtar, d damla yaması, n not yaması."""
         if (k, e) not in self.bel:
-            q = np.load(f"{self.kls}/{self.ad}_{k:04d}_{e}.npz"); g = ortu(q["g"]); self.bel[k, e] = g, tuple(int(v) for v in q["kutu"]) if "kutu" in q else (0, 0, g.shape[1], g.shape[0])
-            if len(self.bel) > 8: self.bel.pop(next(iter(self.bel)))
+            q = np.load(f"{self.kls}/{self.ad}_{k:04d}_{e}.npz"); g = ortu(q["g"]); g = cv2.resize(g, (self.w, self.h), interpolation=cv2.INTER_CUBIC) if e == "c" and g.shape[1] < self.w else g; self.bel[k, e] = g, tuple(int(v) for v in q["kutu"]) if "kutu" in q else (0, 0, g.shape[1], g.shape[0])
+            if len(self.bel) > 14: self.bel.pop(next(iter(self.bel)))
         return self.bel[k, e]
     def isik(self, k):
         """k karesinde alarmın ve lambaların tek başına verdiği ışık (yarı boy)."""
@@ -129,7 +138,7 @@ class Kabin:
         s = self.durum(f); Z = self.derin(f); h, w = Z.shape; k = w * s["mm"] / 36; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); P = ((np.stack([(xx + .5 - w / 2) / k * Z, (h / 2 - yy - .5) / k * Z, Z], -1).reshape(-1, 3) @ np.asarray(s["ax"], np.float32) + np.asarray(s["kam"], np.float32)) @ np.asarray(s["R"], np.float32)); T, n = np.zeros((h, w, 4), np.float32), np.zeros((h, w), np.float32)
         for no, q, m, v in S: q, g = self.ornek(no, q, m, P, (h, w)); g = g * v; T += q * g[..., None]; n += g
         bos = n < .012
-        for no, e in [(k, "c") for k in self.T if abs(k - f) < 30] + [(k, "g") for k in sorted((k for k in self.K if k not in [q[0] for q in S]), key=lambda k: abs(k - f))[:4]]:
+        for no, e in [(k, "c") for k in sorted(self.T, key=lambda k: abs(k - f)) if self.ad == "j" or abs(k - f) < 30] + [(k, "g") for k in sorted((k for k in self.K if k not in [q[0] for q in S]), key=lambda k: abs(k - f))[:4 if self.ad == "g" else 0]]:
             i = np.flatnonzero(bos)
             if len(i) < 40: break
             i = np.concatenate([i, np.repeat(i[-1:], -len(i) % 512)]); q, g = self.ornek(no, self.kaynak(no, f, e)[0], self.maske(no) if e == "g" else np.zeros((h, w), np.float32), P[i], (-1, 512)); g = (g * .05).ravel(); v = np.zeros(h * w, np.float32); v[i] = g; r = np.zeros((h * w, 4), np.float32); r[i] = q.reshape(-1, 4) * g[:, None]; T += r.reshape(h, w, 4); n += v.reshape(h, w); bos = n < .012
@@ -137,6 +146,8 @@ class Kabin:
         if m.max() > 0:
             on = (P[:, 0].reshape(h, w) < 3.9).astype(np.float32)             # kapak ile ötesi birbirine karışmasın
             A, B = (_doldur(g, 1 - (1 - m) * e) for e in (on, 1 - on)); g = g * (1 - m[..., None]) + (A * on[..., None] + B * (1 - on[..., None])) * m[..., None]
+        if self.ad == "g" and 60 < f < 192:                                # kapağın kenarından kalan kıl gibi dikey izler camın önünden silinir
+            q = cv2.morphologyEx(g, cv2.MORPH_OPEN, np.ones((1, 11), np.uint8)); d = cv2.blur((g - q).max(-1), (1, 13)); m = cv2.dilate(((d > .018) & (q[..., 3] < .4)).astype(np.float32), np.ones((9, 5), np.uint8)); m = cv2.GaussianBlur(m, (0, 0), 1.)[..., None]; g = g * (1 - m) + q * m
         return g
     def durum(self, f):
         if f not in self.dur: self.dur[f] = C.durum(self.ad, f / C.FPS)

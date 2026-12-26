@@ -1,5 +1,8 @@
 """Kareleri sırayla birleştirip sesle MP4'e çevirir.
 
+python film.py kare_klasoru ses.wav cikti.mp4 --parca klasor [--crf 23.5] [--hiz faster]
+Her çekim biter bitmez ayrı kodlanır (hazır parçalar atlanır), hepsi tamamsa yeniden kodlamadan uç uca eklenip ses konur.
+
 python film.py kare_klasoru ses.wav cikti.mp4 [--mb 92] [--crf 17] [--cekim dm] [--adim 2]
 --mb verilirse iki geçişle o boyuta sığdırılır, yoksa sabit kalite (crf) kullanılır.
 """
@@ -10,8 +13,22 @@ YER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.joi
 import cekimler as C
 
 
+def parcali(A):
+    """Çekimleri ayrı ayrı kodlar, sonra uç uca ekler."""
+    os.makedirs(A.parca, exist_ok=True); L = list(C.SURE); renk = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]; tamam = []
+    for ad in L:
+        n = int(round(C.SURE[ad] * C.FPS)); y = f"{A.parca}/{ad}.mp4"; tamam.append(os.path.exists(y))
+        if tamam[-1] or ad not in A.cekim or any(not os.path.exists(f"{A.kls}/{ad}_{f:04d}.png") for f in range(n)): continue
+        kuy = A.kuyruk if ad == L[-1] else 0
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", f"{C.FPS}", "-i", f"{A.kls}/{ad}_%04d.png", "-vf", (f"tpad=stop_mode=add:stop_duration={kuy}:color=black," if kuy else "") + "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", A.hiz, "-profile:v", "high", "-level", "4.2", "-crf", f"{A.crf}", "-maxrate", A.maxrate, "-bufsize", "48M", "-tune", "film", "-x264-params", "aq-mode=3", "-r", f"{C.FPS}", *renk, "-video_track_timescale", "24000", y[:-4] + "_.mp4"], check=True); os.replace(y[:-4] + "_.mp4", y); tamam[-1] = True; print(ad, n, f"{os.path.getsize(y) / 1e6:.1f} MB", flush=True)
+    if not all(tamam): print("eksik parça:", [a for a, b in zip(L, tamam) if not b]); return 1
+    open(A.parca + "/liste.txt", "w").write("".join(f"file '{os.path.abspath(A.parca)}/{a}.mp4'\n" for a in L)); r = subprocess.call(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", A.parca + "/liste.txt", "-i", A.ses, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-metadata", "title=DEVRAN", A.cikti])
+    print("bitti" if r == 0 else f"ffmpeg hatası {r}", A.cikti, f"{os.path.getsize(A.cikti) / 1e6:.1f} MB"); return r
+
+
 def main():
-    p = argparse.ArgumentParser(); p.add_argument("kls"); p.add_argument("ses"); p.add_argument("cikti"); p.add_argument("--adim", type=int, default=1); p.add_argument("--crf", type=float, default=17); p.add_argument("--mb", type=float, default=0); p.add_argument("--hiz", default="slow"); p.add_argument("--ayar", default=""); p.add_argument("--cekim", default="".join(C.SURE)); p.add_argument("--kuyruk", type=float, default=3.); p.add_argument("--maxrate", default="40M"); p.add_argument("--kesit", action="store_true", help="tanıtım parçası: ses yumuşak girer ve çıkar"); A = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument("kls"); p.add_argument("ses"); p.add_argument("cikti"); p.add_argument("--adim", type=int, default=1); p.add_argument("--crf", type=float, default=17); p.add_argument("--mb", type=float, default=0); p.add_argument("--hiz", default="slow"); p.add_argument("--parca", default=""); p.add_argument("--ayar", default=""); p.add_argument("--cekim", default="".join(C.SURE)); p.add_argument("--kuyruk", type=float, default=3.); p.add_argument("--maxrate", default="40M"); p.add_argument("--kesit", action="store_true", help="tanıtım parçası: ses yumuşak girer ve çıkar"); A = p.parse_args()
+    if A.parca: sys.exit(parcali(A))
     T, x = {}, 0.
     for ad, d in C.SURE.items(): T[ad] = x; x += d
     L = [(ad, f) for ad in A.cekim for f in range(0, int(round(C.SURE[ad] * C.FPS)), A.adim)]; yol = lambda ad, f: f"{A.kls}/{ad}_{f:04d}.png"; ek = [l for l in L if not os.path.exists(yol(*l))]

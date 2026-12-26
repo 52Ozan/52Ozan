@@ -49,7 +49,11 @@ Pencerelerdeki aile ile bahçedeki aile aynı kişilerdir. Bahçede sepetiyle y�
 adım atar: `blender/yuru.py` basan ayağı yerde tutar, dizi ona göre büker; `kurgu/canli.py` onları gölgeleriyle bahçeye yerleştirir.
 
 **Kurgu.** `kurgu/birlestir.py` gökyüzünü, gemiyi, alevleri ve kopan parçaları birleştirir, renkleri film eğrisinden geçirir, anlatımı yazar.
-Yavaş çekimlerde her karenin tamamı yeniden hesaplanmaz: aradaki kareler geminin bilinen hareketiyle ve optik akışla kurulur (`kurgu/ara.py`).
+Her karenin tamamı yeniden hesaplanmaz: aradaki kareler geminin bilinen hareketiyle ve optik akışla kurulur (`kurgu/ara.py`).
+Kabinde her pikselin gerçek yeri ışın izlenerek bulunur ve rengi en yakın iki kareden alınır; boncuk, ip, damlacıklar ve uçan not
+kendi hareketleriyle taşınır (`blender/kabin_yol.py`). Alarmın yanıp sönmesi siren sesine göre verilir.
+
+![Gelgit](gorseller/17_parcalaniyor.jpg)
 
 **Ses.** `kurgu/muzik.py` müziği notalarıyla yazar (yaylılar, koro, arp, nefesliler), ney ve bütün efektler `kurgu/ses.py` içinde sentezlenir.
 
@@ -68,14 +72,16 @@ Dört çekirdekli, ekran kartsız bir makinede bütün film yaklaşık 9 saat s�
 ```bash
 cd blender
 python cek.py a,b,c --katman arka --olcek .8333 --cikti ../kare     # gökyüzü
-python cek.py b,c --katman gemi --cikti ../kare_gemi                # gemi (g, j: kabin)
+python cek.py b,c --katman gemi --cikti ../kare_gemi                # gemi
+python kabin_cek.py g j --cikti ../kare_gemi                        # kabin
 python yama.py m,d --cikti ../kare                                  # uzaktaki küçük gemi, tam çözünürlükte
 ANNY=anny-0.6.2-py3-none-any.whl python yuru.py --cikti ../kare_gemi_e   # bahçede yürüyen, koşan, seksek oynayanlar
+sh ../motor/derle.sh
 cd ../kurgu
 python canli.py ../kare_gemi ../kare_gemi_e                          # bahçe karelerini onlara hazırlar
 python muzik.py ../ses && python ses.py ../ses ../ses/karisim.wav
-python birlestir.py a,b,c --arka ../kare --gemi ../kare_gemi --cikti ../film
-python film.py ../film ../ses/karisim.wav ../devran.mp4
+OMP_NUM_THREADS=1 python birlestir.py a,b,c --arka ../kare --gemi ../kare_gemi --cikti ../film --faz 0/4   # dört işlemle: 0/4 .. 3/4
+python film.py ../film ../ses/karisim.wav ../devran.mp4 --parca ../parca --crf 23.4 --hiz faster
 ```
 
 Çekim listesi ve kamera hareketleri: `blender/cekimler.py`.
