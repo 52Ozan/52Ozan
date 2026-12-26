@@ -132,6 +132,9 @@ def yama(o, Z, m):
     o = o.copy(); Z = Z.copy(); o[y, x] = o[ay, ax]; Z[y, x] = Z[sy, sx]; g = cv2.GaussianBlur(o, (0, 0), 1.6); e = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.2)[..., None]; return np.where(m[..., None], g, o * (1 - e) + g * e).astype(np.float32), Z
 
 
+YAMALI = ("b", "x")                                                            # ardında gökyüzü değil oda ya da bahçe olan çekimler: açılan delik siyah kalamaz
+
+
 class Gemi:
     """Bir çekimin Cycles anahtar karelerinden istenen kareyi kurar. Anahtarlar film boyundan küçük çekilmiş olabilir (boy); taşıma sırasında büyür."""
     def __init__(self, kls, ad, W=1920, H=804):
@@ -181,14 +184,14 @@ class Gemi:
             for k in K[max(0, j - 1):j + 1]: gk |= self.gok(k, s1)
             bos &= ~cv2.dilate(gk.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
             for k in sorted((k for k in K[max(0, j - 3):j + 3] if k not in [t[1] for t in T]), key=lambda k: abs(k - f)):
-                if bos.sum() < (40 if self.ad == "b" else 250): break
+                if bos.sum() < (40 if self.ad in YAMALI else 250): break
                 t = self.tasi(k, s1, P1, L1)
                 if t is None: continue
                 m = bos & (t[0] < 1e8) & (t[1][..., 3] > .9); o = np.where(m[..., None], t[1], o); ZM = np.where(m, t[0], ZM); NO = np.where(m, t[2], NO); bos &= ~m; b0 &= ~m
-            bos = bos if self.ad == "b" else b0
+            bos = bos if self.ad in YAMALI else b0
         for w, k, (Z, r, N, ZY, y) in sorted(T, key=lambda t: t[0]):       # hiçbir karede görünmeyen yarıklar
-            m = bos & (ZY < 1e8); o = np.where(m[..., None], y, o); ZM = np.where(m, ZY, ZM); bos = bos & ~m if self.ad == "b" else bos
-        if self.ad == "b" and bos.any(): o, ZM = yama(o, ZM, bos)
+            m = bos & (ZY < 1e8); o = np.where(m[..., None], y, o); ZM = np.where(m, ZY, ZM); bos = bos & ~m if self.ad in YAMALI else bos
+        if self.ad in YAMALI and bos.any(): o, ZM = yama(o, ZM, bos); self.delik = int(bos.sum())
         dolu = (o[..., 3] > .9).astype(np.float32); n8 = cv2.boxFilter(dolu, -1, (3, 3), normalize=False); m = (o[..., 3] < .5) & (n8 >= 6)      # tek piksellik delikler komşulardan kapanır
         if m.any(): q = cv2.boxFilter(o * dolu[..., None], -1, (3, 3), normalize=False) / np.maximum(n8, 1)[..., None]; zq = cv2.boxFilter(np.where(dolu > 0, np.minimum(ZM, 5e4), 0).astype(np.float32), -1, (3, 3), normalize=False) / np.maximum(n8, 1); o = np.where(m[..., None], q, o).astype(np.float32); ZM = np.where(m, zq, ZM).astype(np.float32)
         return beneksiz(o, ZM), yapistir(ZM) if self.ad == "x" else ZM, NO, P1, L1
