@@ -47,6 +47,14 @@ def gemi_yukle(yol):
 def gemi_isik(e): e = np.ascontiguousarray(e, np.float32); assert e.shape[2] == 4; lib.dv_gemi_isik(e.ctypes.data, e.shape[1], e.shape[0])
 
 
+def duz_kur(U, F):
+    """Duran üçgen ağı (köşeler, yüzler): düz uzayda derinlik için. Döner: sahne numarası."""
+    U, F = np.ascontiguousarray(U, np.float32), np.ascontiguousarray(F, np.int32); lib.dv_duz_kur.argtypes = [V, I, V, I]; return lib.dv_duz_kur(U.ctypes.data, len(U), F.ctypes.data, len(F))
+def duz_derinlik(no, goz, ax, k, w, h):
+    """Her pikselin ileri doğrultudaki uzaklığı. ax satırları: sağ, yukarı, ileri; k: odak uzaklığı (piksel)."""
+    o, x, Z = np.ascontiguousarray(goz, np.float64), np.ascontiguousarray(ax, np.float64), np.empty((h, w), np.float32); lib.dv_duz_derinlik.argtypes = [I, V, V, D, I, I, V]; lib.dv_duz_derinlik.restype = None; lib.dv_duz_derinlik(no, o.ctypes.data, x.ctypes.data, float(k), w, h, Z.ctypes.data); return Z
+
+
 def look(pos, target, up=(0, 0, 1), roll=0.0):
     """Kamera eksenleri: sağ, yukarı, ileri (satırlar)."""
     f = np.asarray(target, float) - np.asarray(pos, float); f /= np.linalg.norm(f)

@@ -236,7 +236,7 @@ class Arka:
 
     def oku(self, k):
         if k not in self.bel:
-            t = _T(np.minimum(np.nan_to_num(np.load(f"{self.kls}/{self.ad}_{k:04d}_a.npz")["a"].astype(np.float32), posinf=200), 200)); self.bel[k] = halka(noktasiz(t), 3. if self.ad == "h" else 6.)
+            t = _T(np.minimum(np.nan_to_num(np.load(f"{self.kls}/{self.ad}_{k:04d}_a.npz")["a"].astype(np.float32), posinf=200), 200)); self.bel[k] = halka(t if self.ad == "k" else noktasiz(t), 3. if self.ad == "h" else 6.)
             if len(self.bel) > 3: self.bel.pop(min(self.bel))
         return self.bel[k]
 

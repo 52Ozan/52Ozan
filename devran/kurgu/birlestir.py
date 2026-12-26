@@ -28,19 +28,141 @@ def ortu(g):
     g = np.nan_to_num(g.astype(np.float32)); a = g[..., 3]; w = cv2.boxFilter(((a > .03) & (a < .97)).astype(np.float32), -1, (13, 13)); w = np.clip((w - .30) / .30, 0, 1); g[..., 3] = a * (1 - w) + cv2.GaussianBlur(cv2.medianBlur(a, 5), (0, 0), 2.0) * w; return g
 
 
+def _doldur(F, m):
+    """m (0..1) olan yerleri güvenilir çevresinden tamamlar."""
+    h, w = m.shape; k = (max(2, w // 8), max(2, h // 8)); a = 1 - m; bl = lambda q: (lambda r: cv2.GaussianBlur(r, (0, 0), 7) + .02 * cv2.GaussianBlur(r, (0, 0), 30))(cv2.resize(q, k, interpolation=cv2.INTER_AREA)); return F * a[..., None] + cv2.resize(bl(F * a[..., None]) / (bl(a) + 1e-6)[..., None], (w, h), interpolation=cv2.INTER_LINEAR) * m[..., None]
+
+
+def akis(A, B, u):
+    """A ile B arasındaki u anı, optik akışla."""
+    gri = lambda t: np.clip((t[..., :3] @ np.float32([.3, .59, .11])) * 110 + t[..., 3] * 45, 0, 255).astype(np.uint8); d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); d.setFinestScale(1); a, b = gri(A), gri(B); F, G = d.calc(a, b, None), d.calc(b, a, None); h, w = a.shape; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    P = cv2.remap(A, xx - u * F[..., 0], yy - u * F[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); Q = cv2.remap(B, xx - (1 - u) * G[..., 0], yy - (1 - u) * G[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); return (1 - u) * P + u * Q
+
+
+def zarf_maskesi(m, P, pay, deger=1., duz=False):
+    """Noktaların dışbükey sınırını pay kadar genişletip m'ye doldurur."""
+    q = np.round(cv2.convexHull(np.asarray(P, np.float32)).reshape(-1, 2) * 16 - 8).clip(-2 ** 24, 2 ** 24).astype(np.int32); tip = cv2.LINE_8 if duz else cv2.LINE_AA; cv2.fillPoly(m, [q], deger, tip, 4); cv2.polylines(m, [q], True, deger, max(1, int(2 * pay + 1)), tip, 4); return m
+
+
+def _icerde(x, y, w, h, pay=1.): return np.clip((np.minimum(x, w - 1 - x) + 1) / pay, 0, 1) * np.clip((np.minimum(y, h - 1 - y) + 1) / pay, 0, 1)      # kadrajın içi; kenarına pay piksel kala azalır
+
+
+def cisim_ciz(g, Z, cF, adlar, kaynak):
+    """Cisimleri uzaktan yakına gerçek yerlerine çizer; duran kabinin (Z) arkasında kalan yerleri çizilmez.
+    kaynak(ad): [(görüntü, sol üst köşesi, o karedeki cisimler, kabinin derinliği, cisimlerin derinliği, ağırlık)]; görüntü, cismin kendi hareketiyle taşınır."""
+    h, w = g.shape[:2]
+    for ad in sorted(adlar, key=lambda a: -cF[a][1]):
+        P, z, r, zy = cF[ad]; pay = r + 2.5; a, b = P.min(0) - pay - 5, P.max(0) + pay + 6; x0, y0, x1, y1 = max(int(a[0]), 0), max(int(a[1]), 0), min(int(b[0]), w), min(int(b[1]), h); S = [q for q in kaynak(ad) if ad in q[2]]
+        if x1 - x0 < 3 or y1 - y0 < 3 or not S: continue
+        m = cv2.GaussianBlur(zarf_maskesi(np.zeros((y1 - y0, x1 - x0), np.float32), P - (x0, y0), pay), (0, 0), 1.2) * cv2.GaussianBlur((Z[y0:y1, x0:x1] > zy - .04).astype(np.float32), (0, 0), .8); yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32) + .5; T, n = np.zeros((y1 - y0, x1 - x0, 4), np.float32), np.zeros((y1 - y0, x1 - x0), np.float32)
+        for q, (ox, oy), c, Zk, Ok, v in S:
+            if ad == "Not":                                                # kâğıt: düzlem dönüşümü; öteki yüzünü gösteren kare kullanılmaz
+                al = lambda q: float((q[8] - q[0])[0] * (q[72] - q[0])[1] - (q[8] - q[0])[1] * (q[72] - q[0])[0]); f0, f1 = al(P), al(c[ad][0])
+                if f0 * f1 <= 0 or min(abs(f0), abs(f1)) < 60: continue
+                M = cv2.findHomography(P, c[ad][0], 0)[0].astype(np.float32); b = xx * M[2, 0] + yy * M[2, 1] + M[2, 2]; x, y = ((xx * M[k, 0] + yy * M[k, 1] + M[k, 2]) / b - .5 for k in (0, 1))
+            else: M = np.linalg.lstsq(np.c_[P, np.ones(len(P))], c[ad][0], rcond=None)[0].astype(np.float32); x, y = (xx * M[0, k] + yy * M[1, k] + M[2, k] - .5 for k in (0, 1))
+            pz = c[ad][1] - c[ad][3] + .04; al = lambda t: cv2.remap(t, x, y, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE); gor = (al(Ok) > c[ad][1] - pz) & (al(Zk) > c[ad][3] - .04) if Zk is not None else al(Ok) > c[ad][1] - pz
+            x, y = x - ox, y - oy; hq, wq = q.shape[:2]; v = v * (_icerde(x, y, wq, hq, 24.) * gor + 1e-4); T += cv2.remap(q, x, y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE) * v[..., None]; n += v
+        m = (m * np.clip(n * 50, 0, 1))[..., None]; g[y0:y1, x0:x1] = g[y0:y1, x0:x1] * (1 - m) + T / n[..., None] * m
+    return g
+
+
 class Kabin:
-    """Kabin karelerinin arası optik akışla (saydamlıkla çarpılmış renk üstünde)."""
-    def __init__(self, kls, ad): self.kls, self.ad = kls, ad; self.K = sorted(int(x.split("_")[1]) for x in os.listdir(kls) if x.startswith(ad + "_") and x.endswith("_g.npz")); self.bel = {}
-    def oku(self, k):
-        if k not in self.bel:
-            self.bel[k] = ara._T(ortu(np.load(f"{self.kls}/{self.ad}_{k:04d}_g.npz")["g"]))
-            if len(self.bel) > 3: self.bel.pop(min(self.bel))
-        return self.bel[k]
+    """Kabinin ara kareleri gerçek geometriyle kurulur: duran parçaların her pikseli ışın izlenerek bulunan kendi yerinden, boncuk, ip, damlacıklar, bardak ve kaşık
+    kendi hareketleriyle taşınarak. Büyük çay damlası ile uçan not sık çekilir; saatin rakamları her karede yeniden yazılır; alarm ve lambalar ayrı çekilen ışık geçişleriyle yanıp söner."""
+    def __init__(self, kls, ad):
+        bul = lambda e: sorted(int(x.split("_")[1]) for x in os.listdir(kls) if x.startswith(ad + "_") and x.endswith(e)); self.kls, self.ad = kls, ad; self.K, self.D, self.N, self.I, self.T = (bul(f"_{e}.npz") for e in "gdnac"); self.bel, self.isi, self.yuz, self.der, self.dur, self.cis, self.mas = ({} for _ in range(7))
+        self.h, self.w = self.oku(self.K[0])[0].shape[:2]
+        import motor as M; q = np.load(f"{kls}/kabin_ag.npz"); self.M = M; self.ag = M.duz_kur(q["V"], q["F"][~np.isin(q["N"], [i for i, a in enumerate(q["ad"]) if ad == "j" and a in ("Not", "Bant")])])      # duran parçalar; j'de not uçuyor
+    def _yan(self, K, f): return K[max(0, int(np.searchsorted(K, f, "right")) - 1)], K[min(len(K) - 1, int(np.searchsorted(K, f)))]
+    def oku(self, k, e="g"):
+        """(doğrusal kare, ekrandaki kutusu); e: g anahtar, d damla yaması, n not yaması."""
+        if (k, e) not in self.bel:
+            q = np.load(f"{self.kls}/{self.ad}_{k:04d}_{e}.npz"); g = ortu(q["g"]); self.bel[k, e] = g, tuple(int(v) for v in q["kutu"]) if "kutu" in q else (0, 0, g.shape[1], g.shape[0])
+            if len(self.bel) > 8: self.bel.pop(next(iter(self.bel)))
+        return self.bel[k, e]
+    def isik(self, k):
+        """k karesinde alarmın ve lambaların tek başına verdiği ışık (yarı boy)."""
+        if k not in self.isi:
+            i, j = self._yan(self.I, k); al = lambda n, e: ara._T(np.nan_to_num(np.load(f"{self.kls}/{self.ad}_{n:04d}_{e}.npz")["g"].astype(np.float32))); self.isi[k] = [ara._iT(al(i, e) if i == j else akis(al(i, e), al(j, e), (k - i) / (j - i)))[..., :3] for e in "ap"]
+            if len(self.isi) > 6: self.isi.pop(next(iter(self.isi)))
+        return self.isi[k]
+    def kaynak(self, k, f, e="g"):
+        """k karesinde çekilmiş görüntü, f karesinin ışığıyla ve akış uzayında; yanında kutusu."""
+        import kabin_yol as Y
+        q, (x0, y0, x1, y1) = self.oku(k, e)
+        if self.I and e == "g":
+            (a0, l0), l1 = Y.isiklar(self.durum(k)), Y.isiklar(self.durum(f))[1]; a0, l0 = Y.alarm(f / C.FPS) - a0, l1 - l0
+            if abs(a0) + abs(l0) > .01:
+                A, L = self.isik(k); h, w = q.shape[:2]; n = (max(1, w // 2), max(1, h // 2)); c = lambda v: cv2.GaussianBlur(cv2.resize(v, n, interpolation=cv2.INTER_AREA), (0, 0), 1.2); d = a0 * A + l0 * L; o = d.shape[1] / self.w; d = c(d[int(y0 * o):max(int(y1 * o + .99), int(y0 * o) + 1), int(x0 * o):max(int(x1 * o + .99), int(x0 * o) + 1)]); b = c(q[..., :3]); d = d * c(q[..., 3])[..., None] ** 2; q = np.dstack([q[..., :3] * cv2.resize(np.clip((b + d + 3e-4) / (b + 3e-4), .02, 14.), (w, h), interpolation=cv2.INTER_LINEAR), q[..., 3]])
+        return ara._T(q).astype(np.float32), (x0, y0, x1, y1)
+    def saat_yaz(self, g, i, j, f):
+        """Saat ekranında iki yandaki karelerden farklı olan rakamları bu karenin gerçek ekran görüntüsüyle yazar."""
+        import kabin_yol as Y
+        def yuz(k):
+            n = Y.saat(self.durum(k)); n = int(n[0]), int(n[1] * 360)
+            if n not in self.yuz: v = Y.saat_resmi(*Y.saat(self.durum(k))).astype(np.float32) / 255; self.yuz = {**({} if len(self.yuz) > 6 else self.yuz), n: np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4).astype(np.float32)}
+            return self.yuz[n]
+        h, w = g.shape[:2]; E, z, r = Y.perde(self.durum(f), Y.EKRAN, w, h); r = float(r.mean()); x0, y0 = np.maximum(E.min(0) - r - 6, 0).astype(int); x1, y1 = np.minimum(E.max(0) + r + 7, (w, h)).astype(int)
+        if z.min() < .3 or x1 - x0 < 8 or y1 - y0 < 8: return g
+        T, a, b = yuz(f), yuz(i), yuz(j); d = (np.maximum(np.abs(T - a), np.abs(T - b)).max(-1) > .02).astype(np.uint8)
+        if not d.any(): return g
+        q = np.dstack([T, cv2.GaussianBlur(cv2.dilate(d, np.ones((35, 27), np.uint8)).astype(np.float32), (0, 0), 4)]); q = cv2.GaussianBlur(q, (0, 0), max(.42 * T.shape[1] / np.linalg.norm(E[1] - E[0]), .3)); q = cv2.warpPerspective(q, cv2.getPerspectiveTransform(np.float32([[0, 0], [T.shape[1], 0], [T.shape[1], T.shape[0]], [0, T.shape[0]]]), (E - (x0, y0)).astype(np.float32)), (int(x1 - x0), int(y1 - y0)), flags=cv2.INTER_LINEAR)
+        if r > .5: n = int(math.ceil(r)) + 1; v, u = np.mgrid[-n:n + 1, -n:n + 1]; k = np.clip(r + .5 - np.hypot(u, v), 0, 1).astype(np.float32); q = cv2.filter2D(q, -1, k / k.sum(), borderType=cv2.BORDER_REPLICATE)
+        m = q[..., 3:]; g[y0:y1, x0:x1] = g[y0:y1, x0:x1] * (1 - m) + np.dstack([np.log1p(np.maximum(q[..., :3], 0) * 1.6 * .966 * 3), np.ones(q.shape[:2], np.float32)]) * m; return g
+    def derin(self, f, hepsi=False):
+        """Duran kabinin f karesindeki derinliği (dm); hepsi: (derinlik, 3x3 en az, 3x3 en çok, 15x15 en az)."""
+        if f not in self.der:
+            s = self.durum(f); R, ax = np.asarray(s["R"], float), np.asarray(s["ax"], float); self.der[f] = [np.minimum(self.M.duz_derinlik(self.ag, np.asarray(s["kam"]) @ R, ax @ R, self.w * s["mm"] / 36, self.w, self.h), 60.)]
+            if len(self.der) > 12: self.der.pop(next(iter(self.der)))
+        d = self.der[f]
+        if hepsi and len(d) == 1: k = np.ones((3, 3), np.uint8); d += [cv2.erode(d[0], k), cv2.dilate(d[0], k), cv2.erode(d[0], np.ones((15, 15), np.uint8))]
+        return d if hepsi else d[0]
+    def ornek(self, no, q, m, P, sekil):
+        """Duran kabinin P noktaları no karesinde nereye düşüyorsa oranın rengi ve güveni; orada görünmüyorsa güven 0."""
+        import kabin_yol as Y
+        h, w = self.h, self.w; X, z, _ = Y.perde(self.durum(no), P, w, h); x, y, z = (v.reshape(sekil).astype(np.float32) for v in (X[:, 0] - .5, X[:, 1] - .5, z)); al = lambda t, e=cv2.INTER_NEAREST: cv2.remap(t, x, y, e, borderMode=cv2.BORDER_REPLICATE); D, az, cok, yakin = self.derin(no, True); p = .012 * z + .04
+        return al(q, cv2.INTER_CUBIC), _icerde(x, y, w, h, 48.) * ((z > .05) & (al(az) - p < z) & (z < al(cok) + p)) * (.02 + .98 * (al(yakin) > z * .96 - .06)) * np.clip(1 - al(m, cv2.INTER_LINEAR) * 3, 0, 1)
+    def zemin(self, f, S):
+        """Duran kabin: f karesindeki her pikselin gerçek yeri bulunur, rengi iki yandaki karelerde o yerin düştüğü pikselden alınır; ikisinde de
+        görünmeyen yerler daha uzaktaki anahtar karelerden, onlarda da yoksa aynı uzaklıktaki çevresinden tamamlanır. S: (kare no, görüntü, cisim maskesi, ağırlık)."""
+        s = self.durum(f); Z = self.derin(f); h, w = Z.shape; k = w * s["mm"] / 36; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); P = ((np.stack([(xx + .5 - w / 2) / k * Z, (h / 2 - yy - .5) / k * Z, Z], -1).reshape(-1, 3) @ np.asarray(s["ax"], np.float32) + np.asarray(s["kam"], np.float32)) @ np.asarray(s["R"], np.float32)); T, n = np.zeros((h, w, 4), np.float32), np.zeros((h, w), np.float32)
+        for no, q, m, v in S: q, g = self.ornek(no, q, m, P, (h, w)); g = g * v; T += q * g[..., None]; n += g
+        bos = n < .012
+        for no, e in [(k, "c") for k in self.T if abs(k - f) < 30] + [(k, "g") for k in sorted((k for k in self.K if k not in [q[0] for q in S]), key=lambda k: abs(k - f))[:4]]:
+            i = np.flatnonzero(bos)
+            if len(i) < 40: break
+            i = np.concatenate([i, np.repeat(i[-1:], -len(i) % 512)]); q, g = self.ornek(no, self.kaynak(no, f, e)[0], self.maske(no) if e == "g" else np.zeros((h, w), np.float32), P[i], (-1, 512)); g = (g * .05).ravel(); v = np.zeros(h * w, np.float32); v[i] = g; r = np.zeros((h * w, 4), np.float32); r[i] = q.reshape(-1, 4) * g[:, None]; T += r.reshape(h, w, 4); n += v.reshape(h, w); bos = n < .012
+        g = T / np.maximum(n, 1e-6)[..., None]; m = 1 - np.clip(n / .012, 0, 1); self.bos = m
+        if m.max() > 0:
+            on = (P[:, 0].reshape(h, w) < 3.9).astype(np.float32)             # kapak ile ötesi birbirine karışmasın
+            A, B = (_doldur(g, 1 - (1 - m) * e) for e in (on, 1 - on)); g = g * (1 - m[..., None]) + (A * on[..., None] + B * (1 - on[..., None])) * m[..., None]
+        return g
+    def durum(self, f):
+        if f not in self.dur: self.dur[f] = C.durum(self.ad, f / C.FPS)
+        return self.dur[f]
+    def cisim(self, f):
+        """f karesindeki cisimler ve ekrandaki derinlikleri: hangisi hangisinin önünde."""
+        import kabin_yol as Y
+        if f not in self.cis:
+            c = Y.cisimler(self.durum(f), self.w, self.h); O = np.full((self.h, self.w), 1e6, np.float32); [zarf_maskesi(O, v[0], v[2] + 1, v[1], True) for v in sorted(c.values(), key=lambda v: -v[1])]; self.cis[f] = c, O
+            if len(self.cis) > 9: self.cis.pop(next(iter(self.cis)))
+        return self.cis[f]
+    def maske(self, f):
+        """Zeminin görünmediği, cisimlerin kapladığı yerler."""
+        if f not in self.mas:
+            m = np.zeros((self.h, self.w), np.float32); [zarf_maskesi(m, q[0], q[2] + 6) for q in self.cisim(f)[0].values()]; self.mas[f] = cv2.GaussianBlur(m, (0, 0), 3)
+            if len(self.mas) > 6: self.mas.pop(next(iter(self.mas)))
+        return self.mas[f]
     def kare(self, f):
-        K = self.K; i = K[max(0, int(np.searchsorted(K, f, "right")) - 1)]; j = K[min(len(K) - 1, int(np.searchsorted(K, f)))]
-        if i == j: return ara._iT(self.oku(i))
-        A, B = self.oku(i), self.oku(j); u = (f - i) / (j - i); gri = lambda t: np.clip((t[..., :3] @ np.float32([.3, .59, .11])) * 110 + t[..., 3] * 45, 0, 255).astype(np.uint8); d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); d.setFinestScale(1); a, b = gri(A), gri(B); F, G = d.calc(a, b, None), d.calc(b, a, None); h, w = a.shape; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-        P = cv2.remap(A, xx - u * F[..., 0], yy - u * F[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); Q = cv2.remap(B, xx - (1 - u) * G[..., 0], yy - (1 - u) * G[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); return ara._iT((1 - u) * P + u * Q)
+        ad = self.ad; i, j = self._yan(self.K, f)
+        if i == j: return ara._iT(self.kaynak(i, f)[0]).astype(np.float32)
+        u = (f - i) / (j - i); S = [(k, self.kaynak(k, f)[0], v) for k, v in ((i, 1 - u), (j, u))]; E = [(q, (0, 0), self.cisim(k)[0], self.derin(k), self.cisim(k)[1], v) for k, q, v in S]; c = self.cisim(f)[0]
+        def yama(K, e, en):                                                # sık çekilen cisimler (d: damla, n: not): en yakın iki yama
+            a, b = self._yan(sorted({*K, *self.K}), f)
+            if b - a > en or (a, b) == (i, j): return E
+            v = (f - a) / (b - a) if b > a else 0.; return [(q, k[:2], self.cisim(p)[0], None, self.cisim(p)[1], v) for p, v in ((a, 1 - v), (b, v)) if v > 0 for q, k in [self.kaynak(p, f, e if p in K else "g")]]
+        D = {"Damla": yama(self.D, "d", 6), "Not": yama(self.N, "n", 3)}; g = self.zemin(f, [(k, q, self.maske(k), v) for k, q, v in S]); g = self.saat_yaz(g, i, j, f) if ad == "g" else g; return ara._iT(cisim_ciz(g, self.derin(f), c, list(c), lambda n: D.get(n, E))).astype(np.float32)
 
 
 # ---------------------------------------------------------------- yazı
@@ -93,21 +215,21 @@ class Kurgu:
         b = buyut(self.A[ad].kare(f), W, H); y = f"{self.a}/{ad}_{f:04d}_y.npz"
         if W == C.W0 and os.path.exists(y):                                # küçük geminin her karede yeniden izlenen çevresi
             q = np.load(y); x0, y0, x1, y1 = q["kutu"]; h_, w_ = y1 - y0, x1 - x0; m = np.minimum(np.minimum(np.arange(w_)[None] + .5, w_ - .5 - np.arange(w_)[None]), np.minimum(np.arange(h_)[:, None] + .5, h_ - .5 - np.arange(h_)[:, None])); m = np.clip(m / 12., 0, 1); m = (m * m * (3 - 2 * m))[..., None].astype(np.float32); b[y0:y1, x0:x1] = b[y0:y1, x0:x1] * (1 - m) + q["a"].astype(np.float32) * m
-        b = np.nan_to_num(self.yildiz(s, b), posinf=200.)[..., :3]
+        def gok(g, r):                                                     # yıldızlar; önündeki gemi ya da kabin yüzünden görünmeyenler izlenmez
+            a = b if g is None else np.dstack([b[..., :3], np.where(cv2.erode((g[..., 3] > .995).astype(np.uint8), np.ones((r, r), np.uint8)) > 0, 0, b[..., 3])]).astype(np.float32); return np.nan_to_num(self.yildiz(s, a), posinf=200.)[..., :3]
         if ad in C.KABIN:
             if ad not in self.G: self.G = {ad: Kabin(self.g, ad)}
-            g = self.G[ad].kare(f); y = f"{self.g}/{ad}_{f:04d}_n.npz"
-            if os.path.exists(y) and g.shape[1] == 1600:                        # dönen notun çevresi: bu karenin kendi render'ı
-                q = np.load(y); x0, y0, x1, y1 = (int(v) for v in q["kutu"]); n = lambda a, b, u: np.minimum(np.where(a > 0, np.arange(b - a) + .5, 99), np.where(b < u, b - a - .5 - np.arange(b - a), 99)); m = np.minimum(n(y0, y1, g.shape[0])[:, None], n(x0, x1, g.shape[1])[None]); m = np.clip(m / 10., 0, 1)[..., None].astype(np.float32); g = g.copy(); g[y0:y1, x0:x1] = g[y0:y1, x0:x1] * (1 - m) + ortu(q["g"]) * m
-            g = buyut(g, W, H); b = odak_disi(b, C.bulanik(s) * W / C.W0); b = b * (1 - g[..., 3:4]) + g[..., :3]
+            g = self.G[ad].kare(f)
+            g = buyut(g, W, H); b = odak_disi(gok(g, 41), C.bulanik(s) * W / C.W0); b = b * (1 - g[..., 3:4]) + g[..., :3]
         elif ad in C.GEMILI:
             canli_ = ad == "e" and os.path.isdir(self.g + "_e")               # bahçede adım atanlar ayrı çekildi (canli.py)
             if ad not in self.G: self.G = {ad: ara.Gemi(self.g + "_e" * canli_, ad, W, H)}
             g, Z, NO, P1, L1 = self.G[ad].kare(f)
             if canli_: g, Z, NO = canli.yerlestir(self.g + "_e", f, g, Z, NO, P1, L1)
-            v = ara.hiz(Z, NO, ad, f, P1, L1, W, H); g = ara.suzdur(g, v); b = b * (1 - np.clip(g[..., 3:4], 0, 1)) + g[..., :3]
+            v = ara.hiz(Z, NO, ad, f, P1, L1, W, H); g = ara.suzdur(g, v); b = gok(g, 9) * (1 - np.clip(g[..., 3:4], 0, 1)) + g[..., :3]
             if s["guc"] > .004: b = huzme.ekle(b, s, Z)
             if "kopma" in s: self.kir = self.kir or Kirinti(); b = self.kir.ciz(b, s, Z)
+        else: b = gok(None, 0)
         return b, s
 
     def kare(self, ad, f, yazili=True):

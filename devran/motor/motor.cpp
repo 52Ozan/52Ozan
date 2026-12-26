@@ -6,6 +6,7 @@
 #include "uzay.h"
 #include "disk.h"
 #include "gemi.h"
+#include "derinlik.h"
 
 enum {
 #define P(n, c) p_##n, p_##n##_last = p_##n + (c) - 1,
@@ -271,9 +272,12 @@ static void splat_stars(const Ctx& c, const double* p, const Tetrad& te, int W, 
   int ws = (w1 + 15) & ~15;
   std::vector<float> D((size_t)ws * h1 * 3); std::vector<uint8_t> ok((size_t)ws * h1); std::vector<float> gg((size_t)ws * h1);
   double tx = p[p_tanx], ty = tx * H / W;
+  // yalnız yıldızın görünebileceği yerlerin ışını izlenir: gazın, gölgenin ve geminin arkası atlanır
+  auto acik = [&](int j, int i) { for (int y = std::max(0, j - 1); y <= std::min(h - 1, j); y++) for (int x = std::max(0, i - 1); x <= std::min(w - 1, i + 15); x++) if (rgba[((size_t)y * w + x) * 4 + 3] >= 0.01f) return true; return false; };
 #pragma omp parallel for schedule(dynamic, 4)
   for (int j = 0; j < h1; j++)
     for (int i = 0; i < ws; i += 16) {
+      if (!acik(j, i)) continue;
       alignas(64) float fx[16]; for (int k = 0; k < 16; k++) fx[k] = 2.f * (x0 + i + k) / W - 1.f;
       vf X = (vf(_mm512_load_ps(fx)) + vf(p[p_shx])) * vf(tx), Y = vf((1.f - 2.f * (y0 + j) / H + p[p_shy]) * ty);
       vf n = rsqrt(X * X + Y * Y + vf(1.f)); Out o;

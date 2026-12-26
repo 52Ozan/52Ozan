@@ -9,66 +9,9 @@ from mathutils import Matrix
 import malzeme, sahne
 from orgu import Orgu, birim
 import cekimler as C
+from kabin_yol import EKRAN, EKRAN_M, EKRAN_R, KANCA, KURE_F, KURE_V, _kure, boncuk, cekilme, damla, damla_alani, damlaciklar, isiklar, kagit, not_alani, saat, saat_resmi, yerler
 
 TAU = 2 * math.pi; YER = os.path.dirname(os.path.abspath(__file__)); AY = -2.15            # AY: kapağın ve kubbenin ekseni (y)
-KANCA = np.array([3.25, .20, 2.36])                                                       # ipin bağlı olduğu kanca
-IP = 2.62                                                                                 # ipin boyu
-
-
-# ---------------------------------------------------------------- hareket
-def saat(s):
-    """İki saat: gemidekiler için saniyeler, geride kalanlar için yıllar geçer."""
-    t = s["t"]
-    if s["ad"] == "g": g = 3 * 3600 + 14 * 60 + 7 + t; return g, 2133.55 + t * .0016
-    g = 5 * 3600 + 41 * 60 + 52 + t; return g, 2139.2 + .35 * t + 1.9 * max(0., t - 2.) ** 2.15
-
-
-def boncuk(s):
-    """Boncuğun merkezi, dönüşü ve ip çizgisi."""
-    t = s["t"]
-    if s["ad"] == "g":
-        p = np.array([2.74 + .03 * math.sin(t * .31), .60 + .035 * math.sin(t * .23 + 1.), .02 + .03 * math.sin(t * .27 + .6)]); R = C.don((0, 0, 1), .42 * math.sin(t * .22 - .5)) @ C.don((0, 1, 0), .13 * math.sin(t * .19 + .8)) @ C.don((1, 0, 0), .10 * math.sin(t * .29)); gev = 1.
-    else:
-        k = C.yay((t - .6) / 1.9); h = C.birim(s["h"]); sal = math.exp(-max(t - 2.5, 0) * .9) * math.sin((t - 2.5) * 7.5) * (.16 if t > 2.5 else 0); y = C.birim(np.cross((0, 0, 1), h)); tit = .010 * C.yay((t - 5) / 4) * np.array([0, math.sin(t * 61), math.sin(t * 53 + 1)])
-        p0 = np.array([3.4 + .02 * t, .10, .38]); p1 = KANCA + h * (IP + .16 + .05 * C.yay((t - 4) / 7)) + y * sal + tit; o = p0 - KANCA; e = KANCA + C.birim(C.birim(o) * (1 - k) + (p1 - KANCA) / np.linalg.norm(p1 - KANCA) * k) * (np.linalg.norm(o) * (1 - k) + np.linalg.norm(p1 - KANCA) * k); p = e; gev = 1 - C.yay((t - .6) / 1.7)
-        a = C.don((0, 0, 1), .5 * math.sin(t * .8) * (1 - k)); d = C.birim(KANCA - p); z = C.birim(np.array([0, 0, 1.]) * (1 - k) + d * k); v = C.birim(np.asarray(s['R']).T @ np.asarray(s['kam']) - p); x = C.birim(v - z * np.dot(v, z)); R = np.stack([x, np.cross(z, x), z], 1) @ np.diag([1, 1, 1.]) @ C.don((0, 0, 1), .28 * math.sin(t * 1.3 + 1) + .05 * math.sin(t * 9))
-    ust = p + R @ np.array([0, 0, .245]); L = np.linalg.norm(KANCA - ust); u = np.linspace(0, 1, 140)[:, None]; ip = KANCA * (1 - u) + ust * u; d = C.birim(ust - KANCA); a = C.birim(np.cross(d, (1, .2, 0))); b = np.cross(d, a); z = np.sin(math.pi * u) ** .8 * gev
-    ip = ip + z * (a * (.17 * np.sin(u * 7.1 + .4 * math.sin(t * .4)) + .07 * np.sin(u * 15 + t * .3)) + b * (.15 * np.cos(u * 5.7 + .3 * math.sin(t * .33) + 1.2) - .06 * np.sin(u * 13 - t * .27))); return p, R, ip
-
-
-def damla(s):
-    """Çay damlası: ağırlıksızken titreşen küre, sonra deliğe doğru uzayan ve kopan iplik. Döner: köşeler (N, 3)."""
-    t = s["t"]; X = KURE_V
-    if s["ad"] == "g":
-        c = np.array([3.9, -1.56, .10]) + (t - 7) * np.array([.015, .022, .010]); x, y, z = X.T; r = .235 * (1 + .035 * math.sin(t * 2.1) * (3 * z * z - 1) * .5 + .028 * math.sin(t * 2.9 + 1) * (x * x - y * y) + .016 * math.sin(t * 4.3 + 2) * (5 * x**3 - 3 * x) + .012 * math.sin(t * 5.1) * x * y * z * 6); return X * r[:, None] + c
-    h = C.birim(s["h"]); k = max(t - 2.2, 0); L = 1 + .16 * k ** 1.75; a = min(.93, .06 * k ** 1.45); s0 = .5 * .16 * max(t - 2.6, 0) ** 2; c = np.array([5.90, -.47, 1.93]) + h * s0
-    y = C.birim(np.cross((0, 0, 1), h)); z = np.cross(h, y); u = X[:, 0]; r = .215 / L ** .42; n = min(4., 1 + .28 * k); bo = 1 - a * np.sin(u * math.pi * n * .5 + .6) ** 2 * (1 - u * u * .3); q = u * .215 * L * 1.05; tit = 1 + .03 * np.sin(t * 6 + u * 9); return c + q[:, None] * h + (X[:, 1:2] * y + X[:, 2:3] * z) * (r * np.clip(bo, .02, 2) * tit)[:, None]
-
-
-def kagit(s):
-    """Not kâğıdının yeri: önce kapağa bantlı, sonra kopup cama uçar. Döner: merkez, R (sütunlar: sağ, yukarı, yüz), kıvrım."""
-    t = s["t"]; R0 = np.stack([(0, -1., 0), (0, 0, 1.), (-1., 0, 0)], 1).astype(float); R0 = R0 @ C.don((0, 0, 1), .035)
-    if s["ad"] == "g": return np.array([2.640, 2.36, 0.]), R0, .10 + .012 * math.sin(t * 1.1)
-    k = max(t - 5.0, 0.); h = C.birim(s["h"]); d = min(.5 * 1.15 * k * k, 14.6); vur = d >= 14.6; p = np.array([3.55, -.25, 1.93]) + h * d; w = k if not vur else math.sqrt(2 * 14.6 / 1.15)
-    R = C.don((.3, .8, .5), 1.9 * w) @ C.don((0, 0, 1), .7 * w) @ R0; Rs = np.stack([(0, -1., 0), (0, 0, 1.), (-1., 0, 0)], 1).astype(float) @ C.don((0, 0, 1), .5); q = C.yay((d - 13.2) / 1.4)
-    if q > 0: U, _, V = np.linalg.svd(R * (1 - q) + Rs * q); R = U @ np.diag([1, 1, np.sign(np.linalg.det(U @ V))]) @ V
-    return p, R, .55 * (1 - q) + .02
-
-
-def not_kutusu(s, W, H, pay=14):
-    """Notun ekranda kapladığı kutu (odak bulanıklığıyla birlikte) ya da None."""
-    kp, KR, kv = kagit(s); u, v = np.meshgrid(np.linspace(0, 1, 64), np.linspace(0, 1, 64)); u, v = u.ravel(), v.ravel(); b = kv * (.30 * (u - .5) ** 2 * 2 + .10 * np.sin(v * 5 + u * 3)) * .55; P = np.stack([(u - .5) * .95, (v - .5) * .75, b - b.min()], 1) @ np.asarray(KR).T + kp
-    q = (P @ np.asarray(s["R"]).T - np.asarray(s["kam"])) @ np.asarray(s["ax"]).T; q = q[q[:, 2] > .03]; f = W * s["mm"] / 36
-    if len(q) < 4: return None
-    z, m, od = q[:, 2], s["mm"], s["odak"] * 100; X, Y = W / 2 + f * q[:, 0] / z, H / 2 - f * q[:, 1] / z; c = np.minimum(m * m / (s["fstop"] * max(od - m, 1.)) * np.abs(z * 100 - od) / (z * 100) / 36 * W / 2, W / 10) + pay; i = (X > -c) & (X < W + c) & (Y > -c) & (Y < H + c)
-    if i.sum() < 2: return None
-    X, Y, c = X[i], Y[i], c[i]; r = max(0, int((X - c).min())), max(0, int((Y - c).min())), min(W, int((X + c).max()) + 1), min(H, int((Y + c).max()) + 1); return r if r[2] > r[0] + 2 and r[3] > r[1] + 2 else None
-
-
-def not_alani(ad, f, W, H, adim=6):
-    """f karesinde yeniden çekilecek alan: notun bu karedeki ve iki yandaki anahtar karelerdeki kutularının birleşimi."""
-    n = int(C.SURE[ad] * C.FPS); a = f // adim * adim; K = [k for k in (not_kutusu(C.durum(ad, g / C.FPS), W, H) for g in {a, f, min(a + adim, n - 1)}) if k]
-    return (min(k[0] for k in K), min(k[1] for k in K), max(k[2] for k in K), max(k[3] for k in K)) if K else None
 
 
 # ---------------------------------------------------------------- malzeme
@@ -112,22 +55,7 @@ def not_resmi():
     yy, xx = np.mgrid[:H, :W]; q = np.hypot(xx - 1290, yy - 640); g *= (1 - .13 * np.exp(-((q - 150) / 7) ** 2) - .035 * (q < 150))[..., None] * np.float32([1, .985, .95]) ** (.8 * np.exp(-((q - 150) / 30) ** 2))[..., None]; return np.clip(g, 0, 255).astype(np.uint8)   # çay bardağının izi
 
 
-def saat_resmi(g, y):
-    from PIL import Image, ImageDraw, ImageFont
-    W, H = 1100, 420; im = Image.new("RGB", (W, H), (2, 5, 7)); d = ImageDraw.Draw(im); f = lambda a, b: ImageFont.truetype(f"/usr/share/fonts/opentype/inter/Inter-{a}.otf", b); ay = int((y % 1) * 12); gun = int(((y * 12) % 1) * 30) + 1
-    d.rectangle([14, 14, W - 15, H - 15], outline=(20, 74, 84), width=3); d.line([(40, 210), (W - 40, 210)], fill=(20, 74, 84), width=2); d.text((48, 46), "GEMİ", font=f("SemiBold", 50), fill=(74, 196, 208)); d.text((48, 246), "DÜNYA", font=f("SemiBold", 50), fill=(255, 168, 84))
-    def rakam(s, x, y0, r, b=128):                 # eşit aralıklı rakamlar
-        ft = f("Light", b); e = b * .60
-        for c in s: w = d.textlength(c, font=ft); q = e if c.isdigit() else e * .55; d.text((x + (q - w) / 2, y0), c, font=ft, fill=r); x += q
-    rakam(f"{int(g) // 3600:02d}:{int(g) // 60 % 60:02d}:{int(g) % 60:02d}", 330, 34, (176, 240, 246)); rakam(f"{gun:02d}.{ay + 1:02d}.{int(y)}", 330, 234, (255, 208, 150)); a = np.asarray(im, np.float32); a[::4] *= .80; return a.astype(np.uint8)
-
-
 # ---------------------------------------------------------------- geometri
-def _kure(n):
-    th = np.linspace(0, math.pi, n + 1); ph = np.arange(2 * n) * math.pi / n; V = np.stack([np.repeat(-np.cos(th)[:, None], 2 * n, 1), np.sin(th)[:, None] * np.cos(ph), np.sin(th)[:, None] * np.sin(ph)], -1).reshape(-1, 3); m = 2 * n; F = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n) for j in range(m)]; return V, F
-KURE_V, KURE_F = _kure(80)
-
-
 def kiris(o, P, w, h, mat, merkez):
     """Kubbe kaburgası: eğri boyunca pahlı dikdörtgen kesit. merkez: dış yönün bulunduğu eksen noktası."""
     P = np.asarray(P, float); T = birim(np.gradient(P, axis=0)); p = .07; K = [(-w + p, -h), (w - p, -h), (w, -h + p), (w, h - p), (w - p, h), (-w + p, h), (-w, h - p), (-w, -h + p)]; V = []
@@ -185,11 +113,11 @@ class Kabin:
         self.ekle(o, "Kubbe")
         c = Orgu(42); xc = np.linspace(5.2, 19.2, 26); c.donel(np.stack([xc, rs + .12], 1), "cam", 144, A); c.donel([(19.3, 5.95), (19.3, .001)], "cam", 96, A); self.ekle(c, "Camlar").visible_shadow = False
         # ekran
-        E = Orgu(43); self.eR = C.don((0, 0, 1), .34) @ C.don((0, 1, 0), -.16); ec = np.array([14.6, -6.05, -1.40]); self.eR3 = self.eR; ax = [self.eR @ v for v in ((1., 0, 0), (0, 1., 0), (0, 0, 1.))]; E.kutu(ec + ax[0] * .16, (.30, 2.95, 1.22), "koyu", np.array(ax), .06); E.kutu(ec + ax[0] * .42, (.24, 1.6, .7), "celik", np.array(ax), .05)
+        E = Orgu(43); ec = EKRAN_M; ax = list(EKRAN_R.T); E.kutu(ec + ax[0] * .16, (.30, 2.95, 1.22), "koyu", np.array(ax), .06); E.kutu(ec + ax[0] * .42, (.24, 1.6, .7), "celik", np.array(ax), .05)
         for y in (-1.36, 1.36):
             for z in (-.50, .50): civata(E, ec + ax[1] * y + ax[2] * z, -ax[0], .05)
         E.boru([ec + ax[0] * .5, ec + ax[0] * 1.0 - ax[2] * .3, np.array([15.2, -8.6, -3.4]), np.array([14.6, -9.9, -4.4])], .11, "celik", 14); [E.kure(p, .19, "celik", 20, 12) for p in (ec + ax[0] * 1.0 - ax[2] * .3, np.array([15.2, -8.6, -3.4]))]; E.boru([ec + ax[0] * .5 - ax[1] * .5, ec + ax[0] * 1.3 - ax[1] * .7 - ax[2] * .9, np.array([15.6, -8.2, -4.1]), np.array([14.4, -9.8, -4.9])], .05, "kablo", 8); self.ekle(E, "Ekran kasası")
-        me = bpy.data.meshes.new("Ekran"); q = [ec - ax[0] * .003 + ax[1] * y + ax[2] * z for y, z in ((1.24, -.475), (-1.24, -.475), (-1.24, .475), (1.24, .475))]; me.from_pydata([tuple(v) for v in q], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(); [setattr(uv.data[i], "uv", v) for i, v in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]; me.materials.append(self.MT["ekran"]); x = bpy.data.objects.new("Ekran", me); self.kol.objects.link(x); x.parent = self.kok
+        me = bpy.data.meshes.new("Ekran"); q = EKRAN[[3, 2, 1, 0]]; me.from_pydata([tuple(v) for v in q], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(); [setattr(uv.data[i], "uv", v) for i, v in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]; me.materials.append(self.MT["ekran"]); x = bpy.data.objects.new("Ekran", me); self.kol.objects.link(x); x.parent = self.kok
         # boncuk
         B = Orgu(44); r = .170; th = np.linspace(-math.pi / 2, math.pi / 2, 26); prof = [(.043 * math.copysign(abs(math.sin(a)) ** .75, a), r - .040 + .040 * abs(math.cos(a)) ** .8) for a in th]; prof = [(-.048, .001), (-.047, .08)] + prof + [(.047, .08), (.048, .001)]; B.donel(prof, "kobalt", 96)
         for s in (-1, 1):
@@ -203,13 +131,13 @@ class Kabin:
             cu = bpy.data.curves.new(f"İp {k}", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = .0082; cu.bevel_resolution = 2; cu.materials.append(self.MT["ip_k" if k == 0 else "ip_b"]); sp = cu.splines.new("POLY"); sp.points.add(1199); x = bpy.data.objects.new(f"İp {k}", cu); self.kol.objects.link(x); x.parent = self.kok; self.ip.append(x)
         # çay damlası
         me = bpy.data.meshes.new("Damla"); me.from_pydata([tuple(v) for v in KURE_V], [], KURE_F); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.materials.append(self.MT["cay"]); self.damla = bpy.data.objects.new("Damla", me); self.kol.objects.link(self.damla); self.damla.parent = self.kok; self.damla.visible_shadow = False
-        D = Orgu(45); rr = np.random.default_rng(12); self.dam2 = []
-        for i in range(16): D2 = Orgu(300 + i); D2.kure((0, 0, 0), float(rr.choice([.03, .045, .07, .10])), "cay", 40, 24); x = self.ekle(D2, f"Damlacık {i}", 3); x.visible_shadow = False; self.dam2.append((x, np.array([rr.uniform(3.4, 12.5), rr.uniform(-4.6, .8), rr.uniform(-1.4, 1.5)]), rr.normal(0, .035, 3)))
+        L, rr = damlaciklar(); self.ucan = {}
+        for i, (r, _, _) in enumerate(L): D2 = Orgu(300 + i); D2.kure((0, 0, 0), r, "cay", 40, 24); x = self.ekle(D2, f"Damlacık {i}", 3); x.visible_shadow = False; self.ucan[f"Damlacık {i}"] = x
         # çay bardağı ve kaşık
         g = Orgu(46); dis = [(0, .001), (0, .20), (.012, .222), (.05, .232), (.10, .225), (.16, .190), (.26, .172), (.36, .180), (.50, .215), (.62, .250), (.72, .272), (.80, .280), (.86, .282)]; ic = [(.868, .279), (.862, .270), (.80, .266), (.72, .258), (.62, .236), (.50, .201), (.36, .166), (.26, .157), (.18, .168), (.12, .180), (.09, .170), (.085, .001)]
         def yumusat(p, n=90): p = np.array(p); s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; q = np.linspace(0, s[-1], n); return np.stack([np.interp(q, s, p[:, 0]), np.interp(q, s, p[:, 1])], 1)
-        k = yumusat(dis + ic, 150); k2 = k.copy(); [k2.__setitem__(slice(1, -1), .25 * k2[:-2] + .5 * k2[1:-1] + .25 * k2[2:]) for _ in range(6)]; k2[0], k2[-1] = k[0], k[-1]; g.donel(k2 - [.43, 0], "bardak", 96); self.disa(g); g.donel([(.395, .2835), (.422, .2845), (.425, .2835)], "yaldiz", 96); g.donel([(.300, .2835), (.306, .284), (.312, .2838)], "yaldiz", 96); self.bardak = self.ekle(g, "Çay bardağı", 4); self.bardak.visible_shadow = False
-        ks = Orgu(47); u = np.linspace(0, 1, 40); ks.boru(np.stack([.95 * u, 0 * u, .05 * np.sin(u * 3.)], 1), np.interp(u, [0, .1, .7, 1], [.030, .022, .013, .016]), "celik", 14); q, w = np.meshgrid(np.linspace(0, 1, 13), np.arange(40) * TAU / 40, indexing="ij"); kx, ky = 1.055 + .135 * q * np.cos(w), .088 * q * np.sin(w) * (1 - .12 * np.cos(w)); kf = [(a * 40 + b, a * 40 + (b + 1) % 40, (a + 1) * 40 + (b + 1) % 40, (a + 1) * 40 + b) for a in range(12) for b in range(40)]; [ks.ekle(np.stack([kx, ky, .012 - .040 * (1 - q * q) + e], -1).reshape(-1, 3), kf if e else [f[::-1] for f in kf], "celik") for e in (0, .007)]; self.kasik = self.ekle(ks, "Kaşık", 5)
+        k = yumusat(dis + ic, 150); k2 = k.copy(); [k2.__setitem__(slice(1, -1), .25 * k2[:-2] + .5 * k2[1:-1] + .25 * k2[2:]) for _ in range(6)]; k2[0], k2[-1] = k[0], k[-1]; g.donel(k2 - [.43, 0], "bardak", 96); self.disa(g); g.donel([(.395, .2835), (.422, .2845), (.425, .2835)], "yaldiz", 96); g.donel([(.300, .2835), (.306, .284), (.312, .2838)], "yaldiz", 96); x = self.ucan["Çay bardağı"] = self.ekle(g, "Çay bardağı", 4); x.visible_shadow = False
+        ks = Orgu(47); u = np.linspace(0, 1, 40); ks.boru(np.stack([.95 * u, 0 * u, .05 * np.sin(u * 3.)], 1), np.interp(u, [0, .1, .7, 1], [.030, .022, .013, .016]), "celik", 14); q, w = np.meshgrid(np.linspace(0, 1, 13), np.arange(40) * TAU / 40, indexing="ij"); kx, ky = 1.055 + .135 * q * np.cos(w), .088 * q * np.sin(w) * (1 - .12 * np.cos(w)); kf = [(a * 40 + b, a * 40 + (b + 1) % 40, (a + 1) * 40 + (b + 1) % 40, (a + 1) * 40 + b) for a in range(12) for b in range(40)]; [ks.ekle(np.stack([kx, ky, .012 - .040 * (1 - q * q) + e], -1).reshape(-1, 3), kf if e else [f[::-1] for f in kf], "celik") for e in (0, .007)]; self.ucan["Kaşık"] = self.ekle(ks, "Kaşık", 5)
         # kâğıt ve bant
         self.kagit = bpy.data.objects.new("Not", bpy.data.meshes.new("Not")); n = 24; G = [(i / n, j / n) for i in range(n + 1) for j in range(n + 1)]; self.kg = np.array(G); me = self.kagit.data; me.from_pydata([(a, b, 0) for a, b in G], [], [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)]); uv = me.uv_layers.new()
         for p in me.polygons:
@@ -226,14 +154,13 @@ class Kabin:
         p, Q, ip = boncuk(s); yer(self.boncuk, p, Q); u = np.linspace(0, 1, 1200); P = np.stack([np.interp(u, np.linspace(0, 1, len(ip)), ip[:, i]) for i in range(3)], 1); T = birim(np.gradient(P, axis=0)); a = birim(np.cross(T, (.3, 1., .1))); b = np.cross(T, a)
         for k, x in enumerate(self.ip): f = u * 92 * TAU / 3 + k * TAU / 3; q = P + .0082 * (np.cos(f)[:, None] * a + np.sin(f)[:, None] * b); x.data.splines[0].points.foreach_set("co", np.concatenate([q, np.ones((1200, 1))], 1).astype(np.float32).ravel()); x.data.update_tag()
         self.damla.data.vertices.foreach_set("co", damla(s).astype(np.float32).ravel()); self.damla.data.update()
-        ak = .5 * .22 * max(t - 2.8, 0.) ** 2 if cek else 0.
-        for i, (x, q, v) in enumerate(self.dam2): d = q + v * t + h * ak * (1 + .06 * i); yer(x, d); x.hide_render = bool(d[0] > 18.9); e = 1 + (.10 * max(t - 2.5, 0) ** 1.4 if cek else .04 * math.sin(t * 3 + i)); F = np.stack([h, C.birim(np.cross(Z3, h)), np.cross(h, C.birim(np.cross(Z3, h)))], 1); yer(x, d, F @ np.diag([e, e ** -.5, e ** -.5]) @ F.T)
-        gb = np.array([11.4, .15, -.62]) if not cek else np.array([7.2, -2.55, .72]); yer(self.bardak, gb + np.array([.02, -.015, .012]) * t + h * ak * .8, C.don((.2, .6, .4), .5 + t * .13) @ C.don((0, 1, 0), -1.25)); yer(self.kasik, (np.array([12.2, -.9, .55]) if not cek else np.array([8.4, .15, .25])) + np.array([.0, .02, -.01]) * t + h * ak * .7, C.don((.7, .1, .6), 1.1 + t * .17)); self.bardak.hide_render = self.kasik.hide_render = cek and ak > 9.
+        ak = cekilme(s)
+        for ad, (p, Q, gizli) in yerler(s).items(): x = self.ucan[ad]; yer(x, p, Q); x.hide_render = gizli
         kp, KR, kv = kagit(s); g = self.kg; x = (g[:, 0] - .5) * .95; y = (g[:, 1] - .5) * .75; bz = kv * (.30 * (g[:, 0] - .5) ** 2 * 4 * .5 + .10 * np.sin(g[:, 1] * 5 + g[:, 0] * 3)) * .55; bz -= bz.min(); self.kagit.data.vertices.foreach_set("co", np.stack([x, y, bz], 1).astype(np.float32).ravel()); self.kagit.data.update(); yer(self.kagit, kp, KR); self.bant.hide_render = cek
         tz = self.toz0 + self.tozv * t + h * (ak * np.linspace(.7, 1.6, 420))[:, None]; tz[:, 0] = np.where(tz[:, 0] > 18.8, -50, tz[:, 0]); uz = np.linalg.norm(tz - R.T @ np.asarray(s["kam"]), axis=1); rt = np.minimum(self.tozr * .6, uz * np.linspace(.35, 1.25, 420) * 36 / (1600 * s["mm"])) * np.clip(uz - .4, 0, 1)      # toz hiç bir iki pikselden büyük görünmez
         self.toz.data.vertices.foreach_set("co", (np.repeat(tz, len(self.kv), 0) + np.tile(self.kv, (420, 1)) * np.repeat(rt, len(self.kv))[:, None]).astype(np.float32).ravel()); self.toz.data.update()
         e = self.MT["ekran"].node_tree.nodes["Ekran"]; eski = e.image; e.image = resim("saat", saat_resmi(*saat(s))); eski and bpy.data.images.remove(eski)
-        al = (.5 + .5 * math.sin(t * TAU / 1.15)) ** 3 if cek else 0.; titrek = 1. if not cek else (.35 + .65 * (math.sin(t * 31) * math.sin(t * 11.3) > -.3)) * (1 - .6 * C.yay((t - 7) / 4)); self.alarm.data.energy = 2600 * al; self.lamba.data.energy = s.get("lamba", 26.) * titrek; self.MT["serit"].node_tree.nodes["Güç"].outputs[0].default_value = s.get("serit", 1.3) * titrek; self.MT["ekran"].node_tree.nodes["Güç"].outputs[0].default_value = 1.6 * (1. if titrek > .5 else .5)
+        al, titrek = isiklar(s); self.alarm.data.energy = 2600 * al; self.lamba.data.energy = s.get("lamba", 26.) * titrek; self.MT["serit"].node_tree.nodes["Güç"].outputs[0].default_value = s.get("serit", 1.3) * titrek; self.MT["ekran"].node_tree.nodes["Güç"].outputs[0].default_value = 1.6 * (1. if titrek > .5 else .5)
         self.sc.world.node_tree.nodes["Kırılma"].outputs[0].default_value = s.get("kirilma", 1.4); sahne.kamera(self.cam, s["kam"], s["ax"], s["mm"], s["odak"], s["fstop"]); self.cam.data.dof.aperture_blades = 9; self.cam.data.clip_start = .02
 
     def cek(self, s, W, H, spp, tohum=0, dosya="/tmp/_k.exr", kutu=None):

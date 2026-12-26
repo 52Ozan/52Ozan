@@ -112,6 +112,8 @@ class Sahne:
     def durus(self, ad, anah, P, yere):
         """Bir duruşu kurar (varsa bulur): kişinin kök nesnesi."""
         if anah in self.B: return self.B[anah]
+        for a in [a for a in self.B if a[0] == "kiz" == ad]:               # seksek duruşları bir kez kullanılır: bellek dolmasın
+            O = [self.B[a], *self.B.pop(a).children_recursive]; self.bpy.data.batch_remove([*O, *{o.data for o in O if o.data}])
         q = copy.deepcopy(beden.HEPSI()[ad + "_e"]); q["P"] = {**q["P"], **P}; q["yere"] = yere; K = {}; beden.diz(K, ad + "_e", q, beden.hazirla(self.D, ad + "_e", q)); d = f"/tmp/_duruş_{os.getpid()}.npz"; np.savez(d, **K); eski = beden.DOSYA; beden.DOSYA = d
         try: k = self.bahce.kisi_kur(ad, self.MT, self.kol)
         finally: beden.DOSYA = eski
