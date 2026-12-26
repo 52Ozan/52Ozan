@@ -115,6 +115,11 @@ def beneksiz(o, Z):
     e = cv2.dilate(z, k) > cv2.erode(z, k) * 1.012 + .015; e = cv2.GaussianBlur(e.astype(np.float32), (3, 3), .7)[..., None]; return o * (1 - e) + cv2.GaussianBlur(o, (3, 3), .62) * e
 
 
+def yapistir(Z):
+    """Kenarda iki yüzey arasında gerilen piksellerin ara derinliği, yakın olan yüzeye yapıştırılır; yoksa odak bulanıklığında olmayan bir katman doğar."""
+    k = np.ones((3, 3), np.uint8); q = np.minimum(Z, 5e4).astype(np.float32); a, b = cv2.erode(q, k), cv2.dilate(q, k); u = np.log(np.maximum(q, 1e-3) / a) / np.log(np.maximum(b / a, 1.0001)); return np.where((b > a * 1.03 + .02) & (Z < 5e4), np.where(u < .5, a, b), Z).astype(np.float32)
+
+
 def yama(o, Z, m):
     """Hiçbir anahtar karede görünmeyen küçük alanlar (m), kenarlarındaki uzak yüzeyin ayna görüntüsüyle kapanır."""
     h, w = Z.shape; n, et, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8)); gec = ~m & (o[..., 3] > .5) & (Z < 1e8); kay = np.zeros((h, w), bool); k5 = np.ones((5, 5), np.uint8)
@@ -186,7 +191,7 @@ class Gemi:
         if self.ad == "b" and bos.any(): o, ZM = yama(o, ZM, bos)
         dolu = (o[..., 3] > .9).astype(np.float32); n8 = cv2.boxFilter(dolu, -1, (3, 3), normalize=False); m = (o[..., 3] < .5) & (n8 >= 6)      # tek piksellik delikler komşulardan kapanır
         if m.any(): q = cv2.boxFilter(o * dolu[..., None], -1, (3, 3), normalize=False) / np.maximum(n8, 1)[..., None]; zq = cv2.boxFilter(np.where(dolu > 0, np.minimum(ZM, 5e4), 0).astype(np.float32), -1, (3, 3), normalize=False) / np.maximum(n8, 1); o = np.where(m[..., None], q, o).astype(np.float32); ZM = np.where(m, zq, ZM).astype(np.float32)
-        return beneksiz(o, ZM), ZM, NO, P1, L1
+        return beneksiz(o, ZM), yapistir(ZM) if self.ad == "x" else ZM, NO, P1, L1
 
 
 def hiz(Z, NO, ad, f, P1, L1, W, H, sure=.5):

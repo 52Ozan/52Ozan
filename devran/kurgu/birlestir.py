@@ -24,7 +24,8 @@ def odak_disi(a, d):
 
 
 def alan(b, Z, zf, A):
-    """Alan derinliği: zf (m) uzaklığına odaklı merceğin bulanıklığı; sonsuzdaki leke A piksel. Uzaktan yakına katman katman: her katman kendi rengiyle çevresine taşar, arkadakiler öndekinin altında da sürer."""
+    """Alan derinliği: zf (m) uzaklığına odaklı merceğin bulanıklığı; sonsuzdaki leke A piksel. Uzaktan yakına katman katman: her katman kendi rengiyle çevresine taşar, arkadakiler öndekinin altında da sürer.
+    Bir katmanın örtmesi, bulanık payının kendisi ile arkasında kalanların toplamına oranıdır: boş katman hiçbir şey örtmez, kesintisiz yüzeyde ise dikiş kalmaz."""
     c = (A * (1 - zf / np.clip(Z, .15, 1e4))).astype(np.float32); K = [k for k in (13., 9., 6.5, 4.5, 3., 1.8, 0., -1.8, -3., -4.5, -6.5, -9., -12.5, -17., -23.) if c.min() - 4 < k < c.max() + 4 or k == 0]; o = np.zeros_like(b); D = lambda q, k: odak_disi(q, abs(k)) if abs(k) >= 1.2 else q; h, w = c.shape
     ort = lambda i: np.clip((K[i - 1] - c) / (K[i - 1] - K[i]), 0, 1) if 0 < i < len(K) else np.full(c.shape, float(i == 0), np.float32)       # i. katmanda ya da daha yakında olan pay
     def genis(q):                                                          # renkler öndeki nesnenin altına doğru sürer
@@ -32,7 +33,7 @@ def alan(b, Z, zf, A):
     for i, k in enumerate(K):
         C_ = ort(i); m = C_ - ort(i + 1)
         if m.max() <= 0: continue
-        bm = b * m[..., None]; t = D(m, k) + genis(m); r = (D(bm, k) + genis(bm)) / np.maximum(t, 1e-9)[..., None]; a = (np.clip(D(C_, k), 0, 1) * np.clip(t * 1e6, 0, 1))[..., None]; o = o * (1 - a) + r * a
+        bm = b * m[..., None]; t = np.maximum(D(m, k) + genis(m), 0); u = np.maximum(D(1 - C_, k) + genis(1 - C_), 0); r = (D(bm, k) + genis(bm)) / np.maximum(t, 1e-9)[..., None]; a = (t / np.maximum(t + u, 1e-9) * np.clip(t * 1e6, 0, 1))[..., None]; o = o * (1 - a) + r * a
     return o.astype(np.float32)
 
 
