@@ -94,11 +94,25 @@ def doldur(g, z, no, tur=3):
     zi = np.where(z > 5e4, 0, z); e = cv2.dilate(zi.astype(np.float32), np.ones((3, 3), np.uint8)); m = cv2.dilate(no, np.ones((3, 3), np.uint8)); k = (z > 5e4) & (e > 0); return np.where(k, e, z).astype(np.float32), np.where(k, m, no)
 
 
+def arka_ayikla(g, z):
+    """Önündeki cismin kenarına bitişik arka pikseller iki rengin karışımıdır; arka yüzeyle taşınınca siluetin yanında benek bırakır. Renkleri aynı yüzeyin temiz komşularından alınır."""
+    zi = np.minimum(z, 5e4).astype(np.float32); m = (zi > cv2.erode(zi, np.ones((3, 3), np.uint8)) * 1.012 + .015) & (zi < 4.9e4); y, x = np.nonzero(m)
+    if not len(y): return g
+    h, w = z.shape; z0 = zi[y, x]; top = np.zeros((len(y), 4), np.float32); ag = np.zeros(len(y), np.float32)
+    for b in range(-3, 4):
+        for a in range(-3, 4):
+            r = a * a + b * b
+            if r == 0 or r > 10: continue
+            j, i = np.clip(y + b, 0, h - 1), np.clip(x + a, 0, w - 1); q = (~m[j, i] & (np.abs(zi[j, i] - z0) < .025 * z0 + .05)).astype(np.float32) / r; top += g[j, i] * q[:, None]; ag += q
+    k = ag > 0; g = g.copy(); g[y[k], x[k]] = top[k] / ag[k, None]; return g
+
+
 def beneksiz(o, Z):
     """Siluetlerde taşımadan kalan tek piksellik benekler komşuların ortancasıyla kapanır. Benzer komşusu olan ince çizgilere (ip, tutamak) dokunulmaz."""
     k = np.ones((3, 3), np.uint8); z = np.minimum(Z, 5e4).astype(np.float32); m = cv2.dilate(z, k) > cv2.erode(z, k) * 1.02 + .02; m = cv2.dilate(m.astype(np.uint8), k) > 0; g = np.log1p(np.maximum(o[..., :3], 0).mean(-1) * 8); say = np.zeros(g.shape, np.uint8)
     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)): say += np.abs(g - np.roll(g, (dy, dx), (0, 1))) < .12
-    m &= say <= 1; return np.where(m[..., None], np.dstack([cv2.medianBlur(np.ascontiguousarray(o[..., c], np.float32), 3) for c in range(4)]), o).astype(np.float32) if m.any() else o
+    b = m & (say <= 1); o = np.where(b[..., None], np.dstack([cv2.medianBlur(np.ascontiguousarray(o[..., c], np.float32), 3) for c in range(4)]), o).astype(np.float32) if b.any() else o
+    e = cv2.dilate(z, k) > cv2.erode(z, k) * 1.012 + .015; e = cv2.GaussianBlur(e.astype(np.float32), (3, 3), .7)[..., None]; return o * (1 - e) + cv2.GaussianBlur(o, (3, 3), .62) * e
 
 
 class Gemi:
@@ -113,7 +127,7 @@ class Gemi:
                 x, y = -yer[0] % b, -yer[1] % b; g = g[y:, x:]; h_, w_ = g.shape[0] // b, g.shape[1] // b; g = cv2.resize(g[:h_ * b, :w_ * b], (w_, h_), interpolation=cv2.INTER_AREA); z = z[y + b // 2::b, x + b // 2::b][:h_, :w_].copy(); no0 = no0[y + b // 2::b, x + b // 2::b][:h_, :w_].copy(); yer = [(yer[0] + x) // b, (yer[1] + y) // b]
             for _ in range(2):
                 if min(z.shape) > 8: z, no0, _s = cam_ayikla(z, no0)
-            z, no = doldur(g, z, no0); s = C.durum(self.ad, k / C.FPS); P = kamera(s, self.W, self.H); self.bel[k] = (g, z, no, tuple(yer), P, C.dunya(s))
+            z, no = doldur(g, z, no0); g = arka_ayikla(g, z); s = C.durum(self.ad, k / C.FPS); P = kamera(s, self.W, self.H); self.bel[k] = (g, z, no, tuple(yer), P, C.dunya(s))
             if len(self.bel) > 5: self.bel.pop(min(self.bel, key=lambda a: abs(a - k) if a != k else -1) if False else max(self.bel, key=lambda a: abs(a - k)))
         return self.bel[k]
 
