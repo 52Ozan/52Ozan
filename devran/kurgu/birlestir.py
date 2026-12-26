@@ -5,7 +5,7 @@ python birlestir.py a,b --arka klasor --gemi klasor --cikti klasor [--faz 0/2] [
 import argparse, math, os, sys, time
 import numpy as np, cv2
 YER = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [YER, os.path.join(YER, "..", "blender"), os.path.join(YER, "..", "motor")]
-import cekimler as C, ara, renk, huzme
+import cekimler as C, ara, canli, renk, huzme
 W, H = C.W0, C.H0
 yay = C.yay
 
@@ -101,8 +101,11 @@ class Kurgu:
                 q = np.load(y); x0, y0, x1, y1 = (int(v) for v in q["kutu"]); n = lambda a, b, u: np.minimum(np.where(a > 0, np.arange(b - a) + .5, 99), np.where(b < u, b - a - .5 - np.arange(b - a), 99)); m = np.minimum(n(y0, y1, g.shape[0])[:, None], n(x0, x1, g.shape[1])[None]); m = np.clip(m / 10., 0, 1)[..., None].astype(np.float32); g = g.copy(); g[y0:y1, x0:x1] = g[y0:y1, x0:x1] * (1 - m) + ortu(q["g"]) * m
             g = buyut(g, W, H); b = odak_disi(b, C.bulanik(s) * W / C.W0); b = b * (1 - g[..., 3:4]) + g[..., :3]
         elif ad in C.GEMILI:
-            if ad not in self.G: self.G = {ad: ara.Gemi(self.g, ad, W, H)}
-            g, Z, NO, P1, L1 = self.G[ad].kare(f); v = ara.hiz(Z, NO, ad, f, P1, L1, W, H); g = ara.suzdur(g, v); b = b * (1 - np.clip(g[..., 3:4], 0, 1)) + g[..., :3]
+            canli_ = ad == "e" and os.path.isdir(self.g + "_e")               # bahçede adım atanlar ayrı çekildi (canli.py)
+            if ad not in self.G: self.G = {ad: ara.Gemi(self.g + "_e" * canli_, ad, W, H)}
+            g, Z, NO, P1, L1 = self.G[ad].kare(f)
+            if canli_: g, Z, NO = canli.yerlestir(self.g + "_e", f, g, Z, NO, P1, L1)
+            v = ara.hiz(Z, NO, ad, f, P1, L1, W, H); g = ara.suzdur(g, v); b = b * (1 - np.clip(g[..., 3:4], 0, 1)) + g[..., :3]
             if s["guc"] > .004: b = huzme.ekle(b, s, Z)
             if "kopma" in s: self.kir = self.kir or Kirinti(); b = self.kir.ciz(b, s, Z)
         return b, s

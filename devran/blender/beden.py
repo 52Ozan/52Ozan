@@ -281,21 +281,26 @@ def hazirla(D, ad, q):
     return O
 
 
+def diz(C, ad, q, O):
+    """Kişinin parçalarını kaydedilecek düz dizilere çevirir."""
+    ks = lambda F: np.array([tuple(f) + (-1,) * (4 - len(f)) for f in F], np.int32).reshape(-1, 4)
+    for k, v in O.items():
+        if k == "W_on": continue
+        if isinstance(v, dict) and "F" in v:
+            X, F, i = sikistir(v["V"], v["F"]); C[f"{ad}/{k}/V"] = X.astype(np.float32); C[f"{ad}/{k}/F"] = ks(F)
+            if q.get("ayir") and k in ("ten", "ust"): C[f"{ad}/{k}/on"] = O["W_on"][v["i"] if k == "ust" else i][... if k == "ten" else i].astype(np.float16)
+            if k == "ten": C[f"{ad}/ten/dudak"] = v["dudak"][i].astype(np.float16); C[f"{ad}/ten/kas"] = v["kas"][i].astype(np.float16)
+        elif isinstance(v, dict) and "S" in v: C[f"{ad}/{k}/S"] = np.round(v["S"] * 16000).astype(np.int16); [C.__setitem__(f"{ad}/{k}/bag", v["bag"]) for _ in (1,) if "bag" in v]
+        elif k.startswith("goz_"): C[f"{ad}/{k}"] = np.r_[v["c"], v["r"], v["yon"]]
+        elif k.startswith("el_"): C[f"{ad}/{k}"] = np.stack([v["p"], v["u"], v["y"]])
+        elif k == "bas": C[f"{ad}/bas"] = np.concatenate([v["m"][None], v["g"]])
+        elif k == "ayir": [C.__setitem__(f"{ad}/ayir/{a}", np.asarray(b[0])) for a, b in v.items()]
+
+
 def yaz(anny, dosya=DOSYA):
-    D = Veri(anny); C = {}; ks = lambda F: np.array([tuple(f) + (-1,) * (4 - len(f)) for f in F], np.int32).reshape(-1, 4)
+    D = Veri(anny); C = {}
     for ad, q in HEPSI().items():
-        O = hazirla(D, ad, q)
-        for k, v in O.items():
-            if k == "W_on": continue
-            if isinstance(v, dict) and "F" in v:
-                X, F, i = sikistir(v["V"], v["F"]); C[f"{ad}/{k}/V"] = X.astype(np.float32); C[f"{ad}/{k}/F"] = ks(F)
-                if q.get("ayir") and k in ("ten", "ust"): C[f"{ad}/{k}/on"] = O["W_on"][v["i"] if k == "ust" else i][... if k == "ten" else i].astype(np.float16)
-                if k == "ten": C[f"{ad}/ten/dudak"] = v["dudak"][i].astype(np.float16); C[f"{ad}/ten/kas"] = v["kas"][i].astype(np.float16)
-            elif isinstance(v, dict) and "S" in v: C[f"{ad}/{k}/S"] = np.round(v["S"] * 16000).astype(np.int16); [C.__setitem__(f"{ad}/{k}/bag", v["bag"]) for _ in (1,) if "bag" in v]
-            elif k.startswith("goz_"): C[f"{ad}/{k}"] = np.r_[v["c"], v["r"], v["yon"]]
-            elif k.startswith("el_"): C[f"{ad}/{k}"] = np.stack([v["p"], v["u"], v["y"]])
-            elif k == "bas": C[f"{ad}/bas"] = np.concatenate([v["m"][None], v["g"]])
-            elif k == "ayir": [C.__setitem__(f"{ad}/ayir/{a}", np.asarray(b[0])) for a, b in v.items()]
+        diz(C, ad, q, hazirla(D, ad, q))
         print(ad, {k: len(C[f"{ad}/{k}/V"]) for k in ("ten", "ust", "alt", "hirka", "yazma") if f"{ad}/{k}/V" in C}, flush=True)
     os.makedirs(os.path.dirname(dosya), exist_ok=True); np.savez_compressed(dosya, **C); print(dosya, round(os.path.getsize(dosya) / 1e6, 2), "MB")
 

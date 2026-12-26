@@ -224,6 +224,11 @@ def halka(t, yari=6., n=13):
     return t * (1 - m[..., None]) + o * np.float32(1 / ag) * m[..., None]
 
 
+def noktasiz(t, r=2, e=.0007):
+    """Işın adımlarının serpilmesinden kalan ince nokta dokusu: rehberli süzgeç. Bulut kenarı, halka, parlak lif gibi büyük farklar olduğu gibi kalır. t: _T uzayında kare."""
+    k = lambda q: cv2.GaussianBlur(q, (2 * r + 1, 2 * r + 1), 1.05); Y = t[..., :3] @ np.float32([.3, .59, .11]); m = k(Y); v = k(Y * Y) - m * m; ort = k(t); A = (k(t * Y[..., None]) - ort * m[..., None]) / (v + np.float32(e))[..., None]; return k(A) * Y[..., None] + k(ort - A * m[..., None])
+
+
 class Arka:
     """Bir çekimin seyrek kara delik karelerinden istenen kareyi kurar (RGB + yıldız geçirgenliği)."""
     def __init__(self, kls, ad):
@@ -231,7 +236,7 @@ class Arka:
 
     def oku(self, k):
         if k not in self.bel:
-            t = _T(np.minimum(np.nan_to_num(np.load(f"{self.kls}/{self.ad}_{k:04d}_a.npz")["a"].astype(np.float32), posinf=200), 200)); self.bel[k] = halka(t, 3. if self.ad == "h" else 6.)
+            t = _T(np.minimum(np.nan_to_num(np.load(f"{self.kls}/{self.ad}_{k:04d}_a.npz")["a"].astype(np.float32), posinf=200), 200)); self.bel[k] = halka(noktasiz(t), 3. if self.ad == "h" else 6.)
             if len(self.bel) > 3: self.bel.pop(min(self.bel))
         return self.bel[k]
 
