@@ -129,14 +129,19 @@ def kume3(r, c, q, n, kabuk=.55):
     d = birim(r.normal(0, 1, (n, 3))); k = r.uniform(kabuk, 1, n) * (1 + .22 * np.sin(d[:, 0] * 5 + c[0] * 7) * np.sin(d[:, 1] * 4 + c[1] * 5)); return np.asarray(c, float) + d * k[:, None] * np.asarray(q, float)
 
 
+def salkim(o, p0, a, m, g, ham):
+    """Domates salkımı: p0'dan a yönüne sarkan sapta m meyve; ham: sapın neresinden sonrası ham."""
+    r = o.r; e = np.array([math.cos(a), math.sin(a), 0]); L = np.linspace(0, 1, 7); K = np.array([np.asarray(p0) + e * g * t ** .7 - np.array([0, 0, .24 * t ** 1.8]) for t in L]); o.boru(K, .0035, "yaprak", 5); s = np.array([-e[1], e[0], 0])
+    for i in range(m):
+        t = .34 + .66 * i / max(m - 1, 1); p = np.array([np.interp(t, L, K[:, c]) for c in range(3)]); q = r.uniform(.034, .050) * (1.12 - .25 * t); c = p + s * (.95 * q * (-1) ** i) + e * q * .25 - np.array([0, 0, q * .95]); u = meyve(o, c, q, "domates" if t < ham else "yesil", (p - c) * .6 + np.array([0, 0, q])); o.boru([u, (u + p) / 2 + s * .004, p], .0022, "yaprak", 4)
+
+
 def domates(o, x, y, h=1.5):
     """Sırığa bağlı domates: dış yüzeyde bileşik yapraklar, salkımlar halinde meyve (dipte olgun, uçta ham)."""
     r = o.r; o.boru([(x, y, 0), (x + r.normal(0, .01), y, h + .15)], .013, "dal", 7); P = np.array([(x + .018 * math.cos(k * 1.9), y + .018 * math.sin(k * 1.9), k * h / 9) for k in range(10)]); o.boru(P, np.linspace(.009, .004, 10), "yaprak", 6)
     n = 58; z = r.uniform(.10, 1, n) ** .85 * h; w = .16 * (1 - .4 * z / h) * r.uniform(.1, 1., n); a = r.random(n) * 6.28; bilesik(o, np.stack([x + np.cos(a) * w, y + np.sin(a) * w, z + .05], 1), .25, "yaprak", (-.25, .75), a + r.normal(0, .35, n))
     for k in range(r.integers(3, 5)):
-        z = (.24 + .19 * k + r.uniform(-.05, .05)) * h; a = r.random() * 6.28; e = np.array([math.cos(a), math.sin(a), 0]); m = int(r.integers(3, 6)); g = (.17 - .03 * k) * r.uniform(.9, 1.2); K = np.array([(x, y, z) + e * g * t ** .7 - np.array([0, 0, .24 * t ** 1.8]) for t in np.linspace(0, 1, 7)]); o.boru(K, .0035, "yaprak", 5); s = np.array([-e[1], e[0], 0]); ham = r.uniform(.45, 1.15)
-        for i in range(m):
-            t = .34 + .66 * i / max(m - 1, 1); p = K[0] * 0 + np.array([np.interp(t, np.linspace(0, 1, 7), K[:, c]) for c in range(3)]); q = r.uniform(.034, .050) * (1.12 - .25 * t); c = p + s * (.95 * q * (-1) ** i) + e * q * .25 - np.array([0, 0, q * .95]); u = meyve(o, c, q, "domates" if t < ham else "yesil", (p - c) * .6 + np.array([0, 0, q])); o.boru([u, (u + p) / 2 + s * .004, p], .0022, "yaprak", 4)
+        salkim(o, (x, y, (.24 + .19 * k + r.uniform(-.05, .05)) * h), r.random() * 6.28, int(r.integers(3, 6)), (.17 - .03 * k) * r.uniform(.9, 1.2), r.uniform(.45, 1.15))
 
 
 def marul(o, x, y, q, mat):
@@ -226,6 +231,9 @@ def ana_blok(o):
         yatak(o, 5.5, 12.3, y - .42, y + .42)
         for x in np.arange(5.85, 12.2, .52): domates(o, x + r.normal(0, .03), y + r.normal(0, .03), r.uniform(1.15, 1.6)) if y != -2.35 else [marul(o, x + dx, y + dy, r.uniform(.9, 1.25), "yaprak2" if (int(x * 2) % 3) else "mor") for dx in (0, .26) for dy in (-.24, .0, .24)]
     yatak(o, 5.5, 12.3, 2.25, 3.05); [domates(o, x, 2.65, r.uniform(1.2, 1.6)) for x in np.arange(5.85, 12.2, .55)]; [aycicegi(o, x, 4.15 + r.normal(0, .08), r.uniform(1.6, 2.1)) for x in np.arange(5.6, 12.4, .62)]
+    r_, o.r = o.r, np.random.default_rng(77)                               # yoldan geçene (ve kameraya) bakan yandaki olgun salkımlar
+    for x, z, m in ((8.32, 1.04, 5), (8.02, .80, 5), (7.70, 1.12, 5), (7.36, .84, 5), (7.05, 1.10, 5), (6.72, .88, 5), (6.40, 1.08, 4), (6.08, .84, 4)): salkim(o, (x, -.88, z), .88 + .2 * o.r.normal(), m, .22, .97)
+    o.r = r_
     for x, y in ((7.9, 1.62), (8.5, 1.66), (10.4, 1.6)):               # kasalar dolusu domates
         o.kutu((x, y, .03), (.52, .36, .03), "sandik", None, .005); [o.kutu((x + a * .25, y, .12), (.02, .36, .18), "sandik", None, .004) for a in (-1, 1)]; [o.kutu((x, y + a * .175, .12), (.52, .02, .18), "sandik", None, .004) for a in (-1, 1)]; [meyve(o, (x + a * .088 - .20, y + b * .088 - .13, .15 + r.uniform(0, .05)), .047, "domates", r.normal(0, .6, 3) + (0, 0, 1)) for a in range(5) for b in range(4)]
     # 2) çay sofrası (x -2.8 .. 4.5)
