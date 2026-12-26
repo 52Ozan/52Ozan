@@ -32,12 +32,13 @@ def _tara(z, no, M, W, H, x0, y0, serit):
         for j in range(h - 1):
             for i in range(w - 1):
                 n = no[j, i]
-                if D[j, i] < 0 or D[j, i + 1] < 0 or D[j + 1, i] < 0 or D[j + 1, i + 1] < 0 or no[j, i + 1] != n or no[j + 1, i] != n or no[j + 1, i + 1] != n: continue
+                if D[j, i] < 0 or D[j, i + 1] < 0 or D[j + 1, i] < 0 or D[j + 1, i + 1] < 0: continue
+                karma = no[j, i + 1] != n or no[j + 1, i] != n or no[j + 1, i + 1] != n                      # ayrı hareket eden iki parçanın sınırı
                 y1 = min(Y[j, i], Y[j, i + 1], Y[j + 1, i], Y[j + 1, i + 1]); y2 = max(Y[j, i], Y[j, i + 1], Y[j + 1, i], Y[j + 1, i + 1])
                 if y2 < ya - 1 or y1 > yb: continue
                 x1 = min(X[j, i], X[j, i + 1], X[j + 1, i], X[j + 1, i + 1]); x2 = max(X[j, i], X[j, i + 1], X[j + 1, i], X[j + 1, i + 1]); dm = min(D[j, i], D[j, i + 1], D[j + 1, i], D[j + 1, i + 1]); dM = max(D[j, i], D[j, i + 1], D[j + 1, i], D[j + 1, i + 1])
                 if x2 < 0 or x1 > W - 1 or x2 - x1 > 24 or y2 - y1 > 24: continue
-                if dM > dm * 1.06 + .02 and (x2 - x1 > 1.8 or y2 - y1 > 1.8):                               # derinlik uçurumu: açılan yarık, uzaktaki yüzeyin rengiyle yedeğe yazılır
+                if karma or dM > dm * 1.06 + .02 and (x2 - x1 > 1.8 or y2 - y1 > 1.8):                               # derinlik uçurumu: açılan yarık, uzaktaki yüzeyin rengiyle yedeğe yazılır
                     if D[j, i] == dM: fu, fv = i, j
                     elif D[j, i + 1] == dM: fu, fv = i + 1, j
                     elif D[j + 1, i] == dM: fu, fv = i, j + 1
@@ -76,7 +77,7 @@ def cam_ayikla(z, no):
                     elif q < 5e4:
                         uzak += 1; u = a * a + b * b
                         if u < yakin: yakin = u; bz = q; bn = no[j + b, i + a]
-            if ayni <= 6 and uzak >= 15: zo[j, i] = bz; mo[j, i] = bn; say[j] += 1
+            if ayni <= 4 and uzak >= 15: zo[j, i] = bz; mo[j, i] = bn; say[j] += 1
     return zo, mo, say.sum()
 
 

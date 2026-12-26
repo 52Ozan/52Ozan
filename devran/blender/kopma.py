@@ -5,7 +5,8 @@ import cekimler as C
 R_H = 38.0                             # gemi.R (gemi.py Blender ister, bu dosyayı kurgu da kullanır)
 N = 210
 _r = np.random.default_rng(77)
-A0 = _r.uniform(0, 2 * math.pi, N); YUZ = _r.choice(3, N, p=[.45, .3, .25]); T0 = np.sort(2.2 + 11.3 * _r.random(N) ** .75); _b = 1.5 + 4.2 * _r.random(N) ** 2.2; BOY = np.stack([_b, _b * _r.uniform(.45, .85, N), .10 + .022 * _b], 1)      # çoğu küçük, birkaçı kapı kadar büyük; EK = _r.normal(0, 1, (N, 3)); EK /= np.linalg.norm(EK, axis=1, keepdims=True); HIZ = _r.uniform(.4, 2.6, N); SAC = _r.normal(0, 1, (N, 3)) * [1.1, 1.1, 1.1]; X0 = _r.uniform(-1, 1, N)
+A0 = _r.uniform(0, 2 * math.pi, N); YUZ = _r.choice(3, N, p=[.45, .3, .25]); T0 = np.sort(2.2 + 11.3 * _r.random(N) ** .75); _b = 1.5 + 4.2 * _r.random(N) ** 2.2; BOY = np.stack([_b, _b * _r.uniform(.45, .85, N), .10 + .022 * _b], 1)                    # çoğu küçük, birkaçı kapı kadar büyük
+EK = _r.normal(0, 1, (N, 3)); EK /= np.linalg.norm(EK, axis=1, keepdims=True); HIZ = _r.uniform(.4, 2.6, N); SAC = _r.normal(0, 1, (N, 3)) * [1.1, 1.1, 1.1]; X0 = _r.uniform(-1, 1, N)
 MALZ = [("beyaz", "koyu", "gri", "beyaz")[k] for k in _r.integers(0, 4, N)]
 
 
