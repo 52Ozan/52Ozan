@@ -109,7 +109,7 @@ YAZI = [
     *_iki(87.6, 95.8, "Dönen her şeyin ortasında", "bir *karanlık* vardır.", golge=.9),
     satir("DEVRAN", 99.4, 106.4, y=.83, x=.045, px=44, tip="bilgi2", aralik=.30, hiza="sol"), satir("214 kişi  ·  yedinci yıl", 100.2, 106.4, y=.895, x=.045, px=32, tip="bilgi", aralik=.06, hiza="sol"),
     *_tek(111.6, 115.4, "— Orada ne var?", y=.935, px=60, golge=.9), *_tek(115.9, 121.7, "— Hiçbir şey. Ama her şey onun çevresinde *dönüyor*.", y=.935, px=60, golge=.9),
-    *_iki(151.2, 159.6, "Annemin boncuğu", "hep *aşağıyı* gösterirdi.", golge=.95),
+    *_iki(151.2, 159.6, "Annemin boncuğu", "hep *aşağıyı* gösterirdi.", golge=1.5),
     *_iki(163.4, 170.8, "Biz döndük, gökyüzü döndü.", "O hiç *kıpırdamadı*.", ara=2.2, golge=.9),
     *_iki(174.0, 180.8, "Çocuklarımız Dünya'yı", "yalnızca *masallardan* biliyordu.", golge=.9),
     *_iki(183.6, 191.8, "Her sabah aynı pencereden", "aynı *karanlığa* uyandılar.", x=.735, golge=.9),
@@ -120,14 +120,14 @@ YAZI = [
     *_iki(289.4, 297.6, "O her gece", "ışığı *açık* bıraktı."), *_tek(307.2, 312.9, "Bir gece, ışık *yanmadı*."),
     *_iki(317.0, 322.8, "Uzayı görebilseydik,", "bir *nehir* görürdük.", golge=1.5), *_tek(323.8, 328.0, "Işık da o nehirde yüzer.", golge=1.3), *_iki(329.2, 336.2, "Ama ufkun ötesinde nehir,", "*ışıktan* hızlı akar.", golge=1.5),
     *_tek(341.0, 348.6, "Döne döne *indik*.", px=72),
-    *_tek(353.6, 357.4, "Ona bir *ışık* gönderdim.", golge=.95), *_iki(358.2, 363.2, "Her yanışı bir öncekinden", "*geç* ulaştı.", golge=.95), *_tek(364.0, 367.3, "Sonuncusu hâlâ *yolda*.", golge=.95),
-    *_iki(369.6, 377.0, "Ayaklarımız, başımızdan", "daha hızlı *düşüyordu*.", golge=.95),
-    *_iki(386.6, 391.2, "Annemin boncuğu", "bu kez *onu* gösterdi.", golge=.95), *_tek(391.9, 395.2, "Aşağısı artık *orasıydı*.", golge=.95),
+    *_tek(353.6, 357.4, "Ona bir *ışık* gönderdim.", golge=1.7), *_iki(358.2, 363.2, "Her yanışı bir öncekinden", "*geç* ulaştı.", golge=1.7), *_tek(364.0, 367.3, "Sonuncusu hâlâ *yolda*.", golge=1.7),
+    *_iki(369.6, 377.0, "Ayaklarımız, başımızdan", "daha hızlı *düşüyordu*.", golge=1.6),
+    *_iki(386.6, 391.2, "Annemin boncuğu", "bu kez *onu* gösterdi.", golge=1.8), *_tek(391.9, 395.2, "Aşağısı artık *orasıydı*.", golge=1.8),
     *_tek(403.6, 406.0, "Ufukta bir *duvar* yok.", y=.46, x=.235, px=58), *_tek(406.5, 408.6, "Bir *ses* yok.", y=.46, x=.235, px=58), *_tek(409.0, 411.4, "Yalnızca *dönüş* yok.", y=.46, x=.235, px=58),
-    *_tek(414.2, 418.0, "Arkama baktım.", golge=.9), *_iki(418.8, 425.4, "Bütün evren", "bir *yüzük* kadar kalmıştı.", golge=.9),
-    *_tek(432.4, 439.6, "Önümdeyse yalnızca *o* vardı."),
+    *_tek(414.2, 418.0, "Arkama baktım.", golge=1.5), *_iki(418.8, 425.4, "Bütün evren", "bir *yüzük* kadar kalmıştı.", golge=1.5),
+    *_tek(432.4, 439.6, "Önümdeyse yalnızca *o* vardı.", golge=1.8),
     *_iki(445.0, 452.4, "Direndikçe gökyüzü küçüldü.", "Bir *boncuk* kadar kaldı.", ara=2.6), *_tek(453.8, 457.8, "Sonra direnmeyi *bıraktım*."), *_iki(460.6, 467.6, "Ve bütün yıldızlar", "çembere *döndü*."),
-    *_tek(479.0, 487.6, "Işık bile burada *döner*.", px=72)]
+    *_tek(479.0, 487.6, "Işık bile burada *döner*.", px=72, golge=1.7)]
 for _i, _m in enumerate(("Gece *döner*.", "Dünya *döner*.", "Mevsim *döner*.", "Saat *döner*.", "Gemi *döner*.", "Işık *döner*.", "Karanlık bile *döner*.")): _t = 489.375 + _i * 1.5 * V; YAZI += [satir(_m, _t + .25, _t + 1.5 * V - .12, y=.885, px=78, golge=.95, gel=.35, git=.28, adim=.018)]
 YAZI += [
     *_iki(529.4, 535.0, "Dışarıdan bakan biri için", "hiç *düşmedik*.", y=.78), *_iki(535.8, 541.0, "Hâlâ oradayız.", "Ufkun *kıyısında*.", y=.78),
