@@ -51,9 +51,9 @@ class Temiz(ara.Gemi):
         e = cv2.GaussianBlur((cv2.dilate(self.M[k].astype(np.uint8), np.ones((3, 3), np.uint8)) - cv2.erode(self.M[k].astype(np.uint8), np.ones((3, 3), np.uint8))).astype(np.float32), (3, 3), .8)[..., None]; ic = z < 5e4; g = np.where(ic[..., None], g * (1 - e) + cv2.GaussianBlur(g, (3, 3), .9) * e, g); return g.astype(np.float32), z, no, int(m.sum())
 
 
-def yerlestir(kls, f, o, Z, NO, P, L):
+def yerlestir(kls, f, o, Z, NO, P, L, cekim="e"):
     """f karesindeki kişileri bahçeye koyar."""
-    d = f"{kls}/e_{f:04d}_y.npz"
+    d = f"{kls}/{cekim}_{f:04d}_y.npz"
     if not os.path.exists(d): return o, Z, NO
     Q = np.load(d); o, Z, NO = o.copy(), Z.copy(), NO.copy(); H, W = Z.shape
     for no, (ad, _, _) in PARCA.items():                                       # önce gölgeler: yalnız zemine yakın yüzeylere düşer

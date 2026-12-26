@@ -83,7 +83,10 @@ class Gemi:
         n = self.MT; L = C.dunya(s); self.kok.matrix_world = mathutils.Matrix((L[2]).tolist()); self.don.rotation_euler = (s["don"], 0, 0); kop = "kopma" in s; self.kolL.hide_render = not kop
         if kop:
             for i, o in enumerate(self.levha): o.matrix_world = mathutils.Matrix(L[3 + i].tolist())
-        for i, o in enumerate(self.kisi): o.matrix_world = mathutils.Matrix(L[3 + i].tolist())
+        for i, o in enumerate(self.kisi):
+            o.matrix_world = mathutils.Matrix(L[3 + i].tolist()); g = s["ad"] == "x" and 3 + i in (4, 8, 10)        # bahçede adım atanlar ayrı çekilir (yuru.py)
+            if o.hide_render != g:
+                for q in (o, *o.children_recursive): q.hide_render = g
         g = lambda ad: n[ad].node_tree.nodes["Güç"].outputs[0]; g("alev").default_value = 7 * s["guc"]; g("huzme").default_value = 1.5 * s["guc"]
         for o in self.bpy.data.objects:
             if "hüzme" in o.name: o.hide_render = True          # motor huzmeleri birleştirmede hacim olarak çizilir

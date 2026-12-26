@@ -18,15 +18,38 @@ def _yuru(x0, y0, x1, y1, v, t0=0.):
     return lambda t: (x0 + (x1 - x0) * v * (t - t0) / d, y0 + (y1 - y0) * v * (t - t0) / d, .018 * abs(math.sin(v * (t - t0) * 4.4)), yon + .06 * math.sin(v * (t - t0) * 4.4))
 def _seksek(t):
     q = max(0., t - 5.4) / .62; i = min(int(q), 7); u = min(q - i, 1.) if i < 7 else 0.; ad = .427; z = .30 * 4 * u * (1 - u) if q > 0 else 0.; return -9.98 + ad * (i + u), .62, z + .02, .0
+def _zipla(x, y, yon, T=.62, h=.15):
+    """Sevinçten zıplayan çocuk: ayak yerde 0,2 s, havada 0,42 s."""
+    def f(t): u = max(0., (t / T) % 1. - .32) / .68; return x, y, 4 * h * u * (1 - u), yon + .10 * math.sin(1.3 * t)
+    return f
 def _ucak(t): a = 1.05 * t + 1.2; return -6.0 + 1.25 * math.cos(a), -2.35 + 1.05 * math.sin(a), .03 * abs(math.sin(t * 9)), a + math.pi / 2 + .05
 
 
-YOL = dict(bahcivan=_sabit(8.3, 1.60, math.pi * .5), sepetli=_yuru(9.5, .42, 2., .55, .75), anne=_sabit(1.95, -.70, -2.5), dede=_sabit(-.55, -1.70, .15), nine=_sabit(1.05, -2.40, 1.8), kiz=_seksek, oglan=_sabit(-10.75, 1.15, -.2), ucak=_ucak, baba=_sabit(-7.4, 2.05, -2.0))
+YOL = dict(bahcivan=_sabit(8.3, 1.60, math.pi * .5), sepetli=_yuru(9.5, .42, 2., .55, .75), anne=_sabit(1.95, -.70, -2.5), dede=_sabit(-.55, -1.70, .15), nine=_sabit(1.05, -2.40, 1.8), kiz=_seksek, oglan=_zipla(-10.75, 1.15, -.2), ucak=_ucak, baba=_sabit(-7.4, 2.05, -2.0))
+
+
+def _yum(t, *K):
+    """Anahtarlar (t, değer) arasında yumuşak geçiş."""
+    if t <= K[0][0]: return K[0][1]
+    for (a, x), (b, y) in zip(K, K[1:]):
+        if t < b: u = (t - a) / (b - a); return x + (y - x) * u * u * (3 - 2 * u)
+    return K[-1][1]
+
+
+# Oturanların başı gövdeden ayrı döner: boynun kişi içindeki yeri, başın duruştaki yönü, t -> (sola +, aşağı +) açı
+BAS = dict(anne=((0.065, -0.001, 0.709), 0.36, lambda t: (_yum(t, (3., -.10), (4.4, .16), (6.4, .12), (7.8, -.12), (9.6, -.10), (11.2, -.52), (14.6, -.46), (16.6, -.30)) + .02 * math.sin(1.7 * t), .03 * math.sin(2.3 * t + 1) + _yum(t, (4., .05), (5.2, -.08), (7., .04), (11., -.06)))),
+           dede=((0.082, 0.003, 0.700), 0.30, lambda t: (_yum(t, (3., .05), (4.6, -.22), (7.6, -.18), (9.2, .10), (12., .04), (13.4, -.25)) + .02 * math.sin(1.3 * t), -.16 + .05 * math.sin(6.4 * t) * _yum(t, (3.4, 0.), (4.2, 1.), (7.2, 1.), (8., 0.)) + _yum(t, (8., 0.), (9., .10), (10.6, -.04)))),
+           nine=((0.080, -0.000, 0.878), 0.11, lambda t: (_yum(t, (3., 0.), (5., .05), (6.2, -.26), (8.8, -.20), (10.2, .12), (13., .18)) + .015 * math.sin(1.9 * t), _yum(t, (4.6, 0.), (6., -.24), (8.6, -.20), (10., .02), (12.4, -.10)) + .02 * math.sin(2.6 * t))),
+           baba=((0.033, 0.002, 1.594), 0.15, lambda t: (.30 * math.sin(1.05 * t - .4), .04 * math.sin(.8 * t))),
+           oglan=((0.026, 0.000, 1.053), 0.00, lambda t: (.12 * math.sin(2.1 * t), .10 * math.sin(2 * math.pi * t / .62))))
+
+
+def bas4(M, ad, t): (x, y, z), a, f = BAS[ad]; p, q = f(t); T = _T((x, y, z)); return M @ T @ _D((-math.sin(a + p), math.cos(a + p), 0.), q) @ _D((0., 0., 1.), p) @ np.linalg.inv(T)
 
 
 def matrisler(t, am=ANA):
-    """Kişilerin o andaki matrisleri (halka çerçevesinde)."""
-    return [yer4(am, *f(t)) for f in YOL.values()]
+    """Kişilerin o andaki matrisleri (halka çerçevesinde); ardından başlar."""
+    L = {ad: yer4(am, *f(t)) for ad, f in YOL.items()}; return [*L.values(), *(bas4(L[ad], ad, t) for ad in BAS)]
 
 
 # ---------------------------------------------------------------- pencerelerdeki hareket (gövde yakın planı)

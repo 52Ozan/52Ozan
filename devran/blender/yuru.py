@@ -93,12 +93,11 @@ def kutu(ad, M, s, golge=False, W=1920, H=804):
 
 # ---------------------------------------------------------------- sahne
 class Sahne:
-    CAM = .75                                                          # bahçeye camlı tavandan bakılır; ışığın dörtte biri camda kalır (gerçek kareyle ölçüldü)
-
-    def __init__(self, anny):
+    def __init__(self, anny, cekim="e"):
         import bpy, sahne, bahce, malzeme
         from orgu import Orgu
-        self.bpy, self.sahne, self.bahce = bpy, sahne, bahce; self.sc, self.cam = sahne.temiz(); sahne.katmanli(self.sc); self.D = beden.Veri(anny); self.kol = bpy.data.collections.new("Kişiler"); self.sc.collection.children.link(self.kol); self.zem = bpy.data.collections.new("Zemin"); self.sc.collection.children.link(self.zem)
+        self.CAM = .75 if cekim == "e" else 1.                             # e: bahçeye camlı tavandan bakılır; ışığın dörtte biri camda kalır (gerçek kareyle ölçüldü). x: kamera içeride
+        self.cekim = cekim; self.bpy, self.sahne, self.bahce = bpy, sahne, bahce; self.sc, self.cam = sahne.temiz(); sahne.katmanli(self.sc); self.D = beden.Veri(anny); self.kol = bpy.data.collections.new("Kişiler"); self.sc.collection.children.link(self.kol); self.zem = bpy.data.collections.new("Zemin"); self.sc.collection.children.link(self.zem)
         for ad in ("ten_mat", "kumas"):                                    # aynı malzeme her duruş için yeniden kurulmasın
             f, B = getattr(beden, ad), {}; setattr(beden, ad, lambda *a, f=f, B=B, **k: B.setdefault(repr((a, k)), None) or B.__setitem__(repr((a, k)), f(*a, **k)) or B[repr((a, k))])
         self.MT = bahce.hepsi(); self.MT["cam_ic"] = malzeme.camlar("Bardak camı", (.98, .99, .98), .93); o = Orgu(3); bahce.kabuk(o); bahce.duz_kare(o, 4.9, 12.6, -bahce.EN, 0., .003, "karo", 14); bahce.duz_kare(o, 4.9, 12.6, 1.22, bahce.EN, .003, "karo", 14); bahce.duz_kare(o, -3.4, 4.9, -bahce.EN, 0., .006, "tahta", 14); bahce.duz_kare(o, -3.4, 4.9, 1.22, bahce.EN, .006, "tahta", 14); bahce.duz_kare(o, -12.6, -3.4, -bahce.EN, 0., .004, "cim", 14); bahce.duz_kare(o, -12.6, -3.4, 1.22, bahce.EN, .004, "cim", 14); self.yer = bahce.bagla(o, "Zemin", self.MT, self.zem, yol.ANA)
@@ -114,7 +113,9 @@ class Sahne:
         if anah in self.B: return self.B[anah]
         for a in [a for a in self.B if a[0] == "kiz" == ad]:               # seksek duruşları bir kez kullanılır: bellek dolmasın
             O = [self.B[a], *self.B.pop(a).children_recursive]; self.bpy.data.batch_remove([*O, *{o.data for o in O if o.data}])
-        q = copy.deepcopy(beden.HEPSI()[ad + "_e"]); q["P"] = {**q["P"], **P}; q["yere"] = yere; K = {}; beden.diz(K, ad + "_e", q, beden.hazirla(self.D, ad + "_e", q)); d = f"/tmp/_duruş_{os.getpid()}.npz"; np.savez(d, **K); eski = beden.DOSYA; beden.DOSYA = d
+        q = copy.deepcopy(beden.HEPSI()[ad + "_e"]); q["P"] = {**q["P"], **P}; q["yere"] = yere
+        if q["sac"]["tur"] == "kuyruk": q["sac"]["sal"] = .024 * math.cos(2 * math.pi * anah[1] / 32 - .9)        # at kuyruğu adımla sallanır
+        K = {}; beden.diz(K, ad + "_e", q, beden.hazirla(self.D, ad + "_e", q)); d = f"/tmp/_duruş_{os.getpid()}.npz"; np.savez(d, **K); eski = beden.DOSYA; beden.DOSYA = d
         try: k = self.bahce.kisi_kur(ad, self.MT, self.kol)
         finally: beden.DOSYA = eski
         for o in (k, *k.children_recursive): o.pass_index = PARCA[ad]
@@ -122,7 +123,7 @@ class Sahne:
 
     def kisi(self, ad, t):
         """t anındaki kişi: kök nesne ve halka içindeki matrisi."""
-        if ad == "kiz": x, P, yere, z = seksek(t); k = self.durus(ad, (ad, round(t * C.FPS)), P, yere); return k, yol.yer4(yol.ANA, x, .62, z + .004, 0.)
+        if ad == "kiz": t = 0. if t < SEK0 else min(t, SEK0 + 9 * SEK); x, P, yere, z = seksek(t); k = self.durus(ad, (ad, round(t * C.FPS)), P, yere); return k, yol.yer4(yol.ANA, x, .62, z + .004, 0.)
         (x, y, yon), f = (_sepetli if ad == "sepetli" else _ucak)(t); n = 32 if ad == "sepetli" else 20; i = int(round((f % 1.) * n)) % n; P, yere = (poz_yuru if ad == "sepetli" else poz_kos)(i / n); M = yol.yer4(yol.ANA, x, y, .004, yon)
         if ad == "ucak": M[:3, :3] = M[:3, :3] @ eks((1, 0, 0), -.10)       # dönerken içeri yatar
         return self.durus(ad, (ad, i), P, yere), M
@@ -131,9 +132,9 @@ class Sahne:
         """Görünen her kişi için renk (saydam zeminde), derinlik ve gölge çarpanı. Gölge yarı boyda, yalnız doğrudan ışıkla ölçülür."""
         import cv2
         from mathutils import Matrix
-        s = C.durum("e", f / C.FPS); L = C.dunya(s)[1]; R = L[:3, :3]; self.sahne.kamera(self.cam, R.T @ (np.asarray(s["kam"], float) - L[:3, 3]), np.asarray(s["ax"], float) @ R, s["mm"]); S = []; Q = {}; c = self.sc.cycles; d = f"/tmp/_y{os.getpid()}.exr"; sn = lambda b: (b[0] / W, b[1] / W, 1 - b[3] / H, 1 - b[2] / H); gor = lambda O, v: [setattr(o, "visible_camera", v) for o in O]
+        s = C.durum(self.cekim, f / C.FPS); T = s["t"] + s.get("kisi", 0.); L = C.dunya(s)[1]; R = L[:3, :3]; self.sahne.kamera(self.cam, R.T @ (np.asarray(s["kam"], float) - L[:3, 3]), np.asarray(s["ax"], float) @ R, s["mm"]); S = []; Q = {}; c = self.sc.cycles; d = f"/tmp/_y{os.getpid()}.exr"; sn = lambda b: (b[0] / W, b[1] / W, 1 - b[3] / H, 1 - b[2] / H); gor = lambda O, v: [setattr(o, "visible_camera", v) for o in O]
         for ad in PARCA:
-            k, M = self.kisi(ad, f / C.FPS); b, e = kutu(ad, M, s, False, W, H), kutu(ad, M, s, True, W, H)
+            k, M = self.kisi(ad, T); b, e = kutu(ad, M, s, False, W, H), kutu(ad, M, s, True, W, H)
             if b or e: S.append((ad, k, M, b, e))
         for o in self.kol.objects: o.hide_render = True
         for _, k, M, _, _ in S:
@@ -151,11 +152,11 @@ class Sahne:
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--cikti", default="/tmp/devran/gemi"); ap.add_argument("--kareler", default=""); ap.add_argument("--faz", default="0/1"); A = ap.parse_args(); a, b = map(int, A.faz.split("/")); os.makedirs(A.cikti, exist_ok=True); G = None
-    for f in ([int(x) for x in A.kareler.split(",")] if A.kareler else range(int(C.SURE["e"] * C.FPS)))[a::b]:
-        d = f"{A.cikti}/e_{f:04d}_y.npz"
+    ap = argparse.ArgumentParser(); ap.add_argument("--cikti", default="/tmp/devran/gemi"); ap.add_argument("--kareler", default=""); ap.add_argument("--faz", default="0/1"); ap.add_argument("--cekim", default="e"); A = ap.parse_args(); a, b = map(int, A.faz.split("/")); os.makedirs(A.cikti, exist_ok=True); G = None
+    for f in ([int(x) for x in A.kareler.split(",")] if A.kareler else range(int(C.SURE[A.cekim] * C.FPS)))[a::b]:
+        d = f"{A.cikti}/{A.cekim}_{f:04d}_y.npz"
         if os.path.exists(d): continue
-        G = G or Sahne(os.environ["ANNY"]); t = time.time(); np.savez(d[:-4] + f".{os.getpid()}.npz", **G.cek(f)); os.replace(d[:-4] + f".{os.getpid()}.npz", d); print(f"YURU {f} {time.time() - t:.1f}", flush=True)
+        G = G or Sahne(os.environ["ANNY"], A.cekim); t = time.time(); np.savez(d[:-4] + f".{os.getpid()}.npz", **G.cek(f, spp=(26, 14) if A.cekim == "e" else (16, 8))); os.replace(d[:-4] + f".{os.getpid()}.npz", d); print(f"YURU {f} {time.time() - t:.1f}", flush=True)
 
 
 if __name__ == "__main__": main()

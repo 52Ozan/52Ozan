@@ -23,6 +23,19 @@ def odak_disi(a, d):
     K = np.clip(r - q + .5, 0, 1).astype(np.float32); K *= 1 + .25 * np.clip(q / max(r, 1), 0, 1) ** 4; K /= K.sum(); b = cv2.filter2D(b, -1, K, borderType=cv2.BORDER_REPLICATE); return cv2.resize(b, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_CUBIC) if k > 1 else b
 
 
+def alan(b, Z, zf, A):
+    """Alan derinliği: zf (m) uzaklığına odaklı merceğin bulanıklığı; sonsuzdaki leke A piksel. Uzaktan yakına katman katman: her katman kendi rengiyle çevresine taşar, arkadakiler öndekinin altında da sürer."""
+    c = (A * (1 - zf / np.clip(Z, .15, 1e4))).astype(np.float32); K = [k for k in (13., 9., 6.5, 4.5, 3., 1.8, 0., -1.8, -3., -4.5, -6.5, -9., -12.5, -17., -23.) if c.min() - 4 < k < c.max() + 4 or k == 0]; o = np.zeros_like(b); D = lambda q, k: odak_disi(q, abs(k)) if abs(k) >= 1.2 else q; h, w = c.shape
+    ort = lambda i: np.clip((K[i - 1] - c) / (K[i - 1] - K[i]), 0, 1) if 0 < i < len(K) else np.full(c.shape, float(i == 0), np.float32)       # i. katmanda ya da daha yakında olan pay
+    def genis(q):                                                          # renkler öndeki nesnenin altına doğru sürer
+        r = cv2.resize(q, (w // 4, h // 4), interpolation=cv2.INTER_AREA); return cv2.resize(.01 * cv2.GaussianBlur(r, (0, 0), 1.8) + 1e-4 * cv2.GaussianBlur(r, (0, 0), 9.), (w, h), interpolation=cv2.INTER_LINEAR)
+    for i, k in enumerate(K):
+        C_ = ort(i); m = C_ - ort(i + 1)
+        if m.max() <= 0: continue
+        bm = b * m[..., None]; t = D(m, k) + genis(m); r = (D(bm, k) + genis(bm)) / np.maximum(t, 1e-9)[..., None]; a = (np.clip(D(C_, k), 0, 1) * np.clip(t * 1e6, 0, 1))[..., None]; o = o * (1 - a) + r * a
+    return o.astype(np.float32)
+
+
 def ortu(g):
     """Örtü kanalı gürültüsü giderilmeden gelir: odak dışı (geniş) kenarlarda yumuşatılır."""
     g = np.nan_to_num(g.astype(np.float32)); a = g[..., 3]; w = cv2.boxFilter(((a > .03) & (a < .97)).astype(np.float32), -1, (13, 13)); w = np.clip((w - .30) / .30, 0, 1); g[..., 3] = a * (1 - w) + cv2.GaussianBlur(cv2.medianBlur(a, 5), (0, 0), 2.0) * w; return g
@@ -234,11 +247,12 @@ class Kurgu:
             g = self.G[ad].kare(f)
             g = buyut(g, W, H); b = odak_disi(gok(g, 41), C.bulanik(s) * W / C.W0); b = b * (1 - g[..., 3:4]) + g[..., :3]
         elif ad in C.GEMILI:
-            canli_ = ad == "e" and os.path.isdir(self.g + "_e")               # bahçede adım atanlar ayrı çekildi (canli.py)
-            if ad not in self.G: self.G = {ad: ara.Gemi(self.g + "_e" * canli_, ad, W, H)}
+            canli_ = ad in "ex" and os.path.isdir(self.g + "_" + ad)          # bahçede adım atanlar ayrı çekildi (canli.py)
+            if ad not in self.G: self.G = {ad: ara.Gemi(self.g + "_e" * (canli_ and ad == "e"), ad, W, H)}
             g, Z, NO, P1, L1 = self.G[ad].kare(f)
-            if canli_: g, Z, NO = canli.yerlestir(self.g + "_e", f, g, Z, NO, P1, L1)
+            if canli_: g, Z, NO = canli.yerlestir(self.g + "_" + ad, f, g, Z, NO, P1, L1, ad)
             v = ara.hiz(Z, NO, ad, f, P1, L1, W, H); g = ara.suzdur(g, v); b = gok(g, 9) * (1 - np.clip(g[..., 3:4], 0, 1)) + g[..., :3]
+            if "alan" in s: b = alan(b, Z, s["alan"][0], s["alan"][1] * W / C.W0)
             if s["guc"] > .004: b = huzme.ekle(b, s, Z)
             if "kopma" in s: self.kir = self.kir or Kirinti(); b = self.kir.ciz(b, s, Z)
         else: b = gok(None, 0)

@@ -141,7 +141,7 @@ def kisi(D, ad, erkek, yas, boy, P, kas=.5, kilo=.5, ek={}, kok=np.eye(3), ust=N
     t = list(F[T("helper-tights")]); m = np.array([V0[list(q)].mean(0) for q in t]); wk = lambda ks, q: np.mean([W[k][list(q)].sum() / len(q) for k in ks]) * len(ks); omz, dir_, bil = (abs(bas(k)[1]) for k in ("LeftArm", "LeftForeArm", "LeftHand")); bel = bas("Spine")[2]; boyun = bas("Neck")[2]
     if ust: O["ust"] = giysi(V0, V, D, G, B, [q for q, c in zip(t, m) if c[2] > bel - ust.get("boyu", .13) * olc and c[2] < boyun - ust.get("yaka", .0) * olc and abs(c[1]) < omz + (bil - omz) * ust.get("kol", .98)], ust.get("bol", .012) * olc, r, ust.get("kivrim", .006) * olc, ust.get("yum", 3), [("z", bel - ust.get("boyu", .13) * olc, .05 * olc), ("y", omz + (bil - omz) * ust.get("kol", .98), .05 * olc), ("z", boyun - ust.get("yaka", .0) * olc, .035 * olc)])
     if alt and alt.get("etek"): O["alt"] = giysi(V0, V, D, G, B, [q for q in F[T("helper-skirt")] if V0[list(q)][:, 2].mean() < bel - ((ust or {}).get("boyu", .13) - .045) * olc], alt.get("bol", .01) * olc, r, .010 * olc, 2)
-    elif alt: O["alt"] = giysi(V0, V, D, G, B, [q for q, c in zip(t, m) if c[2] < bel - ((ust or {}).get("boyu", .13) - .05) * olc and c[2] > .055 * olc and (abs(c[1]) < omz * 1.35 or c[2] < bel - .25 * olc)], alt.get("bol", .010) * olc, r, .008 * olc, 3)
+    elif alt: O["alt"] = giysi(V0, V, D, G, B, [q for q, c in zip(t, m) if c[2] < bel - ((ust or {}).get("boyu", .13) - alt.get("pay", .05)) * olc and c[2] > .055 * olc and (abs(c[1]) < omz * 1.35 or c[2] < bel - .25 * olc)], alt.get("bol", .010) * olc, r, .008 * olc, 3)
     ka = np.zeros(13380, bool)                                             # giysinin iyice altında kalan ten yüzleri
     if ust: q = V0[:13380]; ka |= (q[:, 2] > bel - (ust.get("boyu", .13) - .03) * olc) & (q[:, 2] < boyun - (ust.get("yaka", .0) + .028) * olc) & (np.abs(q[:, 1]) < omz + (bil - omz) * (ust.get("kol", .98) - .06))
     if alt and not alt.get("etek"): q = V0[:13380]; ka |= (q[:, 2] < bel - .05 * olc) & (q[:, 2] > .10 * olc) & ((np.abs(q[:, 1]) < omz * 1.35) | (q[:, 2] < bel - .25 * olc))
@@ -167,11 +167,11 @@ def duzle(X, f, kes):
 
 def giysi(V0, V, D, G, B, F, bol, r, kiv, yum, kes=(), kay=None):
     """Yüzleri dinlenme duruşunda dışarı iter, düzleştirir, iskeletle taşır, sonra kıvrımlandırır."""
-    X, f, i = sikistir(V0, F); X = duzle(X, f, kes); X = yumusat(X, f, yum, ac_kenar(f)); X = X + normal(X, f) * bol; bas = {k: V0[q].mean(0) for k, q in D.bas.items()}; Y = np.zeros_like(X)
+    X, f, i = sikistir(V0, F); X = duzle(X, f, kes); X = yumusat(X, f, yum, ac_kenar(f)); X = X + normal(X, f) * bol; duz = X.copy(); bas = {k: V0[q].mean(0) for k, q in D.bas.items()}; Y = np.zeros_like(X)
     for a, k in enumerate(D.kemik): w = D.W[a, i]; j = np.flatnonzero(w); Y[j] += w[j, None] * ((X[j] - bas[k]) @ G[k].T + B[k])
     Y = yumusat(Y, f, 2, ac_kenar(f)); N = normal(Y, f); fz = r.uniform(0, 6, (6, 3)); q = np.zeros(len(Y))
     for a in range(6): d = birim(r.normal(0, 1, 3)); q += np.sin(Y @ d * r.uniform(30, 75) + fz[a, 0] + 1.6 * np.sin(Y @ birim(r.normal(0, 1, 3)) * 24 + fz[a, 1])) / 6
-    return dict(V=Y + N * (q * kiv)[:, None], F=f, i=i)
+    return dict(V=Y + N * (q * kiv)[:, None], F=f, i=i, D=duz)                  # D: dinlenme duruşu; doku ona yapışır, yürürken kumaşın üstünde kaymaz
 
 
 def bas_olcusu(D, V0): w = D.W[D.kemik.index("Head")][:13380] > .6; return float(np.ptp(V0[:13380][w][:, 1]) / .168)
@@ -196,6 +196,13 @@ def saclar(V0, V, F, N0, W, bas, mer, G, B, sac, r, olc):
         tep = np.array([-.045, .02, .10]); d = birim_(np.stack([u[:, 0] - tep[0], u[:, 1] - tep[1], (u[:, 2] - tep[2]) * .9], 1)); d = birim_(d - N * (d * N).sum(1, keepdims=True)) + N * sac.get("kabar", .55) + r.normal(0, sac.get("dagin", .30), (n, 3)); d = birim_(d if tur != "sakal" else N * .5 + (0, 0, -.9) + r.normal(0, .25, (n, 3))); L = uz * r.uniform(.6, 1.15, (n, 1)) * (1. if tur == "sakal" else .55 + .45 * np.clip(u[:, 2:3] / .10 + .5, 0, 1)); S = [P]
         if tur == "yasli": tut = r.random(n) < np.clip(1.25 - np.clip((u[:, 2] - .03) / .05, 0, 1) * np.clip((u[:, 0] + .07) / .06, 0, 1) * 1.2, .06, 1); P, N, d, L, u = P[tut], N[tut], d[tut], L[tut], u[tut]; S = [P]
         for j in range(1, 6): d = birim_(d + (0, 0, -.13) + N * -.05); S.append(S[-1] + d * L / 5)
+        S = np.stack(S, 1)
+    elif tur == "kuyruk":                                                  # at kuyruğu: başın arkasında bağlı, dalgalı tutamlar sırta iner. sal: yürürken sallanma (m)
+        bg = np.array([-.110, 0, .030]) * olc + mer; m = 12; R0 = .094 * olc * 1.05; S = [P]; kt = np.arange(n) % 30; a_ = r.uniform(0, TAU_, 30); m_ = np.sqrt(r.random(30)) * .85; ku = np.stack([np.cos(a_) * m_, np.sin(a_) * m_], 1)[kt] + r.normal(0, .17, (n, 2)); yb = r.random(n) < .03
+        for j in range(1, m): p = S[-1]; he = bg + np.stack([0 * ku[:, 0], ku[:, 0] * .011, ku[:, 1] * .011], 1) * olc; y = p + (he - p) * (1 / (m - j)) ** .85 + N * (.0095 * olc * math.sin(math.pi * j / (m - 1)) * (j < m - 1)); c = (y - mer) * (1.03, 1.16, .90); l = np.linalg.norm(c, axis=1, keepdims=True); S.append(np.where((l < R0) & (j < m - 1), mer + (y - mer) * R0 / np.maximum(l, 1e-6), y))
+        on = (np.abs(V0[:13380, 1] - mer[1]) < .035) & (V0[:13380, 0] < mer[0]); zz = np.linspace(mer[2] - .60, mer[2] + .1, 36); sirt = np.array([V0[:13380][on & (np.abs(V0[:13380, 2] - z) < .03), 0].min(initial=mer[0] - .02) for z in zz]) - .026; Li = uz * (1.14 - .52 * r.beta(2.1, 2.4, n)); w1, f1, f2 = r.uniform(.005, .011, 30)[kt], r.uniform(0, TAU_, 30)[kt], r.uniform(1.7, 2.6, 30)[kt]
+        for t in np.linspace(0, 1, 17)[1:]:
+            ra = np.interp(t, (0, .12, .40, .78, 1.), (.011, .017, .027, .019, .004)) * olc; z = bg[2] + .010 * math.sin(math.pi * min(1., 3 * t)) - Li * t ** 1.12; x = np.minimum(bg[0] - .034 * (1 - math.exp(-7 * t)) + .020 * t, np.interp(z, zz, sirt) - ra); wv = w1 * t ** .6 * (1 - .75 * t ** 4); S.append(np.stack([x + ku[:, 1] * ra * .8 + wv * np.sin(f1 + f2 * TAU_ * t) + .3 * r.normal(0, .004, n) * yb, mer[1] + ku[:, 0] * ra + wv * np.cos(1.3 * f1 + f2 * TAU_ * t) + .006 * math.sin(5.2 * t) + sac.get("sal", 0.) * t ** 1.5 + r.normal(0, .005, n) * yb * t, z], 1))
         S = np.stack(S, 1)
     else:                                                                  # uzun / örgülü: arkaya ve aşağı
         orta = np.sign(u[:, 1] + 1e-6) if tur == "orgu" else np.sign(u[:, 1] - .012); d = birim_(N * .55 + np.stack([-.55 + 0 * u[:, 0], orta * .45, .10 + 0 * u[:, 0]], 1) + r.normal(0, .10, (n, 3))); S = [P]; m = 16; R0 = .094 * olc
@@ -251,7 +258,7 @@ def KISILER_E():
     A = KISILER(); K = {}; kol = lambda ls, us, el_, bur, eb=None: {ls + "Arm": (us,), ls + "ForeArm": (el_, 0.), ls + "Hand": (eb or el_, 0.), "avuc_" + ls: bur}; bagdas = {"LeftUpLeg": ((.66, .74, .06),), "LeftLeg": ((.12, -.97, -.12),), "LeftFoot": ((.45, -.88, -.15),), "RightUpLeg": ((.70, -.70, .06),), "RightLeg": ((.02, .98, -.16),), "RightFoot": ((.40, .90, -.15),)}
     az = lambda q, n: {**q, "sac": {**q["sac"], "n": n}} if "sac" in q else q; yur = {"RightUpLeg": ((.40, -.02, -.92),), "RightLeg": ((.16, 0, -.98),), "RightFoot": ((.92, -.08, -.20),), "LeftUpLeg": ((-.20, .02, -.98),), "LeftLeg": ((-.62, 0, -.78),), "LeftFoot": ((.42, .05, -.90),)}
     K["bahcivan_e"] = dict(erkek=1, yas=52, boy=1.75, kas=.55, kilo=.60, yere=0., ek={"head/head-square": .5}, ust=dict(bol=.015, boyu=.17), alt=dict(bol=.014), sac=dict(tur="kisa", n=5000, uz=.028, renk="koyu", kabar=.3), biyik=dict(tur="sakal", n=2500, uz=.012, renk="koyu"), P={"Hips": eks((0, 1, 0), .50), "Spine": eks((0, 1, 0), .16), "Spine1": eks((0, 1, 0), .14), "LeftUpLeg": ((.84, .46, .12),), "LeftLeg": ((-.40, -.03, -.92),), "LeftFoot": ((.96, .20, -.22),), "RightUpLeg": ((.80, -.50, -.06),), "RightLeg": ((-.55, .02, -.84),), "RightFoot": ((.94, -.20, -.30),), **kol("Right", (.72, -.20, -.66), (.80, .20, -.56), (0, 1, -.2)), **kol("Left", (.66, .26, -.70), (.86, -.18, -.48), (0, -1, -.2)), "Neck": eks((0, 1, 0), -.20), "Head": eks((0, 1, 0), -.10)}, eller=(.7, .7))
-    q = az(A["anne"], 6000); K["sepetli_e"] = {**q, "yere": 0., "ust": dict(bol=.017, boyu=.17, kivrim=.008), "sac": {**q["sac"], "renk": "kestane", "uz": .36}, "ek": {**A["cocuk"]["ek"], "head/head-oval": .4}, "yas": 24, "P": {**yur, **kol("Right", (.30, -.30, -.90), (.86, .22, .16), (0, .6, .8)), **kol("Left", (.30, .30, -.90), (.86, -.22, .16), (0, -.6, .8)), "Head": eks((0, 0, 1), .12)}, "eller": (.7, .7)}
+    q = az(A["anne"], 6000); K["sepetli_e"] = {**q, "yere": 0., "ust": dict(bol=.021, boyu=.17, kivrim=.012), "alt": {**q["alt"], "pay": .015}, "sac": dict(tur="kuyruk", n=10000, uz=.38, renk="koyu"), "ek": {**A["cocuk"]["ek"], "head/head-oval": .4}, "yas": 24, "P": {**yur, **kol("Right", (.30, -.30, -.90), (.86, .22, .16), (0, .6, .8)), **kol("Left", (.30, .30, -.90), (.86, -.22, .16), (0, -.6, .8)), "Head": eks((0, 0, 1), .12)}, "eller": (.7, .7)}
     K["anne_e"] = {**az(A["anne"], 6000), "yere": .0, "ayakkabi": False, "P": {**A["anne"]["P"], **bagdas, "Spine1": eks((0, 1, 0), .10), "Head": eks((0, 0, 1), .35)}}
     K["dede_e"] = {**az(A["dede"], 5000), "yere": .0, "ayakkabi": False, "P": {**A["dede"]["P"], **bagdas, "Spine1": eks((0, 1, 0), .16)}}
     K["nine_e"] = {**A["nine"], "yere": .0, "ayakkabi": False, "P": {**A["nine"]["P"], "LeftUpLeg": ((.86, .42, -.10),), "LeftLeg": ((-.60, .30, -.50),), "RightUpLeg": ((.86, -.34, -.10),), "RightLeg": ((-.60, .35, -.50),), "LeftFoot": ((-.7, .5, -.3),), "RightFoot": ((-.7, .5, -.3),)}}
@@ -288,6 +295,7 @@ def diz(C, ad, q, O):
         if k == "W_on": continue
         if isinstance(v, dict) and "F" in v:
             X, F, i = sikistir(v["V"], v["F"]); C[f"{ad}/{k}/V"] = X.astype(np.float32); C[f"{ad}/{k}/F"] = ks(F)
+            if "D" in v: C[f"{ad}/{k}/D"] = v["D"][i].astype(np.float32)
             if q.get("ayir") and k in ("ten", "ust"): C[f"{ad}/{k}/on"] = O["W_on"][v["i"] if k == "ust" else i][... if k == "ten" else i].astype(np.float16)
             if k == "ten": C[f"{ad}/ten/dudak"] = v["dudak"][i].astype(np.float16); C[f"{ad}/ten/kas"] = v["kas"][i].astype(np.float16)
         elif isinstance(v, dict) and "S" in v: C[f"{ad}/{k}/S"] = np.round(v["S"] * 16000).astype(np.int16); [C.__setitem__(f"{ad}/{k}/bag", v["bag"]) for _ in (1,) if "bag" in v]
@@ -326,7 +334,7 @@ def kumas(ad, c, c2=None, desen=None, sik=22., puruz=.88, orgu=False):
         v = N("ShaderNodeTexVoronoi", {"Vector": P, "Scale": sik}); d = v.outputs["Distance"]; rk = N("ShaderNodeSeparateColor", {0: v.outputs["Color"]}).outputs; r = N.karis(MR(d, .26 if desen == "benek" else .33, .24 if desen == "benek" else .29), c, c2)
         if desen == "cicek": r = N.karis(MR(d, .13, .10), r, (.75, .55, .10)); r = N.karis(N.mat("MULTIPLY", N.mat("LESS_THAN", rk[1], .38), MR(d, .33, .29)), r, (.07, .20, .09))
     k = N("ShaderNodeTexNoise", {"Vector": N("ShaderNodeMapping", {"Vector": P, "Scale": (1., 1., .55)}).outputs[0], "Scale": 11., "Detail": 4., "Distortion": 1.1}).outputs["Fac"]; r = N.karis(MR(k, .30, .72, .34, 0.), r, tuple(v * .45 for v in c)); y = k
-    if orgu: w = N("ShaderNodeTexWave", {"Vector": P, "Scale": 26., "Distortion": .6}, bands_direction="Z").outputs["Fac"]; y = N.mat("ADD", k, N.mat("MULTIPLY", w, .10))
+    if orgu: w = N("ShaderNodeTexWave", {"Vector": P, "Scale": 26., "Distortion": .6}, bands_direction="Z").outputs["Fac"]; y = N.mat("ADD", k, N.mat("ADD", N.mat("MULTIPLY", w, .042), N.mat("MULTIPLY", N("ShaderNodeTexNoise", {"Vector": P, "Scale": 34., "Detail": 3., "Distortion": .8}).outputs["Fac"], .24)))
     b = N("ShaderNodeBsdfPrincipled", {"Base Color": r, "Roughness": puruz, "Sheen Weight": .25, "Sheen Roughness": .5, "Specular IOR Level": .2}); nt.links.new(N("ShaderNodeBump", {"Height": y, "Distance": .016, "Strength": .75}).outputs[0], b.inputs["Normal"]); nt.links.new(b.outputs[0], N("ShaderNodeOutputMaterial").inputs[0]); return m
 
 
@@ -353,33 +361,37 @@ KUMAS = dict(
     baba=dict(ust=("baba gömlek", (.06, .13, .22), (.10, .19, .30), "ekose", 20.), alt=("baba kot", (.05, .05, .06))))
 
 
-def yukle(ad, kol, on=None):
-    """Kişiyi Blender'da kurar; bütün parçalar ilk nesnenin (ten) çocuğudur. on: ayrı hareket eden ön kol nesnelerini de döndürür."""
+def yukle(ad, kol, on=None, bas=False):
+    """Kişiyi Blender'da kurar; bütün parçalar ilk nesnenin (ten) çocuğudur. on: ayrı hareket eden ön kol nesnelerini de döndürür. bas: baş (saç, göz, yazma ile) ayrı nesne olur; boyunda iki parça üst üste biner."""
     import bpy
     C = np.load(DOSYA); T = {k.split("/", 1)[1]: C[k] for k in C.files if k.startswith(ad + "/")}; R = {}; sk = HEPSI()[ad]; km_ = ad.removesuffix("_e"); sr = SAC[(sk.get("sac") or sk.get("biyik") or {"renk": "ak"})["renk"]]
     def bol(k, F):
         """Dirsekten sonrası ayrı nesne: iki parça dirsekte üst üste biner (mafsal gibi)."""
         if k + "/on" not in T: return F, None
         w = np.array([np.mean([T[k + "/on"][i] for i in f if i >= 0]) for f in F]); return F[w < .90], F[w > .12]
-    def ag(isim, V, F, m, alt=1, kal=0., oz={}):
-        me = bpy.data.meshes.new(isim); me.from_pydata(V.tolist(), [], [tuple(int(x) for x in f if x >= 0) for f in F]); me.shade_smooth(); me.materials.append(m); a = me.attributes.new("duz", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", V.astype(np.float32).ravel())
+    def ag(isim, V, F, m, alt=1, kal=0., oz={}, duz=None):
+        me = bpy.data.meshes.new(isim); me.from_pydata(V.tolist(), [], [tuple(int(x) for x in f if x >= 0) for f in F]); me.shade_smooth(); me.materials.append(m); a = me.attributes.new("duz", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", (V if duz is None else duz).astype(np.float32).ravel())
         for k, v in oz.items(): a = me.attributes.new(k, "FLOAT", "POINT"); a.data.foreach_set("value", v.astype(np.float32))
         o = bpy.data.objects.new(isim, me); kol.objects.link(o)
         if kal: s = o.modifiers.new("kal", "SOLIDIFY"); s.thickness = kal; s.offset = -1.
         if alt: s = o.modifiers.new("alt", "SUBSURF"); s.levels = s.render_levels = alt; s.boundary_smooth = "PRESERVE_CORNERS"
         return o
-    F, K_ = bol("ten", T["ten/F"]); oz = dict(dudak=T["ten/dudak"], kas=T["ten/kas"]); tm = ten_mat(ad, TEN[km_], sr); kok = R["ten"] = ag(ad, T["ten/V"], F, tm, 1, 0, oz)
+    F, K_ = bol("ten", T["ten/F"]); oz = dict(dudak=T["ten/dudak"], kas=T["ten/kas"]); tm = ten_mat(ad, TEN[km_], sr); kf = None
+    if bas: q = (T["ten/V"] - T["bas"][0]) @ T["bas"][1:]; ic = (np.abs(q[:, 1]) < .108) & (np.abs(q[:, 0]) < .16); tam = np.array([all(ic[i] and q[i, 2] > -.128 for i in f if i >= 0) for f in F]); ust_ = np.array([all(ic[i] and q[i, 2] > -.096 for i in f if i >= 0) for f in F]); KF, F = F[tam], F[~ust_]
+    kok = R["ten"] = ag(ad, T["ten/V"], F, tm, 1, 0, oz)
+    if bas: kf = R["kafa"] = ag(ad + " baş", T["ten/V"], KF, tm, 1, 0, oz); kok["kafa"] = kf.name
+    kf = kf or kok
     if K_ is not None: R["on"] = ag(ad + " ön kol", T["ten/V"], K_, tm, 1, 0, oz)
     for k in ("ust", "hirka", "alt", "yazma", "ayak"):
         if k + "/V" in T:
-            F, K_ = bol(k, T[k + "/F"]); km = kumas(*KUMAS[km_].get(k, ("ayakkabı", (.07, .045, .03)))); o = R[k] = ag(f"{ad} {k}", T[k + "/V"], F, km, 1, .004 if k != "ust" else .003); o.parent = kok
+            F, K_ = bol(k, T[k + "/F"]); km = kumas(*KUMAS[km_].get(k, ("ayakkabı", (.07, .045, .03)))); o = R[k] = ag(f"{ad} {k}", T[k + "/V"], F, km, 1, .004 if k != "ust" else .003, duz=T.get(k + "/D")); o.parent = kf if k == "yazma" else kok
             if K_ is not None: ag(f"{ad} {k} ön kol", T[k + "/V"], K_, km, 1, .003).parent = R["on"]
     gm = bpy.data.materials.get("Göz") or goz_mat(); u, v = np.meshgrid(np.linspace(0, TAU_, 25)[:-1], np.linspace(0, math.pi, 15)); K = np.stack([np.cos(v), np.sin(v) * np.cos(u), np.sin(v) * np.sin(u)], -1).reshape(-1, 3); F = np.array([(24 * i + j, 24 * i + (j + 1) % 24, 24 * i + 24 + (j + 1) % 24, 24 * i + 24 + j) for i in range(14) for j in range(24)])
-    for s in "lr": q = T["goz_" + s]; o = ag(f"{ad} göz {s}", q[:3] + (K * q[3]) @ dondur((1, 0, 0), q[4:]).T, F, gm, 0, 0, dict(aci=v.ravel())); o.parent = kok; R["goz" + s] = o
-    if "dis/V" in T: o = ag(ad + " diş", T["dis/V"], T["dis/F"], bpy.data.materials.get("porselen") or kumas("diş", (.75, .72, .64), None, None, 22., .3), 0); o.parent = kok
+    for s in "lr": q = T["goz_" + s]; o = ag(f"{ad} göz {s}", q[:3] + (K * q[3]) @ dondur((1, 0, 0), q[4:]).T, F, gm, 0, 0, dict(aci=v.ravel())); o.parent = kf; R["goz" + s] = o
+    if "dis/V" in T: o = ag(ad + " diş", T["dis/V"], T["dis/F"], bpy.data.materials.get("porselen") or kumas("diş", (.75, .72, .64), None, None, 22., .3), 0); o.parent = kf
     for k in ("sac", "biyik", "kas"):
         if k + "/S" in T:
-            S = T[k + "/S"].astype(np.float32) / 16000; n, m = S.shape[:2]; cu = bpy.data.hair_curves.new(f"{ad} {k}"); cu.add_curves([m] * n); cu.attributes["position"].data.foreach_set("vector", S.astype(np.float32).ravel()); ra = cu.attributes.get("radius") or cu.attributes.new("radius", "FLOAT", "POINT"); ra.data.foreach_set("value", np.tile(np.linspace(1., .35, m) * (.00062 if k == "sac" else .0005 if k == "biyik" else .0004), n).astype(np.float32)); o = bpy.data.objects.new(f"{ad} {k}", cu); kol.objects.link(o); rn = ((sk.get(k) if k != "kas" else 0) or sk.get("sac") or sk.get("biyik") or {"renk": "ak"})["renk"]; cu.materials.append(bpy.data.materials.get("Saç " + rn) or sac_mat(rn, SAC[rn])); o.parent = kok; R[k] = o
+            S = T[k + "/S"].astype(np.float32) / 16000; n, m = S.shape[:2]; cu = bpy.data.hair_curves.new(f"{ad} {k}"); cu.add_curves([m] * n); cu.attributes["position"].data.foreach_set("vector", S.astype(np.float32).ravel()); ra = cu.attributes.get("radius") or cu.attributes.new("radius", "FLOAT", "POINT"); ra.data.foreach_set("value", np.tile(np.linspace(1., .35, m) * (.00062 if k == "sac" else .0005 if k == "biyik" else .0004), n).astype(np.float32)); o = bpy.data.objects.new(f"{ad} {k}", cu); kol.objects.link(o); rn = ((sk.get(k) if k != "kas" else 0) or sk.get("sac") or sk.get("biyik") or {"renk": "ak"})["renk"]; cu.materials.append(bpy.data.materials.get("Saç " + rn) or sac_mat(rn, SAC[rn])); o.parent = kf; R[k] = o
             if k + "/bag" in T:                                            # örgüler
                 for s, b in zip((-1, 1), T[k + "/bag"]): R["orgu%d" % s] = orgu_yap(f"{ad} örgü {s}", b, s, .86, kol, cu.materials[0], kumas("kurdele", (.80, .10, .10)) if s < 0 else bpy.data.materials["Kumaş kurdele"], kok)
     R["el"] = {k: T["el_" + k] for k in ("Left", "Right")}; R["bas"] = T["bas"]; R["ayir"] = {k.split("/")[1]: T[k] for k in T if k.startswith("ayir/")}; return R

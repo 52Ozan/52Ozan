@@ -250,8 +250,8 @@ def cekim_x(t):
     import yol
     al = lambda q: (yol.yer4(yol.ANA, q[0], q[1], q[2], 0.) @ np.array([0, 0, 0, 1.]))[:3]
     p = al(egri(t, (0, (9.6, .30, 1.15)), (7, (6.6, .62, 1.55)), (14, (3.9, .78, 2.15)))); q = al(egri(t, (0, (2.4, -.75, 1.35)), (7, (-.6, -1.0, 1.55)), (14, (-4.5, -.6, 2.3)))); u = yol.yer4(yol.ANA, float(egri(t, (0, 9.6), (14, 3.9))), 0, 0, 0.)[:3, 2]
-    G = kutup(30, -75, 10); R = yonle(birim((.35, -.55, .75)), G); D = don((1, 0, 0), math.radians(-62) + SPIN * t)
-    return dict(G=G, ax=bak(p, q, up=u) @ D.T @ R.T, mm=24, kam=R @ D @ p, R=R, don=math.radians(-62) + SPIN * t, zaman=(t - 7) * 3, isik=20, yansi=8, dolgu=.0030, poz=1.05, bahce=True, kisi=2.7)
+    G = kutup(30, -75, 10); R = yonle(birim((.35, -.55, .75)), G); D = don((1, 0, 0), math.radians(-62) + SPIN * t); zf = float(np.exp(egri(t, (0, math.log(1.75)), (1.5, math.log(1.75)), (3.6, math.log(4.9)), (7.4, math.log(4.4)), (9.6, math.log(9.5)), (14, math.log(8.5)))))
+    return dict(G=G, ax=bak(p, q, up=u) @ D.T @ R.T, mm=24, kam=R @ D @ p, R=R, don=math.radians(-62) + SPIN * t, zaman=(t - 7) * 3, isik=20, yansi=8, dolgu=.0030, poz=1.05, bahce=True, kisi=2.7, alan=(zf, 15. / zf))
 
 
 def durum(ad, t):
