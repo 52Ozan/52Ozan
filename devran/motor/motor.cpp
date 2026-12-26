@@ -280,8 +280,8 @@ static void splat_stars(const Ctx& c, const double* p, const Tetrad& te, int W, 
       if (!acik(j, i)) continue;
       alignas(64) float fx[16]; for (int k = 0; k < 16; k++) fx[k] = 2.f * (x0 + i + k) / W - 1.f;
       vf X = (vf(_mm512_load_ps(fx)) + vf(p[p_shx])) * vf(tx), Y = vf((1.f - 2.f * (y0 + j) / H + p[p_shy]) * ty);
-      vf n = rsqrt(X * X + Y * Y + vf(1.f)); Out o;
-      trace(c, te, X * n, Y * n, n, vf(0.5f), vf(0.5f), 0.f, false, 0, o);
+      Out o; if (p[p_proj] == 2) { vf q = X * X + Y * Y, n = rcp(vf(1.f) + q); trace(c, te, X * vf(2.f) * n, Y * vf(2.f) * n, (vf(1.f) - q) * n, vf(0.5f), vf(0.5f), 0.f, false, 0, o); }
+      else { vf n = rsqrt(X * X + Y * Y + vf(1.f)); trace(c, te, X * n, Y * n, n, vf(0.5f), vf(0.5f), 0.f, false, 0, o); }
       alignas(64) float a[4][16]; _mm512_store_ps(a[0], o.dx.v); _mm512_store_ps(a[1], o.dy.v); _mm512_store_ps(a[2], o.dz.v); _mm512_store_ps(a[3], o.gs.v);
       for (int k = 0; k < 16; k++) { size_t q = (size_t)j * ws + i + k; for (int e = 0; e < 3; e++) D[q * 3 + e] = a[e][k]; ok[q] = (o.esc >> k) & 1; gg[q] = a[3][k]; }
     }
@@ -366,7 +366,7 @@ extern "C" int dv_render(const double* p, float* out) {
   c.disc = p[p_disc] > 0 && GENEL.var; c.grid = p[p_grid] > 0; c.maxit = (int)p[p_maxit];
   { vf r, g, b; bbody(vf(c.sacT), r, g, b); c.sr = _mm512_cvtss_f32(r.v); c.sg = _mm512_cvtss_f32(g.v); c.sb = _mm512_cvtss_f32(b.v); bbody(vf(c.hazeT), r, g, b); c.hr = _mm512_cvtss_f32(r.v); c.hg = _mm512_cvtss_f32(g.v); c.hb = _mm512_cvtss_f32(b.v); }
   for (int k = 0; k < 3; k++) { c.gcol[k] = p[p_gcol + k] * p[p_grid]; c.gcol2[k] = p[p_gcol2 + k] * p[p_grid]; }
-  c.gemi.var = p[p_gemi] > 0 && GP[0].s && p[p_proj] == 0;
+  c.gemi.var = p[p_gemi] > 0 && GP[0].s && p[p_proj] != 1;
   { GemiHal& g = c.gemi; for (int k = 0; k < 3; k++) { g.p[k] = p[p_gemip + k]; g.isik[k] = p[p_gemiisik + k]; } for (int k = 0; k < 9; k++) g.R[k] = p[p_gemiR + k]; g.ca = cos(p[p_gemia]); g.sa = sin(p[p_gemia]); g.s = p[p_gemis]; g.ort = p[p_gemiort]; g.par = p[p_gemipar]; }
   c.nehir = p[p_nehir] > 0; c.nr = p[p_nehirr]; c.nt = p[p_nehirt]; c.ns = p[p_nehirs]; c.nop = p[p_nehirop]; for (int k = 0; k < 3; k++) { c.nc[k] = p[p_nehircol + k] * p[p_nehir]; c.nc2[k] = p[p_nehircol2 + k] * p[p_nehir]; }
   int W = p[p_w], H = p[p_h], S = p[p_spp], x0 = p[p_x0], y0 = p[p_y0], x1 = p[p_x1], y1 = p[p_y1], proj = p[p_proj];
@@ -383,8 +383,8 @@ extern "C" int dv_render(const double* p, float* out) {
   for (int s = 0; s < S; s++) { double f = (s + 0.5) / S; te[s] = mk(f); tm[s] = p[p_time0] + f * (p[p_time1] - p[p_time0]); }
   c.inside = te[0].r < c.rh * 1.02;
   // zaman sayıları büyümesin diye ışığın kameraya varış gecikmesini çıkar
-  float tx = p[p_tanx], ty = tx * H / W, pixang = proj ? (float)M_PI / H : 2 * tx / W;
-  int lev = 0; { double px = proj ? 2 * M_PI / W : 2 * tx / W; double tex = 2 * M_PI / SKY[0].w; while (lev + 1 < (int)SKY.size() && tex * (1 << (lev + 1)) < px * 1.5) lev++; }
+  float tx = p[p_tanx], ty = tx * H / W, pixang = proj == 1 ? (float)M_PI / H : proj == 2 ? 4 * tx / W : 2 * tx / W;
+  int lev = 0; { double px = proj == 1 ? 2 * M_PI / W : 2 * tx / W; double tex = 2 * M_PI / SKY[0].w; while (lev + 1 < (int)SKY.size() && tex * (1 << (lev + 1)) < px * 1.5) lev++; }
   if (!yildiz_ek) {
   memset(out, 0, sizeof(float) * 4 * (size_t)w * h);
   // 4x4'lük bloklar 16'lı paketler hâlinde izlenir; keskin geçişli bloklar ikinci turda ek örnek alır
@@ -413,9 +413,10 @@ extern "C" int dv_render(const double* p, float* out) {
             { float ig = 52.9829189f * fmodf(0.06711056f * X + 0.00583715f * Y, 1.f); ig -= floorf(ig); float a = ig + 0.61803399f * (s + 5.f * (seed % 1021)); jt[k] = a - floorf(a); float b = r1 + 0.7548776662f * (s + 3 * (seed % 1021)); zr[k] = b - floorf(b); }
           }
           vf X = _mm512_load_ps(fx), Y = _mm512_load_ps(fy), nR, nU, nF;
-          if (proj == 0) {
+          if (proj != 1) {
             vf A = (X * vf(2.f / W) - vf(1.f) + vf(p[p_shx])) * vf(tx), B = (vf(1.f) - Y * vf(2.f / H) + vf(p[p_shy])) * vf(ty);
-            vf n = rsqrt(A * A + B * B + vf(1.f)); nR = A * n; nU = B * n; nF = n;
+            if (proj == 2) { vf q = A * A + B * B, n = rcp(vf(1.f) + q); nR = A * vf(2.f) * n; nU = B * vf(2.f) * n; nF = (vf(1.f) - q) * n; }      // stereografik: 180 dereceden geniş bakış, tanx = tan(yarı açı / 2)
+            else { vf n = rsqrt(A * A + B * B + vf(1.f)); nR = A * n; nU = B * n; nF = n; }
           } else {   // Blender'ın eşdikdörtgen düzeni; eksenler x, y, z
             alignas(64) float a1[16], a2[16], a3[16];
             for (int k = 0; k < 16; k++) { float ph = -(fx[k] / W - 0.5f) * 2 * (float)M_PI, th = (0.5f - fy[k] / H) * (float)M_PI; a1[k] = cosf(th) * cosf(ph); a2[k] = cosf(th) * sinf(ph); a3[k] = sinf(th); }
@@ -459,7 +460,7 @@ extern "C" int dv_render(const double* p, float* out) {
     float* o = &out[((size_t)j * w + i) * 4]; geri(q, cnt[id], o); o[3] = q[3] / cnt[id];
   }
   }
-  if (p[p_stars] > 0 && proj == 0) {
+  if (p[p_stars] > 0 && proj != 1) {
     std::vector<float> tr(out, out + (size_t)w * h * 4);
     splat_stars(c, p, mk(0.5), W, H, x0, y0, x1, y1, tr.data(), out, (float)p[p_stars]);
   }

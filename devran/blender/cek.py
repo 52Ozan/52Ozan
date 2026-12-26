@@ -26,12 +26,25 @@ def yakin(ad, ince=True):
     n = 1. if ince else .5; M.yakin_kur(*C.YAKIN_F, int(3072 * n), int(1280 * n), 64, 16); _yakin[0] = ad
 
 
+_iz = {}
+def iz_goku(tur, W=4096, H=2048):
+    """Yıldız izleri: gökyüzü haritasında her yıldız, deliğin ekseni çevresinde 'tur' kadar uzayan bir yaya döner. Harita satırları enlemdir: yay, satır boyunca ortalamadır."""
+    if "yildiz" not in _iz:
+        r = np.random.default_rng(20140711); n = 26000; z = r.uniform(-1, 1, n); u = r.random(n); F = np.minimum(.05 * (1 - u) ** -.92, 60.); T = r.normal(0, 1, n); renk = np.stack([1 + .28 * np.clip(-T, -1, 1.6), np.ones(n) * .95, 1 + .34 * np.clip(T, -1.2, 1.6)], 1); a = np.zeros((H, W, 3), np.float32); y = np.arccos(z) / math.pi * H - .5; x = r.random(n) * W
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                j, i = np.round(y).astype(int) + dy, np.round(x).astype(int) + dx; g = np.exp(-((j - y) ** 2 + ((i - x) * np.sqrt(np.maximum(1 - z * z, .01))) ** 2) / (2 * .62 ** 2)) * F; k = (j >= 0) & (j < H); np.add.at(a, (j[k], i[k] % W), (g[:, None] * renk).astype(np.float32)[k])
+        _iz["yildiz"] = np.concatenate([a, a], 1).cumsum(1, dtype=np.float64)
+    c = _iz["yildiz"]; L = max(1, int(round(tur * W))); q = np.concatenate([np.zeros((H, 1, 3)), c], 1); i = np.arange(W); return ((q[:, i + L] - q[:, i]) / max(L, 1) ** .72).astype(np.float32)
+
+
 def ortak(s): return dict(time0=s["zaman"], fall0=s["dus"])
 
 
 def arka(s, s1, W, H, spp=3, ek=3, tohum=1, yildiz=False, **k):
     """RGBA: gaz + gökyüzü, alfa: yıldızlara kalan geçirgenlik."""
     if s.get("Gisik") is not None or s.get("isikli"): M.gemi_isik(harita_uzak(s))
+    if s.get("iz", 0) > 1e-4: g = np.ascontiguousarray(iz_goku(s["iz"])); M.lib.dv_gok(g.ctypes.data, g.shape[1], g.shape[0]); s["mot"].update(sky=1.6 * C.yay((s["t"] - 17.6) / 2.4))
     z = dict(s["mot"]); z.update(ortak(s)); z.update(time1=s1["zaman"], fall1=s1["dus"]); z.update(k); st = z.pop("stars", M.BASE["stars"]); return M.render(W, H, s["G"], s["ax"], pos1=s1["G"], ax1=s1["ax"], tanx=18 / s["mm"], spp=spp, adapt=ek, seed=tohum, stars=st if yildiz else 0, **z)
 
 
@@ -120,7 +133,7 @@ def main():
                 if not isinstance(G, kabin.Kabin): G = kabin.Kabin()
                 veri = dict(g=G.cek(s, W, H, A.spp or 18, f, f"/tmp/_{os.getpid()}.exr").astype(np.float16))
             elif ge:
-                if not isinstance(G, Gemi) or G.tur != (ad == "e", ad == "b"): G = Gemi(ad == "e", ad == "b")
+                if not isinstance(G, Gemi) or G.tur != (ad in "ex", ad == "b"): G = Gemi(ad in "ex", ad == "b")
                 g, z, i, yer = G.cek(s, W, H, A.spp or 14, f, f"/tmp/_{os.getpid()}.exr"); veri = dict(g=g.astype(np.float16), z=G.sahne.z_kodla(z), i=i, yer=yer, boy=W)
             else: a = arka(s, C.durum(ad, min((f + .5) / C.FPS, C.SURE[ad])), W, H, A.spp or s.get("spp", 3), 3, f + 1); veri = dict(a=a.astype(np.float16))
             np.savez(yol[:-4] + f".{os.getpid()}.npz", **veri); os.replace(yol[:-4] + f".{os.getpid()}.npz", yol); print(f"KARE {ad} {f}/{n} {A.katman} {time.time() - t0:.1f}", flush=True)

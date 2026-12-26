@@ -8,11 +8,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 FPS, W0, H0 = 24, 1920, 804
 SURE = dict(a=18., b=14., c=14., d=10., e=10., f=12., g=14., h=24., i=14., j=12., k=16., l=18., m=16., n=11.)
-GEMILI = "bcefikl"          # Cycles ile çekilen dış sahneler
+SURE.update(o=20., p=14., q=15., r=16., s=17., t=32., v=12., u=10., w=10., x=14.)         # uzun filmin yeni çekimleri: o-t yalnız motor, v-w gemi
+GEMILI = "bcefiklvuwx"          # Cycles ile çekilen dış sahneler
 KABIN = "gj"
 SPIN = 2 * math.pi / 32     # halkanın dönüşü (rad/s)
 ADIM = dict(a=4, b=6, c=6, d=4, e=6, f=2, g=6, h=2, i=4, j=6, k=3, l=3, m=4, n=4)        # kara delik katmanı kaç karede bir izlenir (arası gerçek akışla tamamlanır)
-GADIM = dict(b=6, c=12, e=6, f=12, i=6, k=12, l=12)                                # Cycles anahtar karelerinin aralığı
+ADIM.update(o=4, p=3, q=3, r=2, s=6, t=3, v=12, u=6, w=8, x=6)
+GADIM = dict(b=6, c=12, e=6, f=12, i=6, k=12, l=12, v=12, u=8, w=24, x=12)                                # Cycles anahtar karelerinin aralığı
 Z3 = np.array([0., 0., 1.])
 def anahtarlar(ad, adim=0):
     """Cycles ile çekilecek kareler. Kabinde kamera hızlandıkça sıklaşır."""
@@ -31,6 +33,14 @@ def egri(t, *N):
     if t <= T[0]: return V[0]
     if t >= T[-1]: return V[-1]
     i = next(k for k in range(len(T) - 1) if t < T[k + 1]); h = T[i + 1] - T[i]; u = (t - T[i]) / h; m = lambda k: np.zeros_like(V[0]) if k in (0, len(T) - 1) else (V[k + 1] - V[k - 1]) / (T[k + 1] - T[k - 1])
+    return (2 * u**3 - 3 * u**2 + 1) * V[i] + (u**3 - 2 * u**2 + u) * h * m(i) + (-2 * u**3 + 3 * u**2) * V[i + 1] + (u**3 - u**2) * h * m(i + 1)
+def tek(t, *N):
+    """egri gibi, ama iki nokta arasında asla taşmaz (tekdüze Hermite)."""
+    T = [float(n[0]) for n in N]; V = [float(n[1]) for n in N]
+    if t <= T[0]: return V[0]
+    if t >= T[-1]: return V[-1]
+    i = next(k for k in range(len(T) - 1) if t < T[k + 1]); h = T[i + 1] - T[i]; u = (t - T[i]) / h; d = [(V[k + 1] - V[k]) / (T[k + 1] - T[k]) for k in range(len(T) - 1)]
+    m = lambda k: 0. if k in (0, len(T) - 1) or d[k - 1] * d[k] <= 0 else 2 * d[k - 1] * d[k] / (d[k - 1] + d[k])
     return (2 * u**3 - 3 * u**2 + 1) * V[i] + (u**3 - 2 * u**2 + u) * h * m(i) + (-2 * u**3 + 3 * u**2) * V[i + 1] + (u**3 - u**2) * h * m(i + 1)
 def birim(v): v = np.asarray(v, float); return v / np.linalg.norm(v)
 def kutup(r, az, el): a, e = math.radians(az), math.radians(el); return r * np.array([math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)])
@@ -153,6 +163,84 @@ def cekim_m(t):
 def cekim_n(t):
     """Kapanış: göz yeniden bir çizgiye iner, çizgi söner."""
     el = float(egri(t, (0, 9.), (7.5, .5), (11, .3))); G = kutup(62 + 10 * yay(t / 9), -88, el); return dict(G=G, ax=bak(G, (0, 0, .35), roll=0), mm=46, zaman=(t - 5.5) * 3, poz=.85, mot={})
+
+
+# ---------------------------------------------------------------- uzun filmin yeni çekimleri
+def cekim_o(t):
+    """Tepeden bakış: her şey döner. Kamera iner, çember ağır ağır göze dönüşür."""
+    el = float(egri(t, (0, 81), (4., 74), (9., 38), (13.5, 13.), (20, 8.4))); r = float(egri(t, (0, 60), (4., 55.5), (9., 48), (13.5, 43.5), (20, 41.5))); az = float(egri(t, (0, -204), (5, -166), (10, -121), (15, -99), (20, -93))); G = kutup(r, az, el)
+    return dict(G=G, ax=bak(G, (0, 0, .75 * yay((t - 8) / 6)), roll=-.10 * yay((t - 6) / 8)), mm=float(egri(t, (0, 29), (8, 29), (14, 34), (20, 35.5))), zaman=(t - 10) * 3.2, poz=.85, mot={})
+
+
+def cekim_p(t):
+    """Düşerken ileri bakış: ateş çemberi büyür, kadrajdan çıkar, geriye karanlık kalır."""
+    r = float(egri(t, (0, 12.5), (4.5, 8.0), (9., 3.9), (11.5, 2.3), (14, 1.35))); G = ks(r, -74 - 9 * yay(t / 14), 24); f = birim(-G); g = birim(np.cross(f, Z3)); b = np.cross(g, f)
+    return dict(G=G, ax=bak(G, G + f - .10 * (1 - yay(t / 7)) * b, roll=.03 + .42 * yay(t / 15)), mm=17, zaman=(t - 7) * 2.2, dus=2., poz=float(egri(t, (0, .40), (6, .34), (14, .55))), mot=dict(haze=.0003))
+
+
+def cekim_q(t):
+    """Kemerin altı: kamera gazın hemen üstünden iç kenara süzülür, diskin arka yüzü tepeden aşar."""
+    r = float(egri(t, (0, 16.5), (7, 12.4), (15, 9.4))); z = float(egri(t, (0, 3.3), (6, 2.0), (15, 1.75))); a = math.radians(float(egri(t, (0, -118), (7, -92), (15, -62)))); G = np.array([r * math.cos(a), r * math.sin(a), z]); il = np.array([-math.sin(a), math.cos(a), 0.])
+    return dict(G=G, ax=bak(G, il * (2.4 * (1 - yay(t / 12))) + Z3 * float(egri(t, (0, 1.2), (8, 1.9), (15, 2.6))), roll=.10 - .13 * yay(t / 12)), mm=17, zaman=(t - 7) * 2.6, poz=float(egri(t, (0, .58), (15, .47))), mot={})
+
+
+def cekim_r(t):
+    """Nehir tepeden: uzay bir girdap gibi deliğe akar, gemi içinde bir yaprak; döne döne iner."""
+    ko = lambda t: kutup(float(egri(t, (0, 18.5), (5, 14.2), (9, 10.4), (12.4, 6.9), (16, 3.6))), float(egri(t, (0, -58), (5, -20), (9, 34), (12.4, 112), (16, 262))), 0) + Z3 * .35
+    p = ko(t); v = birim(ko(t + .05) - ko(t - .05)); son = yay((t - 13.) / 3.); G = kutup(float(egri(t, (0, 43), (8, 38), (16, 32))), -96 + 26 * yay(t / 16), float(egri(t, (0, 77), (8, 70), (16, 54)))); ac = yay(t / 2.6)
+    return dict(G=G, ax=bak(G, (0, 0, 0), roll=.5 - .5 * yay(t / 16)), mm=30, zaman=0, poz=1.6, mot=dict(disc=0, haze=0, stars=.36, sky=.05, nehir=1.25 * ac, nehirt=t * 3.6, nehirr=70, nehircol=(.07, .50, .72), nehircol2=(.80, .96, 1.05), gemi=1, gemip=p, gemiR=eksen(v + .42 * Z3, .3), gemia=SPIN * t, gemis=.026 - .008 * son, gemiort=1.5, gemipar=5., gemiisik=(1., 1. - .5 * son, 1. - .7 * son)), isikli=True, spp=5)
+
+
+def fener(t):
+    """Önden gönderilen fener: yarıçapı (M), rengi, gücü. Kendi saatiyle her saniye bir kez yanar; bize ulaşan aralıklar uzar, ışık kızarır."""
+    r = 1.8 + 9.2 * math.exp(-(max(t - 1., 0.) / 4.3) ** 1.5) + .012; g = math.sqrt(max(1 - 1.8 / r, 0.)); return r, g
+
+
+def cekim_s(t):
+    """Fener deliğe düşer; hiç varmaz: kızarır, yavaşlar, durur."""
+    G = kutup(17.5 - 1.2 * yay(t / 17), -80 + 3.5 * t / 17, 13.5); return dict(G=G, ax=bak(G, (.9 - .5 * yay(t / 12), 0, .55), roll=-.04), mm=float(egri(t, (0, 31), (17, 38))), zaman=(t - 8) * 1.8, poz=.40, mot={})
+
+
+def boncuk_hizi(r, el, A):
+    """Asılı duran gözlemciden düşene geçiş payı (1..2): evrenin görünen çemberi, stereografik düzlemde A yarıçaplı olsun."""
+    D, S, y = r * r - 2 * r + SP * SP, r * r + (SP * math.sin(math.radians(el))) ** 2, r * r + SP * SP; N2 = S * D / (y * y - SP * SP * D * math.cos(math.radians(el)) ** 2)
+    if N2 <= 1e-6: return 2.
+    return 1. + clip(1 - math.log(max(.80 / A, 1.)) / math.acosh(1 / math.sqrt(N2)), 1e-4, 1.)
+
+
+def cekim_t(t):
+    """Ufkun içi. Asılı duran gözlemci için bütün evren bir boncuk kadardır; kendini bırakınca gökyüzü geri açılır, sonra yıldızlar çembere döner.
+    iz: yıldız izinin uzunluğu (tur); uzay gözlemciyi de deliğin ekseni çevresinde sürükler."""
+    A = math.exp(tek(t, (0, math.log(.120)), (11.3, math.log(.165)), (14, math.log(.30)), (17.6, math.log(.80)))); r = tek(t, (0, 1.812), (17.2, 1.812), (19.5, 1.62), (23.5, .85), (27, .48), (32, .30)); donus = tek(t, (0, 0), (11, 5.), (16, 14.), (19, 34.), (23, 105.), (27, 330.), (32, 760.)); iz = tek(t, (0, 0), (17.6, 0), (19.5, .012), (23, .06), (27, .17), (32, .30))
+    G = ks(r, -74 + donus, 79); f = birim(-G); g = birim(np.array([-math.sin(math.radians(-74)), math.cos(math.radians(-74)), 0.])); g = birim(g - f * (g @ f)); b = np.cross(g, f)
+    return dict(G=G, ax=bak(G, G - f + b * tek(t, (0, .05), (11, .02), (19, .10), (32, .16)) + g * tek(t, (0, .06), (11, .01), (32, .0)), up=b, roll=.10 - .006 * t), mm=18 / tek(t, (0, 1.0), (11, .92), (14, 1.0), (17.6, 1.35), (23, 1.45), (32, 1.55)), zaman=(t - 11) * 2. + donus * .2, dus=boncuk_hizi(r, 79, A) if t < 17.6 else 2., poz=tek(t, (0, .42), (11, .46), (18, .62), (23, .9), (27, 2.4), (32, 9.)), iz=iz, mot=dict(proj=2, stars=.5 * (1 - yay((t - 17.8) / 2.6))))
+
+
+def cekim_v(t):
+    """Yolculuk: gemi yıldızların arasından geçer; önünde tek bir kıvılcım vardır."""
+    G = kutup(1500, -90, 6); R = yonle(birim((1., .10, .05)), G); p = egri(t, (0, (112., -104., 34.)), (6, (14., -112., 17.)), (12, (-104., -116., 3.))); q = egri(t, (0, (8., -6., 2.)), (6, (-4., -10., 0.)), (12, (58., -26., 1.)))
+    return dict(G=G, ax=bak(p, q, roll=.10 - .012 * t) @ R.T, mm=27, kam=R @ p, R=R, don=.3 + SPIN * t, zaman=t, isik=620, yansi=230, dolgu=.0045, poz=1., envher=400, mot=dict(stars=.9))
+
+
+def cekim_u(t):
+    """Halkanın içinden geçiş: kamera arkadan dalar, köprülerin arasından süzülür, önünde delik açılır."""
+    G = kutup(30, -84, 8); R = yonle(birim((1., -.16, .06)), G); p = egri(t, (0, (-70., -70., 48.)), (4.4, (-38., -41., 32.)), (7.8, (-9., -20., 19.5)), (12, (13., -17., 14.5))); q = egri(t, (0, (-2., -18., 12.)), (4.4, (4., -15., 12.)), (7.4, (34., -14., 11.)), (9.2, (84., -17., 6.)), (12, (150., -27., 5.)))
+    return dict(G=G, ax=bak(p, q, roll=.16 * math.sin(t * .40 - .7)) @ R.T, mm=float(egri(t, (0, 24), (6.5, 20), (12, 21))), kam=R @ p, R=R, don=math.radians(49) + SPIN * (t - 6.3), zaman=(t - 6) * 3, isik=20, yansi=9, dolgu=.0042, poz=1.)
+
+
+def cekim_w(t):
+    """Uzun mercek: gemi, deliğin önünden bir gölge gibi geçer."""
+    G = kutup(27, -86 + .3 * t, 7.5); ax = bak(G, (.0, 0, .4), roll=-.03); R = eksen(don(Z3, math.radians(-122 + 1.6 * t)) @ birim(np.array([-G[0], -G[1], 0.])) + .06 * Z3, .12)
+    return dict(G=G, ax=ax, mm=76, kam=-ax[2] * 640 + ax[0] * (46 - 9.6 * t) + ax[1] * (13 - 1.6 * t), R=R, don=.9 + SPIN * t, zaman=(t - 5) * 3, isik=24, yansi=9, dolgu=.0006, poz=.8, envher=48)
+
+
+def cekim_x(t):
+    """Halkanın içi: bahçede bir akşamüstü. Yer iki yanda yukarı kıvrılır, tavan camından göbek ve delik döner."""
+    import yol
+    al = lambda q: (yol.yer4(yol.ANA, q[0], q[1], q[2], 0.) @ np.array([0, 0, 0, 1.]))[:3]
+    p = al(egri(t, (0, (9.6, .30, 1.15)), (7, (6.6, .62, 1.55)), (14, (3.9, .78, 2.15)))); q = al(egri(t, (0, (2.4, -.75, 1.35)), (7, (-.6, -1.0, 1.55)), (14, (-4.5, -.6, 2.3)))); u = yol.yer4(yol.ANA, float(egri(t, (0, 9.6), (14, 3.9))), 0, 0, 0.)[:3, 2]
+    G = kutup(30, -75, 10); R = yonle(birim((.35, -.55, .75)), G); D = don((1, 0, 0), math.radians(-62) + SPIN * t)
+    return dict(G=G, ax=bak(p, q, up=u) @ D.T @ R.T, mm=24, kam=R @ D @ p, R=R, don=math.radians(-62) + SPIN * t, zaman=(t - 7) * 3, isik=20, yansi=8, dolgu=.0030, poz=1.05, bahce=True)
 
 
 def durum(ad, t):

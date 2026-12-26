@@ -261,7 +261,7 @@ static void gram(const double g[4][4], const double* u, double e[3][4], const in
     double n = sqrt(dotg(g, v, v)); for (int i = 0; i < 4; i++) v[i] /= n;
   }
 }
-// fall: 0 = asılı duran gözlemci, 1 = serbest düşen (Kerr-Schild) gözlemci; vel: buna göre ek hız (c birimi)
+// fall: 0 = asılı duran gözlemci, 1 = serbest düşen (Kerr-Schild) gözlemci, 1..2 = durandan sonsuzdan bırakılmışa; vel: buna göre ek hız (c birimi)
 static Tetrad make_tetrad(const double pos[3], const double ax[9], double fall, const double vel[3], double a) {
   Tetrad T; double g[4][4]; memcpy(T.pos, pos, 24); metric(pos, a, g, &T.r);
   double x = pos[0], y = pos[1], z = pos[2], r = T.r;
@@ -272,8 +272,14 @@ static Tetrad make_tetrad(const double pos[3], const double ax[9], double fall, 
   double us[4] = {0, 0, 0, 0}, ph[4] = {0, -y, x, 0}, tt[4] = {1, 0, 0, 0}, gpp = dotg(g, ph, ph), om = gpp > 1e-9 ? -dotg(g, tt, ph) / gpp : 0, nn = 0;
   for (int i = 0; i < 4; i++) us[i] = tt[i] + om * ph[i];
   nn = -dotg(g, us, us);
-  if (nn > 1e-9) for (int i = 0; i < 4; i++) us[i] /= sqrt(nn); else fall = 1;
-  for (int i = 0; i < 4; i++) u[i] = (1 - fall) * us[i] + fall * un[i];
+  if (nn > 1e-9) for (int i = 0; i < 4; i++) us[i] /= sqrt(nn); else fall = std::max(fall, 1.);       // durulamayan bölge
+  { double w = std::min(fall, 1.); for (int i = 0; i < 4; i++) u[i] = (1 - w) * us[i] + w * un[i]; }
+  if (fall > 1.) {       // 1..2: duran gözlemciden, sonsuzdan bırakılmış dönmeyen gözlemciye (E = 1, L = 0); ikincisi olay ufkunun içinde de tanımlı
+    double w = nn > 1e-9 ? std::min(fall - 1., 1.) : 1., S = r*r + a*a*z*z/(r*r), gr[3] = {x * r / S, y * r / S, z * (r*r + a*a) / (r * S)}, gn = sqrt(gr[0]*gr[0] + gr[1]*gr[1] + gr[2]*gr[2]), kr = k[0]*gr[0] + k[1]*gr[1] + k[2]*gr[2], sf = sqrt(f), P = -sf / (gn + sf * kr), lp = 1 + P * kr;
+    double ue[4] = {1 + f * lp, 0, 0, 0}; for (int i = 0; i < 3; i++) ue[i + 1] = P * gr[i] - f * k[i] * lp;
+    if (w < 1) { double e0 = acosh(std::max(1 / sqrt(nn), 1.0001)); for (int i = 0; i < 4; i++) u[i] = (sinh(e0 * (1 - w)) * us[i] + sinh(e0 * w) * ue[i]) / sinh(e0); }      // hız (rapidite) düzgün değişir
+    else for (int i = 0; i < 4; i++) u[i] = ue[i];
+  }
   double n = sqrt(-dotg(g, u, u)); for (int i = 0; i < 4; i++) u[i] /= n;
   double v2 = vel[0]*vel[0] + vel[1]*vel[1] + vel[2]*vel[2];
   if (v2 > 0) {
