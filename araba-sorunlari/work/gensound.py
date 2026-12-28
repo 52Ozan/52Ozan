@@ -1,0 +1,18 @@
+import json
+w=json.load(open('work/words.json')); W=lambda n,d=0: round(w[n]['s']+d,3); S=[]
+def a(t,k,g=0): S.append(dict(t=max(0,t),kind=k,gain_db=g))
+a(.05,'horn',-7); a(W(1),'pop',-4); a(W(2),'pop',-4)
+a(W(3,-.07),'swish',-3); a(W(3,.1),'magic',-9)
+for n in (9,10,11): a(W(n,.05),'tik',-5)
+a(W(12,-.1),'whoosh',-5); a(W(14),'buzz',-7); a(W(16,-.07),'engine',-8); a(W(17),'pop',-3)
+a(W(20),'click',0); a(W(20,.05),'ding',-7); a(W(24),'buzz',-5); a(W(27),'click',0); a(W(27,.05),'success',-6)
+a(W(28,-.07),'swish',-4); a(W(30),'riser',-9); a(W(31),'steam',-9); a(W(33),'engine',-12); a(W(35,-.05),'pop',-4)
+for n in (35,36,37,38): a(W(n,.05),'tick',-7)
+a(W(39),'bell',-10); a(W(40),'buzz',-11); a(W(44,-.05),'geyser',-13); a(W(44,.02),'impact',-11)
+a(W(47,-.12),'whoosh',-10); a(W(50),'squeal',-12); a(W(53,-.05),'swish',-4); a(W(54),'boing',-8)
+a(W(57),'click',0); a(W(57,.12),'ding',-6); a(W(60),'scrape',-3); a(W(62,-.05),'paper',-3); a(W(63),'cash',-5); a(W(64,.1),'coin',-8)
+a(W(65,-.05),'engine',-6); a(W(67),'rattle',-9); a(W(70,-.05),'swish',-4); a(W(73),'boing',-7); a(W(76),'click',0); a(W(77),'success',-5); a(W(78,-.05),'whoosh',-7)
+for n in (81,83,85,87): a(W(n,.12),'ding',-10); a(W(n-1),'pop',-10)
+a(W(88,.05),'crank',-5); a(W(91),'thud',-3); a(W(93,-.07),'impact',-6); a(W(94),'tick',-5); a(W(95,.35),'footsteps',-6); a(w[-1]['e']+.45,'horn',-9)
+json.dump(dict(voice='work/voice.wav',duration=round(w[-1]['e']+2.4,3),music=dict(style='mischief',bpm=112,start=0,stop=W(92,-.05),sting=True,level_db=-17),sfx=S),open('sound.json','w'),indent=1)
+print(len(S),'efekt')
