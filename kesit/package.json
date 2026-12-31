@@ -1,0 +1,10 @@
+{
+  "name": "kesit",
+  "private": true,
+  "type": "module",
+  "description": "Kameradaki yüzün üstüne röntgen kafatası oturtan, ellerle kesilip incelenen anatomi uygulaması",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test test/*.test.js"
+  }
+}

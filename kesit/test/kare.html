@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style><canvas id="t"></canvas>
+<script type="module">
+import { Sahne } from '../js/sahne.js'; import { kafaYukle } from '../js/veri.js'; import { Kamera, Durus, qEksen, qCarp } from '../js/mat.js';
+const q=new URLSearchParams(location.search), W=+q.get('w')||1280,H=+q.get('h')||720;
+const s=new Sahne(document.getElementById('t')); s.boyut(W,H,1); const kam=new Kamera(); kam.kur(W,H,W,H);
+const t0=performance.now(); s.kafaKoy(await kafaYukle(s.gl,{})); window.yukSure=performance.now()-t0;
+window.ciz=(o)=>{ const d=new Durus(o.p||[0,-2,-48],qCarp(qEksen([0,1,0],o.y||0),qEksen([1,0,0],o.x||0))); const t=performance.now();
+  s.ciz({kam,kafalar:[{durus:d,duzlemler:o.d||[],opak:1,duman:o.duman??1}],gor:o.gor||0,gor0:o.gor0,gec:o.gec,arka:o.arka||[],on:o.on||[],varlik:0,t:o.t||3,parla:o.parla}); s.gl.finish(); return performance.now()-t; };
+window.S=s; window.hazir=true;
+</script>

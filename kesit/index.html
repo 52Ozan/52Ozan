@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kesit: kafatasının içi</title>
+<meta name="claude:search" content="Kesit, kameradaki yüzünün üstüne röntgen gibi parlayan bir kafatası oturtan anatomi uygulaması. Havada iki elle çerçeve açılır, kafatası kesilip beynin içine bakılır, elle çekip alınır, kutuya konup istenen yerden kesilir. MR görünümü, beyin bölgeleri ve gerçek doku görünümleri var. Kamerasız, fareyle ya da dokunarak da çalışır. Webcam AR anatomy viewer, hand tracking, skull, brain MRI slices.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0e14">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body data-ekran="giris">
+
+<canvas id="sahne" aria-hidden="true"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
+<video id="kamera" playsinline muted aria-hidden="true" tabindex="-1"></video>
+
+<main id="giris">
+  <h1>Kesit</h1>
+  <p class="soz">Kameraya bak, kafatasın görünsün. Ellerinle kes, içine bak, çekip eline al.</p>
+  <p id="uyari" role="alert" hidden></p>
+  <div class="dugmeler">
+    <button id="kameraAc" class="ana" type="button">Kamerayı aç</button>
+    <button id="serbestAc" class="ikinci" type="button">Kamerasız incele</button>
+  </div>
+  <p id="yukleme" class="not" role="status"><progress id="inen" max="1" value="0" aria-label="Kafa verisi iniyor"></progress><span id="inenYazi">Kafa verisi iniyor</span></p>
+  <p class="not">Görüntün bu cihazda işlenir, hiçbir yere gönderilmez.</p>
+  <button id="kaynakAc" class="metin" type="button">Veri nereden geliyor?</button>
+</main>
+<claude-share id="paylas"></claude-share>
+
+<div id="arac" hidden>
+  <nav aria-label="Uygulama">
+    <button id="sesDugme" type="button" aria-pressed="true">Ses açık</button>
+    <button id="yardimAc" type="button">Hareketler</button>
+    <button id="cik" type="button">Kapat</button>
+  </nav>
+  <p id="ipucu" aria-live="polite"></p>
+</div>
+
+<!-- Klavye ve ekran okuyucu için: tuvaldeki denetimlerin aynısı -->
+<div id="klavye" class="gizli" hidden>
+  <label>Kesit konumu <input id="kSurgu" type="range" min="0" max="100" step="1" value="0"></label>
+  <label>Kesit yönü <select id="kEksen"><option value="0">Önden arkaya</option><option value="1">Yandan yana</option><option value="2">Üstten alta</option></select></label>
+  <label>Görünüm <select id="kGor"><option value="0">MR görünümü</option><option value="1">Beyin bölgeleri</option><option value="2">Ak ve gri madde</option><option value="3">Gerçek doku</option></select></label>
+  <button id="kKutu" type="button">Kesme kutusunu aç ya da kapat</button>
+</div>
+
+<dialog id="yardim" aria-labelledby="yardimBaslik">
+  <h2 id="yardimBaslik">Hareketler</h2>
+  <dl id="hareketler"></dl>
+  <button class="kapatir ana" type="button">Tamam</button>
+</dialog>
+
+<dialog id="kaynaklar" aria-labelledby="kaynakBaslik">
+  <h2 id="kaynakBaslik">Veri nereden geliyor?</h2>
+  <p>Kesitler gerçek bir insan başından alındı: ABD Ulusal Tıp Kütüphanesi’nin Visible Human arşivi. Başını bağışlayan kişinin 0,33 mm arayla fotoğraflanmış dilimleri ve bilgisayarlı tomografisi burada üç boyutlu hale getirildi.</p>
+  <ul>
+    <li><b>Kesitler ve tomografi:</b> Courtesy of the U.S. National Library of Medicine, Visible Human Project. Kütüphane bu uygulamayı onaylamış değildir.</li>
+    <li><b>Kafatası yüzeyi:</b> BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Kesitlere oturtuldu, çenesi kapatıldı, alt yüzü uzatıldı.</li>
+    <li><b>Kemik ölçüleri:</b> BoneHub Visible Human modelleri (Alavi ve Asseln, CC BY 4.0) ve Andreassen ve ark., 2023.</li>
+    <li><b>Beyin bölgeleri:</b> BrainChop (MIT) ile bilgisayarda ayrıldı.</li>
+    <li><b>El ve yüz takibi:</b> Google MediaPipe (Apache 2.0).</li>
+  </ul>
+  <p><b>Bilmen gerekenler:</b> Gördüğün senin beynin değil, bağışçınınki. MR görünümü gerçek bir MR değil, doku fotoğraflarından hesaplandı. Üst dişler modelden geliyor. Baş, yüzüne otursun diye ölçeklendi. Bölge sınırları yaklaşıktır, tanı için kullanılmaz.</p>
+  <button class="kapatir ana" type="button">Kapat</button>
+</dialog>
+
+<script type="module" src="js/ana.js"></script>
+</body>
+</html>
