@@ -357,6 +357,10 @@ export const destekVar = () => {
   }
 };
 
+// Safari'de (iPhone'daki bütün tarayıcılarda) kare işçiye ham piksel olarak gider: WebKit'te
+// ekran kartında duran ImageBitmap öteki iş parçacığına bozuk varabiliyor.
+export const HAM_PIKSEL = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium/.test(navigator.userAgent);
+
 export class Takip {
   constructor({ sonuc }) {
     this.sonuc = sonuc;
@@ -401,7 +405,7 @@ export class Takip {
     if (typeof OffscreenCanvas === 'undefined') return Promise.reject(new Error('OffscreenCanvas yok'));
     return new Promise((tamam, olmadi) => {
       const isci = new Worker(new URL('takip-isci.js', import.meta.url));
-      const sinir = setTimeout(() => bitir(new Error('zaman aşımı')), 40000);
+      const sinir = setTimeout(() => bitir(new Error('zaman aşımı')), 20000);
       const bitir = (h) => {
         clearTimeout(sinir);
         if (h) {
@@ -443,7 +447,7 @@ export class Takip {
     const yer = { wasmLoaderPath: parca.yukleyici, wasmBinaryPath: 'vision_wasm_internal.wasm' };
     const taban = (model) => {
       self.Module = { wasmBinary: parca.wasm.slice(0) };
-      return { baseOptions: { modelAssetBuffer: new Uint8Array(model), delegate: 'CPU' }, runningMode: 'VIDEO' };
+      return { baseOptions: { modelAssetBuffer: new Uint8Array(model), delegate: 'CPU' }, runningMode: 'VIDEO', canvas: document.createElement('canvas') };
     };
     const { HandLandmarker, FaceLandmarker } = self.exports;
     this.yerinde = {
@@ -459,8 +463,9 @@ export class Takip {
     const no = ++this._no;
     this.mesgul = true;
     if (this.isci) {
-      const yolla = (resim) => this.isci.postMessage({ tur: 'kare', no, an, ne, resim }, [resim]);
-      if (kaynak.transferToImageBitmap) yolla(kaynak.transferToImageBitmap());
+      const yolla = (resim) => this.isci.postMessage({ tur: 'kare', no, an, ne, resim }, [resim.data?.buffer || resim]);
+      if (HAM_PIKSEL) yolla(kaynak.getContext('2d').getImageData(0, 0, kaynak.width, kaynak.height));
+      else if (kaynak.transferToImageBitmap) yolla(kaynak.transferToImageBitmap());
       else
         createImageBitmap(kaynak).then(yolla, () => {
           this.mesgul = false;

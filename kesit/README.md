@@ -56,4 +56,5 @@ Kamerasız: sürükleyerek çevir, tekerlekle ya da iki parmakla yaklaş, sürg�
 - Bağışçının üst dişleri yoktu, onlar modelden geliyor. Baş, standart yüz ölçüsüne göre ölçeklendi.
 - Bölge sınırları otomatik ayrıldı, yaklaşıktır.
 - Claude'un telefon uygulamasında kamera çalışmaz; sayfa Safari ya da Chrome'da açılmalı.
-- El hareketleri örnek videodaki gerçek ellerle ayarlandı ve benzetilmiş kamerayla denendi; gerçek bir kamera ya da telefonla henüz denenmedi.
+- El hareketleri örnek videodaki gerçek ellerle ayarlandı. Benzetilmiş kamerayla hem Chromium'da hem WebKit'te (Safari'nin motoru, Linux sürümü) denendi; gerçek bir kamera ya da telefonla henüz denenmedi.
+- Safari ailesinde (iPhone'daki bütün tarayıcılar) kareler takip işçisine `ImageBitmap` yerine ham piksel olarak gider, eski Safari'de takip ana iş parçacığında çalışır; orada çizim biraz daha az akıcıdır.

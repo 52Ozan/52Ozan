@@ -1,6 +1,10 @@
 // Takip işçisi: çizim akıcı kalsın diye ayrı iş parçacığında çalışır.
 // MediaPipe HandLandmarker + FaceLandmarker, tümüyle bu cihazda.
 
+// Eski Safari işçide WebGL açamaz ve kitaplık bunu söylemeden sonsuza dek bekler. İlk iş bu
+// denenir: WebKit'in bir sürümü, işçi başlarken istenmeyen WebGL'i sonradan vermiyor.
+const webglVar = typeof OffscreenCanvas !== 'undefined' && !!new OffscreenCanvas(1, 1).getContext('webgl2');
+
 self.exports = {};
 importScripts('../kutuphane/vision_bundle.js');
 
@@ -12,11 +16,17 @@ importScripts('../kutuphane/vision_bundle.js');
   let hataSay = 0;
 
   async function kur() {
+    if (!webglVar) throw new Error('işçide WebGL yok');
     const yer = { wasmLoaderPath: parca.yukleyici, wasmBinaryPath: 'vision_wasm_internal.wasm' };
     // Kitaplık dosyayı yeniden indirmesin diye inmiş baytlar elden verilir.
     const taban = (model) => {
       self.Module = { wasmBinary: parca.wasm.slice(0) };
-      return { baseOptions: { modelAssetBuffer: new Uint8Array(model.slice(0)), delegate: 'CPU' }, runningMode: 'VIDEO' };
+      return {
+        baseOptions: { modelAssetBuffer: new Uint8Array(model.slice(0)), delegate: 'CPU' },
+        runningMode: 'VIDEO',
+        // Tuval elden verilir: kitaplık iPhone'daki Chrome'u tanımayıp işçide olmayan "document"ı arıyor.
+        canvas: new OffscreenCanvas(1, 1),
+      };
     };
     const el = await HandLandmarker.createFromOptions(yer, {
       ...taban(parca.elModeli),
@@ -75,7 +85,7 @@ importScripts('../kutuphane/vision_bundle.js');
       if (m.tur === 'kare') {
         sonAn = Math.max(sonAn + 1, m.an);
         const r = bak(takim, m.resim, m.ne);
-        m.resim.close();
+        m.resim.close?.();
         hataSay = 0;
         self.postMessage({ tur: 'sonuc', no: m.no, ...r });
       }

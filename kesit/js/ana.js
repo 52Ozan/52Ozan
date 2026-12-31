@@ -6,7 +6,7 @@ import { Hud } from './hud.js';
 import { Kamera, kis } from './mat.js';
 import { KUTU, Sahne } from './sahne.js';
 import { Ses } from './ses.js';
-import { ElIzleyici, TOPLAM_BAYT, Takip, YuzIzleyici, destekVar } from './takip.js';
+import { ElIzleyici, HAM_PIKSEL, TOPLAM_BAYT, Takip, YuzIzleyici, destekVar } from './takip.js';
 import { VERI_BAYT, kafaYukle } from './veri.js';
 
 const $ = (id) => document.getElementById(id);
@@ -245,7 +245,12 @@ async function kameraAc() {
   $('kameraAc').disabled = true;
   try {
     izinIstendi(true);
-    akis = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: 'user' }, audio: false });
+    const ac = (video) => navigator.mediaDevices.getUserMedia({ video, audio: false });
+    akis = await ac({ width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: 'user' }).catch((h) => {
+      // İstenen boyutu tanımayan kamera ne veriyorsa o alınır.
+      if (h.name !== 'OverconstrainedError') throw h;
+      return ac(true);
+    });
     izinIstendi(false);
     kamera.srcObject = akis;
     await kamera.play();
@@ -367,8 +372,8 @@ function kareGeldi(an) {
   if (!kilitli) canli();
 }
 
-const girdi = typeof OffscreenCanvas === 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(2, 2);
-const girdiC = girdi.getContext('2d', { alpha: false });
+const girdi = HAM_PIKSEL || typeof OffscreenCanvas === 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(2, 2);
+const girdiC = girdi.getContext('2d', { alpha: false, willReadFrequently: HAM_PIKSEL });
 const olcer = document.createElement('canvas');
 olcer.width = 16;
 olcer.height = 12;
@@ -388,10 +393,11 @@ function takipKaresi(vw, vh) {
   girdiC.globalCompositeOperation = 'copy';
   girdiC.globalAlpha = 1;
   girdiC.drawImage(kamera, 0, 0, w, h);
+  // Tuval kendi üstüne eklenir: Safari videoyu çizerken "lighter"ı yok sayıyor.
   girdiC.globalCompositeOperation = 'lighter';
-  for (let kalan = isikKazanci - 1; kalan > 0.05; kalan--) {
-    girdiC.globalAlpha = Math.min(1, kalan);
-    girdiC.drawImage(kamera, 0, 0, w, h);
+  for (let kalan = isikKazanci; kalan > 1.05; kalan /= 2) {
+    girdiC.globalAlpha = Math.min(1, kalan - 1);
+    girdiC.drawImage(girdi, 0, 0);
   }
   if (kareSay++ % 15 === 0) {
     olcerC.drawImage(kamera, 0, 0, 16, 12);
