@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Röntgen Penceresi</title>
+<meta name="claude:search" content="Röntgen Penceresi: kameranın önünde baş ve işaret parmağını kıstırıp havada pencere çizdiğin canlı röntgen uygulaması. Pencerenin arkasına giren yüz kafatası, el de kemikleriyle görünür; çene ağızla birlikte açılır. El ve yüz takibi cihazda çalışır, video ve fotoğraf kaydedilir. X-ray window, hand tracking, face tracking, webcam.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d11">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body data-ekran="giris">
+<video id="kamera" playsinline muted aria-hidden="true" tabindex="-1"></video>
+<video id="ornekV" playsinline muted loop preload="auto" aria-hidden="true" tabindex="-1">
+  <source src="ornek/ornek.mp4" type="video/mp4">
+  <source src="ornek/ornek.webm" type="video/webm">
+</video>
+
+<div id="alan">
+  <canvas id="sahne" aria-label="Kamera görüntüsü ve röntgen pencereleri" role="img"></canvas>
+  <canvas id="cizgi" aria-hidden="true"></canvas>
+</div>
+
+<main id="giris">
+  <div class="metin">
+    <h1>Röntgen Penceresi</h1>
+    <p class="soz">Baş parmağınla işaret parmağını birleştir, havada bir pencere çiz. Arkasına giren yüzün ve ellerin kemikleriyle görünür.</p>
+    <p id="uyari" role="alert" hidden></p>
+    <div class="dugmeler">
+      <button id="kameraAc" class="ana" type="button">Kamerayı aç</button>
+      <button id="dene" class="ikinci" type="button">Kamerasız dene</button>
+    </div>
+    <p class="not">Kamera görüntün bu cihazdan çıkmaz. İlk açılışta 25 MB iner. Kemikler hazır bir anatomi modelidir, tıbbi görüntü değildir.</p>
+  </div>
+  <claude-share id="paylas" class="paylas"></claude-share>
+</main>
+
+<div id="uygulama" hidden>
+  <div id="ipucu" hidden>
+    <p id="ipucuMetni"></p>
+    <progress id="inen" max="1" value="0" hidden></progress>
+  </div>
+  <div id="cubuk" role="toolbar" aria-label="Araçlar">
+    <button id="kayit" type="button" aria-pressed="false"><i class="nokta"></i><span id="kayitYazi">Kaydet</span></button>
+    <button id="foto" type="button" aria-label="Fotoğraf çek" title="Fotoğraf çek (F)"><svg viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg></button>
+    <button id="temizle" type="button" aria-label="Pencereleri sil" title="Pencereleri sil (C)" disabled><svg viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.2 10.5v5.5M13.8 10.5v5.5"/></svg></button>
+    <span class="ayrac"></span>
+    <button id="gorunum" type="button" title="Görünümü değiştir (G)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5v15a7.5 7.5 0 0 0 0-15z" fill="currentColor"/></svg><span id="gorunumYazi">Röntgen</span></button>
+    <button id="sesDugme" type="button" aria-pressed="true" aria-label="Ses" title="Ses (S)"><svg viewBox="0 0 24 24"><path d="M4.5 9.5v5h3.2L12 18.5v-13L7.7 9.5z"/><path class="dalga" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="carpi" d="m15.5 9.7 4.6 4.6m0-4.6-4.6 4.6"/></svg></button>
+    <button id="cevir" type="button" aria-label="Kamerayı değiştir" title="Kamerayı değiştir (K)" hidden><svg viewBox="0 0 24 24"><path d="M5 10.5A7.3 7.3 0 0 1 18.6 9M19 5.2V9h-3.8M19 13.5A7.3 7.3 0 0 1 5.4 15M5 18.8V15h3.8"/></svg></button>
+    <button id="tam" type="button" aria-label="Tam ekran" title="Tam ekran (T)"><svg viewBox="0 0 24 24"><path d="M9 4.5H4.5V9M15 4.5h4.5V9M9 19.5H4.5V15M15 19.5h4.5V15"/></svg></button>
+    <button id="yardimAc" type="button" aria-label="Nasıl kullanılır" title="Nasıl kullanılır (?)"><svg viewBox="0 0 24 24"><path d="M9 9.2a3.1 3.1 0 1 1 4.6 2.7c-1.1.6-1.6 1.2-1.6 2.4"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg></button>
+    <span class="ayrac"></span>
+    <button id="cik" type="button">Kapat</button>
+  </div>
+</div>
+
+<dialog id="yardim" aria-labelledby="yardimB">
+  <h2 id="yardimB">Nasıl kullanılır</h2>
+  <dl>
+    <div><dt>Pencere aç</dt><dd>Baş parmağınla işaret parmağını birleştir, çapraz sürükle, parmaklarını aç.</dd></div>
+    <div><dt>Taşı</dt><dd>Pencerenin içinde parmaklarını birleştirip sürükle. Ekranın dışına atarsan silinir.</dd></div>
+    <div><dt>Boyunu değiştir</dt><dd>Aynı pencereyi iki elinle birden tut, ellerini ayır ya da yaklaştır.</dd></div>
+    <div><dt>Fareyle, parmakla</dt><dd>Boş yerden sürüklersen açılır, içinden sürüklersen taşınır, köşesinden çekersen boyu değişir.</dd></div>
+    <div><dt>Kafatası oturmadıysa</dt><dd>Ağzın kapalıyken bir iki saniye kameraya düz bak: yüzünün ölçüsünü o sırada alır.</dd></div>
+  </dl>
+  <p class="kaynak">Kemik modeli: BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr" target="_blank" rel="noopener">CC BY 4.0</a>, Human Atlas düzenlemesi; bu uygulama için ayıklandı, hizalandı ve yumuşatıldı. El ve yüz takibi: MediaPipe, Apache 2.0. Örnek kayıttaki kişi bilgisayar çizimidir (MakeHuman, CC0).</p>
+  <form method="dialog"><button class="ana" type="submit" autofocus>Tamam</button></form>
+</dialog>
+
+<dialog id="sonuc" aria-labelledby="sonucB">
+  <h2 id="sonucB">Kaydın hazır</h2>
+  <div id="onizleme"></div>
+  <p id="sonucNot" role="status"></p>
+  <div class="dugmeler">
+    <button id="indirDugme" class="ana" type="button">Cihaza kaydet</button>
+    <button id="sonucKapat" class="ikinci" type="button">Vazgeç</button>
+  </div>
+</dialog>
+
+<p id="duyuru" class="gizli" role="status" aria-live="polite"></p>
+<noscript><p class="betiksiz">Bu sayfa için JavaScript gerekiyor.</p></noscript>
+<script type="module" src="js/ana.js"></script>
+</body>
+</html>
