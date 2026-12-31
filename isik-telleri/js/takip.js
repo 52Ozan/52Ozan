@@ -37,6 +37,16 @@ const TUT_HIZ = 3.5; // avuç boyu/sn: hızla savrulan el tel tutmaz
 const SASMA = 0.2; // avucun biçimi bir karede bu kadar değişmez: takip şaşmıştır
 const AVUC = [0, 5, 9, 13, 17];
 
+// Avuca kıvrılmış parmaklar tel çalmaz; yalnız işaret parmağıyla çalarken ötekiler araya girmesin.
+// Örnek videoda çalan parmakların en kıvrığı 0,71, en kapalı başparmak 0,4'ün üstündeydi.
+const PARMAK = [5, 9, 13, 17]; // işaret, orta, yüzük, serçe kökleri
+const KIVRIK = 0.5; // kökten uca kuş uçuşu / parmağın boyu
+const BASPARMAK_KAPALI = 0.3; // başparmak ucu - işaret kökü / avuç boyu
+export function kapaliParmaklar(p) {
+  const u = (a, b) => Math.hypot(p[a].x - p[b].x, p[a].y - p[b].y, (p[a].z ?? 0) - (p[b].z ?? 0));
+  return [u(4, 5) < BASPARMAK_KAPALI * u(0, 9), ...PARMAK.map((k) => u(k, k + 3) < KIVRIK * (u(k, k + 1) + u(k + 1, k + 2) + u(k + 2, k + 3)))];
+}
+
 export class ElIzleyici {
   constructor() {
     this.eller = [];
@@ -66,7 +76,7 @@ export class ElIzleyici {
       // Derinlik kestirimi gürültülü olduğundan payı düşük.
       const acik2 = uzaklik(p[4], p[8]) / boy;
       const acik3 = w ? w3(4, 8) / Math.max(w3(0, 9), 0.05) : acik2;
-      return { p, boy, orta, guven: sonuc.guven?.[i] ?? 1, aciklik: Math.max(acik2, acik3 * 0.45) };
+      return { p, boy, orta, guven: sonuc.guven?.[i] ?? 1, aciklik: Math.max(acik2, acik3 * 0.45), kapali: kapaliParmaklar(w || p) };
     });
 
     // Kitaplık bazen aynı eli iki kez bulur.
@@ -112,6 +122,7 @@ export class ElIzleyici {
         boy: e.boy,
         nokta: e.nokta,
         uclar: [4, 8, 12, 16, 20].map((k) => e.nokta[k]),
+        kapali: a.kapali,
         tut: { var: e.tutVar, x: e.tx, y: e.ty, birak: e.birak, siki: a.aciklik < TUT_BASLA },
         sasti: t - e.sasma < 0.14,
         aciklik: a.aciklik,

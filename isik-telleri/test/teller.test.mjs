@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TelAlani, sapma } from '../js/teller.js';
 import { boydanNota, enYakin, notaAdi, notadanBoy, notaRengi } from '../js/nota.js';
+import { kapaliParmaklar } from '../js/takip.js';
 
 const KARE = 1 / 30;
 
@@ -315,4 +316,33 @@ test('titreşim uçlarda sıfırdır ve söner', () => {
   assert.ok(Math.abs(sapma(tel, 0.3, 10)) > 5);
   assert.ok(Math.abs(sapma(tel, 0.3, 12.5)) < 0.5);
   assert.equal(sapma(tel, 0.3, 20), 0);
+});
+
+// Bilek, sonra her parmak kökten uca dört nokta. acik: o parmak düz mü?
+function elNoktalari(acik) {
+  const p = [{ x: 0, y: 0 }];
+  // başparmak açıkken yana uzanır, kapalıyken işaret parmağının köküne yaslanır
+  p.push({ x: 25, y: -20 }, { x: 45, y: -45 }, ...(acik[0] ? [{ x: 65, y: -65 }, { x: 85, y: -85 }] : [{ x: 45, y: -70 }, { x: 35, y: -90 }]));
+  for (let i = 1; i < 5; i++) {
+    const x = 27 - (i - 1) * 20;
+    p.push({ x, y: -98 }, { x, y: -140 }, ...(acik[i] ? [{ x, y: -168 }, { x, y: -192 }] : [{ x, y: -122 }, { x, y: -100 }]));
+  }
+  return p;
+}
+
+test('yalnız işaret parmağı uzatılınca öteki parmaklar kapalı sayılır', () => {
+  assert.deepEqual(kapaliParmaklar(elNoktalari([1, 1, 1, 1, 1])), [false, false, false, false, false]);
+  assert.deepEqual(kapaliParmaklar(elNoktalari([0, 1, 0, 0, 0])), [true, false, true, true, true]);
+});
+
+test('avuca kıvrılmış parmak telin üstünden geçse de çalmaz', () => {
+  for (const [kapali, beklenen] of [[false, 1], [true, 0]]) {
+    const d = kurulu();
+    d.alan.yukle([[0.3, 0.5, 0.6, 0.5, 76]]);
+    for (let i = 0; i < 9; i++) {
+      const e = el('sol', 0, 0, { uclar: [null, null, { x: 520, y: 200 + i * 30 }, null, null] });
+      d.kare({ ...e, kapali: [false, false, kapali, false, false] });
+    }
+    assert.equal(d.say('calindi'), beklenen);
+  }
 });

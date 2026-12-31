@@ -197,16 +197,23 @@ export class Hayalet {
     c.clearRect(0, 0, e.width, e.height);
     c.lineCap = c.lineJoin = 'round';
     c.strokeStyle = c.fillStyle = '#3b2b31';
-    // kol: bileğe doğru incelir, aşağıda karanlığa karışır
+    // kol: avucun içinden başlar, bilekte incedir, aşağıda karanlığa karışır
     const kx = p[0][0] - (p[9][0] - p[0][0]) * 2.6;
     const ky = p[0][1] - (p[9][1] - p[0][1]) * 2.6;
     const nx = -(p[9][1] - p[0][1]);
     const ny = p[9][0] - p[0][0];
+    const bx = p[0][0] + (p[9][0] - p[0][0]) * 0.3;
+    const by = p[0][1] + (p[9][1] - p[0][1]) * 0.3;
+    const lx = p[0][0] - (p[9][0] - p[0][0]) * 0.35;
+    const ly = p[0][1] - (p[9][1] - p[0][1]) * 0.35;
     c.beginPath();
-    c.moveTo(p[0][0] + nx * 0.29, p[0][1] + ny * 0.29);
-    c.lineTo(p[0][0] - nx * 0.29, p[0][1] - ny * 0.29);
+    c.moveTo(bx + nx * 0.3, by + ny * 0.3);
+    c.lineTo(bx - nx * 0.3, by - ny * 0.3);
+    c.quadraticCurveTo(p[0][0] - nx * 0.24, p[0][1] - ny * 0.24, lx - nx * 0.26, ly - ny * 0.26);
     c.lineTo(kx - nx * 0.45, ky - ny * 0.45);
     c.lineTo(kx + nx * 0.45, ky + ny * 0.45);
+    c.lineTo(lx + nx * 0.26, ly + ny * 0.26);
+    c.quadraticCurveTo(p[0][0] + nx * 0.24, p[0][1] + ny * 0.24, bx + nx * 0.3, by + ny * 0.3);
     c.closePath();
     c.fill();
     c.lineWidth = b * 0.3;

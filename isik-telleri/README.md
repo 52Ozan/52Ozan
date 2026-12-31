@@ -23,6 +23,8 @@ Kurulacak bir paket yok; `npm start` Python'un kendi dosya sunucusunu kullanır.
 | Taşıma | Telin ortasını tutup kısa süre bekle, sonra taşı | Telin ortasını sürükle |
 | Silme | Telin iki ucunu birleştir | Aynı |
 
+Yalnız işaret parmağını uzatırsan avuca kıvrılmış öteki parmaklar tellere değse de çalmaz.
+
 Klavye: `1`–`9` telleri çalar, `Z` geri alır, `C` temizler, `A` ayarları açar, `H` düğmeleri gizler.
 
 Ayarlarda hazır tel takımları, dört tını (tel, bağlama, piyano, kristal), oktav, dizi ve kök, nota adları
@@ -35,6 +37,8 @@ Ayarlarda hazır tel takımları, dört tını (tel, bağlama, piyano, kristal),
 - `js/cizim.js`, `js/efekt.js`: WebGL2 ışık çizimi; WebGL2 yoksa sade 2B çizim.
 - `js/ses.js`, `js/tini.js`: ses kayıttan gelmez, her nota hesaplanarak üretilir.
 - `js/ana.js`: ekranlar, kamera, dokunma, ayarlar.
+
+`isik-telleri-klip.mp4` kısa tanıtım klibidir: görüntü ve ses uygulamanın kendisinden, eller bilgisayar çizimi, ezgi geleneksel "Auld Lang Syne".
 
 ## Lisanslar
 

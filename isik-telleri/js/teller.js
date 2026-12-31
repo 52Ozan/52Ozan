@@ -4,6 +4,7 @@
 // Girdi (her takip karesinde): eller = [{
 //   id, boy,                       // avuç uzunluğu, piksel
 //   uclar: [p0..p4],               // başparmak, işaret, orta, yüzük, serçe ucu; null olabilir
+//   kapali: [k0..k4],              // avuca kıvrılmış parmaklar: çalmaz
 //   tut: { var, x, y, birak, siki }, // başparmak + işaret birleşik mi, nerede; birak: açılmadan önceki yer;
 //                                  // siki: şu an gerçekten değiyorlar
 //   sasti,                         // takip bu eli bir an şaşırdı: çalma sayılmaz
@@ -449,7 +450,7 @@ export class TelAlani {
         continue;
       }
       const dt = Math.max(t - p.t, 1 / 240);
-      if (!sus) {
+      if (!sus && !el.kapali?.[i]) {
         const calinabilir = this.teller.filter(
           (tel) =>
             tel.nota !== null &&
