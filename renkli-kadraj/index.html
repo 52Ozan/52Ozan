@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Renkli Kadraj</title>
+<meta name="claude:search" content="Renkli Kadraj, kamera önünde ellerle açılan bir renk penceresi. İki elin başparmak ve işaret parmağı uçları pencerenin köşeleri olur, içinde kalan görüntü termal kamera gibi gökkuşağı renklerine döner. El takibi cihazda çalışır; kamera yerine video da seçilir, sonuç video olarak kaydedilir. Girişte alçı bir heykel, pencereyi ellerinin arasında açıp gösterir. Hand tracking, finger frame, thermal window, webcam effect.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a59e96">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body data-ekran="giris">
+
+<canvas id="sahne" aria-hidden="true"></canvas>
+<video id="kaynak" playsinline muted aria-hidden="true" tabindex="-1"></video>
+<video id="tanitim" playsinline muted loop aria-hidden="true" tabindex="-1"></video>
+
+<main id="giris">
+  <h1><span>Renkli</span> <span>Kadraj</span></h1>
+  <p class="soz">İki elinle havada bir pencere aç. İçinde kalan her şey gökkuşağına dönsün.</p>
+  <p id="uyari" role="alert" hidden></p>
+  <div class="dugmeler">
+    <button id="kameraAc" class="pencereli" type="button"><span>Kamerayı aç</span></button>
+    <button id="videoSec" type="button">Video seç</button>
+  </div>
+  <p class="not">Görüntün bu cihazda işlenir, hiçbir yere gönderilmez. El takibi ilk açılışta 20 MB indirir.</p>
+  <input id="dosya" type="file" accept="video/*" hidden>
+</main>
+<claude-share id="paylas"></claude-share>
+
+<div id="cekim" hidden>
+  <div id="ipucu" hidden>
+    <p id="ipucuMetni" aria-live="polite"></p>
+    <progress id="inen" max="1" value="0" hidden aria-label="El takibi iniyor"></progress>
+  </div>
+  <nav id="araclar" aria-label="Çekim">
+    <button id="kaydet" type="button"><i aria-hidden="true"></i><span>Kaydet</span></button>
+    <button id="iskelet" type="button" aria-pressed="true"><i aria-hidden="true"></i><span>İskelet</span></button>
+    <button id="cevir" type="button" hidden>Kamerayı değiştir</button>
+    <button id="cik" type="button">Kapat</button>
+  </nav>
+</div>
+
+<section id="sonuc" role="dialog" aria-modal="true" aria-labelledby="sonucBaslik" hidden>
+  <div>
+    <h2 id="sonucBaslik">Kaydın hazır</h2>
+    <video id="onizleme" playsinline controls loop></video>
+    <p id="sonucNot" role="status" hidden></p>
+    <div class="dugmeler">
+      <button id="indir" class="pencereli" type="button"><span>Videoyu indir</span></button>
+      <button id="sil" type="button">Sil</button>
+    </div>
+  </div>
+</section>
+
+<noscript><p class="betiksiz">Bu sayfa JavaScript ile çalışır. Tarayıcında JavaScript'i açıp sayfayı yenile.</p></noscript>
+<script type="module" src="js/ana.js"></script>
+</body>
+</html>
