@@ -780,6 +780,8 @@ function cizgileriCiz(t, pen) {
 
 let hazirDosya = null;
 const katmanlar = () => [$('sahne'), cizgi];
+// 3B tuval yalnız çizildiği karede okunabilir; başka anda siyah çıkar.
+const cizilince = () => new Promise(requestAnimationFrame);
 
 function sayac() {
   const s = Math.floor(kayit.sure);
@@ -794,8 +796,14 @@ function kayitDugmesi(acik) {
   $('kayitYazi').classList.toggle('sayac', acik);
   if (!acik) $('kayitYazi').textContent = 'Kaydet';
 }
-function kayitBasla() {
+let kayitMesgul = false; // başlarken ve biterken ikinci basış sayılmaz
+async function kayitBasla() {
+  if (!yer || kayitMesgul) return;
   sesAc();
+  kayitMesgul = true;
+  await cizilince();
+  kayitMesgul = false;
+  if (ekran === 'giris') return;
   try {
     kayit.basla(katmanlar(), ses?.kaydaBagla(true));
     kayitDugmesi(true);
@@ -807,7 +815,9 @@ function kayitBasla() {
   }
 }
 async function kayitBitir() {
+  kayitMesgul = true;
   const d = await kayit.bitir();
+  kayitMesgul = false;
   ses?.kaydaBagla(false);
   kayitDugmesi(false);
   sonucGoster(d);
@@ -815,8 +825,7 @@ async function kayitBitir() {
 async function fotoCek() {
   if (!yer) return;
   sesAc();
-  // Tuval yalnız çizildiği anda okunabilir.
-  await new Promise(requestAnimationFrame);
+  await cizilince();
   const d = await fotograf(katmanlar());
   ses?.cekildi();
   sonucGoster(d);

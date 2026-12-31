@@ -12,28 +12,33 @@ const TURLER = [
   'video/webm',
 ];
 
-const tuval = document.createElement('canvas');
-const c = tuval.getContext('2d', { alpha: false });
-
-function birlestir(katmanlar, enUzun) {
-  const [a] = katmanlar;
+function tuvalAc([a], enUzun) {
   const o = Math.min(1, enUzun / Math.max(a.width, a.height));
-  const w = Math.round((a.width * o) / 2) * 2;
-  const h = Math.round((a.height * o) / 2) * 2;
-  if (tuval.width !== w || tuval.height !== h) {
-    tuval.width = w;
-    tuval.height = h;
-  }
-  c.imageSmoothingQuality = 'high';
-  for (const k of katmanlar) c.drawImage(k, 0, 0, w, h);
+  const tuval = document.createElement('canvas');
+  tuval.width = Math.round((a.width * o) / 2) * 2;
+  tuval.height = Math.round((a.height * o) / 2) * 2;
+  return tuval.getContext('2d', { alpha: false });
 }
 
-export const kayitVar = () => typeof MediaRecorder !== 'undefined' && !!tuval.captureStream;
+// Tuvalin boyutu değişmez: kayıt sürerken değişirse video bozulur. Ekran dönerse görüntü ortaya sığar.
+function birlestir(c, katmanlar) {
+  const { width: w, height: h } = c.canvas;
+  const [a] = katmanlar;
+  const o = Math.min(w / a.width, h / a.height);
+  const gw = w - a.width * o < 3 ? w : a.width * o;
+  const gh = h - a.height * o < 3 ? h : a.height * o;
+  c.fillRect(0, 0, w, h);
+  c.imageSmoothingQuality = 'high';
+  for (const k of katmanlar) c.drawImage(k, (w - gw) / 2, (h - gh) / 2, gw, gh);
+}
+
+export const kayitVar = () => typeof MediaRecorder !== 'undefined' && !!document.createElement('canvas').captureStream;
 
 export class Kayit {
   basla(katmanlar, sesAkisi) {
-    birlestir(katmanlar, EN_UZUN);
-    const akis = tuval.captureStream(30);
+    this.c = tuvalAc(katmanlar, EN_UZUN);
+    birlestir(this.c, katmanlar);
+    const akis = this.c.canvas.captureStream(30);
     this.goruntu = akis.getVideoTracks();
     for (const iz of sesAkisi?.getAudioTracks() || []) akis.addTrack(iz);
     const mimeType = TURLER.find((t) => MediaRecorder.isTypeSupported(t));
@@ -50,7 +55,7 @@ export class Kayit {
     return (performance.now() - this.bas) / 1000;
   }
   kare(katmanlar) {
-    if (this.suruyor) birlestir(katmanlar, EN_UZUN);
+    if (this.suruyor) birlestir(this.c, katmanlar);
   }
   bitir() {
     return new Promise((tamam) => {
@@ -59,6 +64,7 @@ export class Kayit {
         const tur = (this.r.mimeType || 'video/webm').split(';')[0];
         tamam({ blob: new Blob(this.parca, { type: tur }), uzanti: tur.includes('mp4') ? 'mp4' : 'webm', tur: 'video' });
         this.parca = [];
+        this.c = null;
       };
       this.r.stop();
     });
@@ -66,8 +72,9 @@ export class Kayit {
 }
 
 export function fotograf(katmanlar) {
-  birlestir(katmanlar, 2560);
-  return new Promise((tamam) => tuval.toBlob((blob) => tamam({ blob, uzanti: 'png', tur: 'foto' }), 'image/png'));
+  const c = tuvalAc(katmanlar, 2560);
+  birlestir(c, katmanlar);
+  return new Promise((tamam) => c.canvas.toBlob((blob) => tamam({ blob, uzanti: 'png', tur: 'foto' }), 'image/png'));
 }
 
 export function dosyaAdi(uzanti, an = new Date()) {
