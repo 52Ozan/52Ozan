@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Işık Telleri</title>
+<meta name="claude:search" content="Işık Telleri, kameranın önünde ellerle çalınan bir çalgı. İki elle havada tutunca arada ışıklı bir tel gerilir, telin boyu notasını belirler, parmak üstünden geçince çalar. El takibi cihazda çalışır; kamerasız, fareyle ya da dokunarak da çalınır. Karanlık bir odada parlayan mavi ve pembe teller. Air harp, hand tracking, webcam instrument, theremin.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a2226">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body data-ekran="giris">
+
+<canvas id="sahne" aria-hidden="true"></canvas>
+<canvas id="yazi" aria-hidden="true"></canvas>
+<video id="kamera" playsinline muted aria-hidden="true" tabindex="-1"></video>
+
+<main id="giris">
+  <h1>Işık Telleri</h1>
+  <p class="soz">Ellerini kameraya göster. Havada tel ger, parmağını üstünden geçir, çalsın.</p>
+  <p id="uyari" role="alert" hidden></p>
+  <div class="dugmeler">
+    <button id="kameraAc" class="ana" type="button">Kamerayı aç</button>
+    <button id="dokunAc" class="telli" type="button">Kamerasız dene</button>
+  </div>
+  <p class="not">Görüntün bu cihazda işlenir, hiçbir yere gönderilmez. El takibi ilk açılışta 20 MB indirir.</p>
+</main>
+<claude-share id="paylas"></claude-share>
+
+<div id="calgi" hidden>
+  <nav id="dugmeler" aria-label="Çalgı">
+    <button id="geriAl" type="button">Geri al</button>
+    <button id="temizle" type="button">Temizle</button>
+    <button id="ayarAc" type="button" aria-expanded="false" aria-controls="ayarlar">Ayarlar</button>
+    <button id="cik" type="button"><i aria-hidden="true"></i><span>Kamerayı kapat</span></button>
+  </nav>
+
+  <section id="yol" aria-label="Nasıl çalınır">
+    <p id="yolMetni" aria-live="polite"></p>
+    <progress id="inen" max="1" value="0" hidden aria-label="El takibi iniyor"></progress>
+    <div>
+      <button id="hazirKur" type="button">Hazır telleri kur</button>
+      <button id="yolGec" type="button">İpuçlarını kapat</button>
+    </div>
+  </section>
+</div>
+
+<aside id="ayarlar" aria-label="Ayarlar" hidden>
+  <header>
+    <h2>Ayarlar</h2>
+    <button id="ayarKapat" type="button">Kapat</button>
+  </header>
+
+  <fieldset>
+    <legend>Hazır teller</legend>
+    <div class="secenek" id="hazirlar"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Tını</legend>
+    <div class="secenek" id="tinilar"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Oktav</legend>
+    <div class="secenek">
+      <label><input type="radio" name="oktav" value="-1"><span>Bir oktav pes</span></label>
+      <label><input type="radio" name="oktav" value="0"><span>Olduğu gibi</span></label>
+      <label><input type="radio" name="oktav" value="1"><span>Bir oktav tiz</span></label>
+    </div>
+  </fieldset>
+
+  <div class="ikili">
+    <label class="alan">Dizi <select id="dizi"></select></label>
+    <label class="alan">Kök <select id="kok"></select></label>
+  </div>
+
+  <fieldset>
+    <legend>Nota adları</legend>
+    <div class="secenek">
+      <label><input type="radio" name="hece" value="0"><span>C D E</span></label>
+      <label><input type="radio" name="hece" value="1"><span>Do Re Mi</span></label>
+    </div>
+  </fieldset>
+
+  <label class="alan">Ses <input id="duzey" type="range" min="0" max="1" step="0.01"></label>
+  <label class="alan">Kamera görüntüsünün parlaklığı <input id="karart" type="range" min="0.12" max="1" step="0.01"></label>
+
+  <label class="kutu"><input id="gererken" type="checkbox"><span>Tel gerilirken notayı duyur</span></label>
+  <label class="kutu"><input id="iskelet" type="checkbox"><span>El iskeletini göster</span></label>
+
+  <label class="alan" id="kameraSatiri" hidden>Kamera <select id="kameraSec"></select></label>
+
+  <div class="alt">
+    <button id="yolAc" type="button">İpuçlarını baştan göster</button>
+    <button id="tamEkran" type="button" hidden>Tam ekran</button>
+  </div>
+
+  <dl>
+    <div><dt>1 – 9</dt><dd>telleri sırayla çalar</dd></div>
+    <div><dt>Z</dt><dd>geri alır</dd></div>
+    <div><dt>C</dt><dd>telleri temizler</dd></div>
+    <div><dt>A</dt><dd>ayarları açar, kapatır</dd></div>
+    <div><dt>H</dt><dd>düğmeleri gizler, gösterir</dd></div>
+  </dl>
+</aside>
+
+<p id="duyuru" class="gizli" aria-live="polite"></p>
+
+<noscript><p class="betiksiz">Bu çalgı JavaScript ile çalışır. Tarayıcında JavaScript'i açıp sayfayı yenile.</p></noscript>
+<script type="module" src="js/ana.js"></script>
+</body>
+</html>
