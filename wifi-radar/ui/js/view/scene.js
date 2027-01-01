@@ -144,12 +144,22 @@ export class View {
     this.finish.uniforms.uTime.value = time % 10; this.composer.render(dt); this.#placeTags();
   }
 
+  /** Puts every label over its object. Where two would overlap, the less important one moves aside, or hides. */
   #placeTags() {
-    const p = new THREE.Vector3();
-    for (const t of this.tags.values()) {
-      if (t.figure) p.copy(t.figure.pos).setY(t.figure.pos.y + 2.25); else p.copy(t.at);
-      p.project(this.camera); const off = p.z > 1 || Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1;
-      t.node.style.display = off ? 'none' : ''; if (!off) t.node.style.transform = `translate(-50%, -50%) translate(${((p.x + 1) / 2 * this.w).toFixed(1)}px, ${((1 - p.y) / 2 * this.h).toFixed(1)}px)`;
+    const p = new THREE.Vector3(), taken = [], rank = (id) => (id.startsWith('who:') ? 0 : id.startsWith('room:') ? 1 : id === 'dev:router' ? 2 : 3);
+    for (const [id, t] of [...this.tags].sort((a, b) => rank(a[0]) - rank(b[0]))) {
+      const kind = rank(id);
+      if (kind === 0) p.copy(t.figure.pos).setY(t.figure.pos.y + 2.25); else p.copy(t.at);
+      p.project(this.camera); const off = p.z > 1 || Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1, hidden = kind === 1 && t.node.classList.contains('named');
+      if (off) { t.node.style.display = 'none'; continue; }
+      const x = (p.x + 1) / 2 * this.w, y = (1 - p.y) / 2 * this.h, text = t.more.textContent;
+      const w = Math.max(t.name.textContent.length * [8.2, 7.6, 6.4, 6.4][kind], text.length * 6.8) / 2 + 3, h = ([19, 18, 15, 15][kind] + (text ? 14 : 0)) / 2 + 1;
+      const free = (dy) => taken.every((o) => Math.abs(o.x - x) > o.w + w || Math.abs(o.y - y - dy) > o.h + h);
+      // The place used last comes first, so that labels do not jump about.
+      const dy = kind === 0 || hidden ? 0 : [t.dy ?? 0, 0, -16, 16, -32, 32].find(free);
+      t.node.style.display = ''; t.node.classList.toggle('covered', dy === undefined);
+      if (dy !== undefined) { t.dy = dy; if (!hidden) taken.push({ x, y: y + dy, w, h }); }
+      t.node.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${(y + (dy ?? 0)).toFixed(1)}px)`;
     }
   }
 }
