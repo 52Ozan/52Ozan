@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"strings"
 	"sync"
 	"time"
 
@@ -60,6 +61,7 @@ type App struct {
 	st    Status
 	rev   int // counts status changes
 	stop  context.CancelFunc
+	polls sync.WaitGroup
 	own   map[string]bool
 	ping  func(ip string)
 }
@@ -194,7 +196,8 @@ func (a *App) Connect(ctx context.Context, s RouterSettings) error {
 	a.stop = cancel
 	a.mu.Unlock()
 	a.took(list)
-	go a.poll(run, session)
+	a.polls.Add(1)
+	go func() { defer a.polls.Done(); a.poll(run, session) }()
 	return nil
 }
 
@@ -206,6 +209,12 @@ func (a *App) Disconnect() {
 		a.stop = nil
 	}
 	a.mu.Unlock()
+	left := make(chan struct{})
+	go func() { a.polls.Wait(); close(left) }()
+	select { // let it log out first: some routers take only one login at a time
+	case <-left:
+	case <-time.After(3 * time.Second):
+	}
 	a.update(func(s *Status) { s.Router = RouterStatus{Found: s.Router.Found, State: "off"}; s.Stations = nil })
 }
 
@@ -220,7 +229,14 @@ func (a *App) fail(err error) {
 // plain turns an error into a sentence for the person.
 func plain(err error) string {
 	var n net.Error
+	var no *router.Refused
 	switch {
+	case errors.As(err, &no) && no.Said != "":
+		return "The router refused the login. It says: “" + short(no.Said, 160) + "”"
+	case errors.Is(err, router.ErrBusy):
+		return "Somebody is already logged in to the router’s page, and it takes only one at a time. Log out there or wait a few minutes, then try again."
+	case errors.Is(err, router.ErrNoSignals):
+		return "The login worked, but this router did not give any signal strengths." + short(strings.TrimPrefix(err.Error(), router.ErrNoSignals.Error()), 900)
 	case errors.Is(err, router.ErrPassword):
 		return "The router refused the user name or password. Check them and try again."
 	case errors.Is(err, router.ErrLocked):
@@ -231,6 +247,13 @@ func plain(err error) string {
 		return "The router does not answer at this address."
 	}
 	return "The router could not be read: " + err.Error() + "."
+}
+
+func short(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n]) + "…"
+	}
+	return s
 }
 
 func (a *App) poll(ctx context.Context, s *router.Session) {
@@ -256,7 +279,9 @@ func (a *App) poll(ctx context.Context, s *router.Session) {
 		}
 		if err != nil {
 			failed++
-			a.update(func(st *Status) { st.Router.State, st.Router.Message = "retry", "The router stopped answering. Trying again by itself." })
+			a.update(func(st *Status) {
+				st.Router.State, st.Router.Message = "retry", "The router stopped answering. Trying again by itself."
+			})
 			continue
 		}
 		failed = 0

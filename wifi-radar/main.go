@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"syscall"
 	"time"
 
 	"github.com/52Ozan/52Ozan/wifi-radar/internal/app"
@@ -63,7 +64,7 @@ func run(port int, quiet bool, dir string) error {
 	if err != nil {
 		return err
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP) // also when the window is closed
 	defer stop()
 	ui, _ := fs.Sub(files, "ui")
 	a := app.New(store)
@@ -81,7 +82,9 @@ func run(port int, quiet bool, dir string) error {
 		defer cancel()
 		_ = srv.Shutdown(done)
 	}()
-	if err := srv.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
+	err = srv.Serve(ln)
+	a.Disconnect()
+	if !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil

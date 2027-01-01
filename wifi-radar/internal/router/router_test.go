@@ -45,7 +45,7 @@ func tryRouter(t *testing.T, kind Kind, h http.Handler, tune func(Driver, *httpt
 	if _, _, err = Connect(ctx, kind, Login{srv.URL, "admin", "wrong"}); !errors.Is(err, ErrPassword) {
 		t.Fatalf("wrong password gave %v", err)
 	}
-	if n := hits.Load(); n > 4 {
+	if n := hits.Load(); n > 6 {
 		t.Errorf("a wrong password caused %d requests", n)
 	}
 }
@@ -212,41 +212,135 @@ func TestMikroTik(t *testing.T) {
 	}), nil)
 }
 
+// zteBox is a pretend ZTE. A table is served only after its page was opened.
+type zteBox struct {
+	tables map[string]map[string]string // page -> table -> answer
+	busy   bool
+	page   string
+	in     bool
+	outs   int
+}
+
+func (b *zteBox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	kind, tag := r.URL.Query().Get("_type"), r.URL.Query().Get("_tag")
+	if a := r.URL.Query().Get("Action"); a != "" {
+		tag += "&Action=" + a + "&ParentID=" + r.URL.Query().Get("ParentID")
+	}
+	c, err := r.Cookie("SID")
+	in := b.in && err == nil && c.Value == "ok"
+	switch {
+	case tag == "login_entry" && r.Method == "GET":
+		reply(w, map[string]any{"lockingTime": 0, "sess_token": "st", "loginErrMsg": ""})
+	case tag == "login_token":
+		_, _ = io.WriteString(w, "<ajax_response_xml_root>12345678</ajax_response_xml_root>")
+	case tag == "login_entry":
+		_ = r.ParseForm()
+		sum := sha256.Sum256([]byte(good + "12345678"))
+		switch {
+		case r.PostForm.Get("Password") != hex.EncodeToString(sum[:]) || r.PostForm.Get("_sessionTOKEN") != "st":
+			reply(w, map[string]any{"lockingTime": 0, "loginErrMsg": "User information is wrong, please input the username and password again."})
+		case b.busy:
+			reply(w, map[string]any{"lockingTime": 0, "loginErrType": "e_exceed_max_user_preempt", "loginErrMsg": "busy"})
+		default:
+			b.in = true
+			http.SetCookie(w, &http.Cookie{Name: "SID", Value: "ok"})
+			reply(w, map[string]any{"lockingTime": 0, "loginErrMsg": "", "login_need_refresh": true})
+		}
+	case tag == "logout_entry":
+		b.in = false
+		b.outs++
+		reply(w, map[string]any{"need_refresh": true})
+	case kind == "menuView":
+		b.page = tag
+		_, _ = io.WriteString(w, `<script>url="topo_lua.lua&ParentID=" + id + "&Action=GetPopData"; x="&Action=SET_ALIAS"</script>`)
+	case kind == "menuData":
+		if a, ok := b.tables[b.page][tag]; ok && in {
+			_, _ = io.WriteString(w, a)
+			return
+		}
+		_, _ = io.WriteString(w, "<ajax_response_xml_root><IF_ERRORSTR>SessionTimeout</IF_ERRORSTR></ajax_response_xml_root>")
+	}
+}
+
+func zteList(node string, pairs ...string) string {
+	out := "<" + node + "><Instance>"
+	for i := 0; i < len(pairs); i += 2 {
+		out += "<ParaName>" + pairs[i] + "</ParaName><ParaValue>" + pairs[i+1] + "</ParaValue>"
+	}
+	return out + "</Instance></" + node + ">"
+}
+
+func zteAnswer(lists ...string) string {
+	return "<ajax_response_xml_root><IF_ERRORSTR>SUCC</IF_ERRORSTR>" + strings.Join(lists, "") + "</ajax_response_xml_root>"
+}
+
+var zteBoxes = map[string]map[string]map[string]string{
+	// The field names are those of a real H3600 V9's report.
+	"H3600 network map": {"mmTopology": {
+		"topo_lua.lua": `{"controllerData":{"instID":"MESH.CONTROLLER"},"agentlay1":{"1":{"MacAddr":"02:00:00:00:00:02","BhStaRssi":0},"MGET_INST_NUM":1},"agentlay2":{"MGET_INST_NUM":0}}`,
+		"topo_lua.lua&Action=GetPopData&ParentID=02:00:00:00:00:02": `{"master":{"MacAddr":"02:00:00:00:00:02","Rssi":-20},"lan":{"1":{"MacAddr":"02:00:00:00:00:09","Rssi":-1},"MGET_INST_NUM":1},"wlan2G":{"MGET_INST_NUM":0},"wlan5G":{"1":{"MacAddr":"AA:BB:CC:DD:EE:01","HostName":"TV","IpAddr":"192.168.1.20","Rssi":-55,"SNR":40},"MGET_INST_NUM":1}}`,
+	}},
+	// The names and signals in two lists, as in a Turkish H168A's report.
+	"two lists": {"localNetStatus": {"accessdev_ssiddev_lua.lua": zteAnswer(
+		zteList("OBJ_LOCALNETWORK_STATUS_ACCESSDEV_ID", "HostName", "TV", "IPAddress", "192.168.1.20", "Active", "1", "MACAddress", "aa:bb:cc:dd:ee:01"),
+		zteList("OBJ_WLANAD_ID", "RSSI", "-55", "RXRate", "65000", "ADMACAddress", "aa:bb:cc:dd:ee:01"))}},
+	"one list": {"localNetStatus": {"wlan_client_stat_lua.lua": zteAnswer(
+		zteList("OBJ_WLAN_AD_ID", "HostName", "TV", "RSSI", "-57", "IPAddress", "192.168.1.20", "MACAddress", "aa:bb:cc:dd:ee:01"))}},
+	"home page": {"homePage": {"wlan_homepage_lua.lua": zteAnswer(
+		zteList("OBJ_ACCESSDEV_ID", "HostName", "TV", "RSSI", "-57", "IPAddress", "192.168.1.20", "MACAddress", "aa:bb:cc:dd:ee:01"))}},
+}
+
 func TestZTE(t *testing.T) {
-	for _, old := range []bool{false, true} {
-		opened := false
-		tryRouter(t, zte, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			c, err := r.Cookie("SID")
-			in := err == nil && c.Value == "ok"
-			switch tag := r.URL.Query().Get("_tag"); {
-			case tag == "login_entry" && r.Method == "GET":
-				reply(w, map[string]any{"lockingTime": 0, "sess_token": "st", "loginErrMsg": ""})
-			case tag == "login_token":
-				_, _ = io.WriteString(w, "<ajax_response_xml_root>12345678</ajax_response_xml_root>")
-			case tag == "login_entry":
-				_ = r.ParseForm()
-				sum := sha256.Sum256([]byte(good + "12345678"))
-				if r.PostForm.Get("Password") != hex.EncodeToString(sum[:]) || r.PostForm.Get("_sessionTOKEN") != "st" {
-					reply(w, map[string]any{"lockingTime": 0, "loginErrMsg": "User information is wrong, please input the username and password again."})
-					return
-				}
-				http.SetCookie(w, &http.Cookie{Name: "SID", Value: "ok"})
-				reply(w, map[string]any{"lockingTime": 0, "loginErrMsg": "", "login_need_refresh": 1})
-			case tag == "localNetStatus":
-				opened = true
-			case r.URL.Path == "/" && tag == "":
-			case old && tag == "wlan_client_stat_lua.lua":
-				w.WriteHeader(404)
-			case !in || !opened:
-				_, _ = io.WriteString(w, "<ajax_response_xml_root><IF_ERRORSTR>SessionTimeout</IF_ERRORSTR></ajax_response_xml_root>")
-			default:
-				node := "OBJ_WLAN_AD_ID"
-				if old {
-					node = "OBJ_ACCESSDEV_ID"
-				}
-				_, _ = io.WriteString(w, `<ajax_response_xml_root><IF_ERRORSTR>SUCC</IF_ERRORSTR><`+node+`><Instance><ParaName>HostName</ParaName><ParaValue>TV</ParaValue><ParaName>RSSI</ParaName><ParaValue>-57</ParaValue><ParaName>IPAddress</ParaName><ParaValue>192.168.1.20</ParaValue><ParaName>MACAddress</ParaName><ParaValue>aa:bb:cc:dd:ee:01</ParaValue></Instance></`+node+`></ajax_response_xml_root>`)
-			}
-		}), nil)
+	for name, tables := range zteBoxes {
+		t.Run(name, func(t *testing.T) { tryRouter(t, zte, &zteBox{tables: tables}, nil) })
+	}
+}
+
+func TestZTEOnHTTPS(t *testing.T) {
+	b := &zteBox{tables: zteBoxes["H3600 network map"]}
+	safe := httptest.NewTLSServer(b)
+	defer safe.Close()
+	forward := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, safe.URL+r.URL.String(), http.StatusFound)
+	}))
+	defer forward.Close()
+	for _, at := range []string{safe.URL, forward.URL} {
+		at = at[strings.Index(at, "//")+2:] // the way a person writes it: without http or https
+		s, list, err := Connect(context.Background(), zte, Login{at, "admin", good})
+		if err != nil || len(list) != 1 {
+			t.Fatalf("%v %+v", err, list)
+		}
+		if f := Detect(context.Background(), at); f.Kind != "zte" || f.Address != at || f.User != "admin" {
+			t.Errorf("found %+v", f)
+		}
+		outs := b.outs
+		if s.Close(); b.outs != outs+1 {
+			t.Error("it did not log out")
+		}
+	}
+}
+
+func TestZTEProblemsAreExplained(t *testing.T) {
+	try := func(b *zteBox, pass string) error {
+		srv := httptest.NewServer(b)
+		defer srv.Close()
+		_, _, err := Connect(context.Background(), zte, Login{srv.URL, "admin", pass})
+		return err
+	}
+	if err := try(&zteBox{busy: true}, good); !errors.Is(err, ErrBusy) {
+		t.Errorf("busy gave %v", err)
+	}
+	b := &zteBox{tables: map[string]map[string]string{"localNetStatus": {"accessdev_ssiddev_lua.lua": zteAnswer(zteList("OBJ_ACCESSDEV_ID", "HostName", "My-Phone", "MACAddress", "aa:bb:cc:dd:ee:01"))}}}
+	err := try(b, good)
+	if !errors.Is(err, ErrNoSignals) || errors.Is(err, ErrPassword) || !strings.Contains(err.Error(), "OBJ_ACCESSDEV_ID(HostName,MACAddress)") || strings.Contains(err.Error(), "My-Phone") {
+		t.Errorf("no signals gave %v", err)
+	}
+	if b.outs != 1 {
+		t.Error("it stayed logged in")
+	}
+	var no *Refused
+	if err := try(&zteBox{}, "wrong"); !errors.As(err, &no) || !strings.Contains(no.Said, "password") {
+		t.Errorf("a wrong password gave %v", err)
 	}
 }
 

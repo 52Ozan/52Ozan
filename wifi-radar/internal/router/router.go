@@ -23,6 +23,7 @@ import (
 var (
 	ErrPassword  = errors.New("the router refused the user name or password")
 	ErrLocked    = errors.New("the router has locked its login for a while after too many tries")
+	ErrBusy      = errors.New("somebody else is logged in to the router")
 	ErrNoSignals = errors.New("the router answered but gave no signal strengths")
 	ErrNotHome   = errors.New("that address is not inside the home network")
 )
@@ -78,10 +79,15 @@ type Found struct {
 func Detect(ctx context.Context, address string) Found {
 	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
+	base := address
+	if c, err := NewClient(Login{Address: address}); err == nil {
+		c.settle(ctx)
+		base = c.Base
+	}
 	hits := make(chan int, len(Kinds))
 	for i, k := range Kinds {
 		go func() {
-			c, err := NewClient(Login{Address: address})
+			c, err := NewClient(Login{Address: base})
 			if err == nil && k.Match(ctx, c) {
 				hits <- i
 				return
@@ -99,7 +105,7 @@ func Detect(ctx context.Context, address string) Found {
 		k := Kinds[best]
 		return Found{Kind: k.ID, Name: k.Name, Address: address, User: k.User}
 	}
-	return Found{Name: title(ctx, address), Address: address}
+	return Found{Name: title(ctx, base), Address: address}
 }
 
 var titleTag = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
@@ -129,8 +135,36 @@ type Client struct {
 	http *http.Client
 }
 
+// Refused is a login that the router turned down, with the router's own words.
+// It counts as ErrPassword, so it is never tried again by itself.
+type Refused struct{ Said string }
+
+func (r *Refused) Error() string        { return "the router refused the login: " + r.Said }
+func (r *Refused) Is(target error) bool { return target == ErrPassword }
+
+// settle finds out whether the router's pages are on http or https, unless the
+// address says so. A router that forwards to https would lose a login on the way.
+func (c *Client) settle(ctx context.Context) {
+	if strings.Contains(c.Address, "://") {
+		return
+	}
+	r, err := c.Do(ctx, "GET", "/", nil, nil)
+	if err == nil && r.Code != http.StatusBadRequest {
+		if r.At != nil && r.At.Scheme == "https" && r.At.Hostname() == c.Host() {
+			c.Base = "https://" + r.At.Host
+		}
+		return
+	}
+	plain := c.Base
+	c.Base = "https" + strings.TrimPrefix(c.Base, "http")
+	if _, err := c.Do(ctx, "GET", "/", nil, nil); err != nil {
+		c.Base = plain
+	}
+}
+
 // Response is a fully read answer.
 type Response struct {
+	At     *url.URL // where the answer came from, after any forwarding
 	Code   int
 	Header http.Header
 	Body   []byte
@@ -212,7 +246,7 @@ func (c *Client) Do(ctx context.Context, method, path string, body []byte, head 
 	if err != nil {
 		return nil, err
 	}
-	return &Response{Code: res.StatusCode, Header: res.Header, Body: data}, nil
+	return &Response{At: res.Request.URL, Code: res.StatusCode, Header: res.Header, Body: data}, nil
 }
 
 // JSON sends and reads JSON.
@@ -254,12 +288,14 @@ func Connect(ctx context.Context, kind Kind, l Login) (*Session, []Station, erro
 	if err != nil {
 		return nil, nil, err
 	}
+	c.settle(ctx)
 	s := &Session{Kind: kind, client: c, driver: kind.New()}
 	if err := s.driver.Open(ctx, c); err != nil {
 		return nil, nil, err
 	}
 	list, err := s.driver.Stations(ctx, c)
 	if err != nil {
+		s.Close()
 		if errors.Is(err, errSession) {
 			err = ErrPassword
 		}
@@ -279,8 +315,17 @@ func (s *Session) Stations(ctx context.Context) ([]Station, error) {
 	return tidy(list), err
 }
 
-// Close drops idle connections.
-func (s *Session) Close() { s.client.http.CloseIdleConnections() }
+// Close logs out where that matters and drops idle connections.
+func (s *Session) Close() {
+	if d, ok := s.driver.(interface {
+		Leave(context.Context, *Client)
+	}); ok {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		d.Leave(ctx, s.client)
+	}
+	s.client.http.CloseIdleConnections()
+}
 
 func tidy(list []Station) []Station {
 	seen, out := map[string]int{}, list[:0]

@@ -26,6 +26,11 @@ Supported: **OpenWrt, ASUS, Keenetic, FRITZ!Box, UniFi, MikroTik, ZTE**. With
 any other router it has only the computer's own signal, which is enough to
 notice movement but not to tell the room.
 
+ZTE boxes differ by model and provider. The program looks for the signal
+strengths in every place known from reports of the ZXHN H3600 V9, H168A and
+F6640. If yours keeps them elsewhere, it says so and lists the field names it
+saw (no names or addresses), which is what is needed to add it.
+
 ## Start
 
 Run the program for your system and follow the four setup steps: router,
