@@ -36,12 +36,17 @@ export class DemoSource {
     this.wall = this.clock();
   }
   take() {
-    const wall = this.clock();
+    const wall = this.clock(), chunks = [];
     // After a pause (hidden tab) carry on from where it stopped.
-    const passed = Math.min(1500, wall - this.wall) * this.speed;
-    this.wall = wall; this.simNow += passed;
-    return { now: this.simNow, readings: this.sim.advance(this.simNow) };
+    let left = Math.min(1500, wall - this.wall) * this.speed;
+    this.wall = wall;
+    while (left > 1) {
+      const step = Math.min(500, left); left -= step; this.simNow += step;
+      chunks.push({ now: this.simNow, readings: this.sim.advance(this.simNow) });
+    }
+    return chunks;
   }
+  stations() { return this.home.devices.map((d) => ({ id: d.id, name: d.name, kind: d.kind, rssi: this.sim.world.paths.has(d.id) ? null : undefined })); }
   truth() { return this.sim.walkers.map((w) => ({ x: w.x, y: w.y, floor: w.floor, size: w.size, moving: w.moving, room: w.room })); }
   status() { return { ok: true }; }
   stop() {}

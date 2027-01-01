@@ -17,7 +17,7 @@ const store = { get: (k) => { try { return localStorage.getItem(k); } catch { re
 class App {
   live = key ? new LiveSource(key) : null;
   canGoLive = !!key;
-  source = null; radar = null; home = null; frame = null; view = null; recorder = null;
+  source = null; radar = null; home = null; frame = null; view = null;
   store = store;
 
   async start() {
@@ -72,14 +72,17 @@ class App {
 
   tick() {
     if (!this.source || !this.radar) return;
-    const { now, readings } = this.source.take(); this.readings = readings;
-    if (now == null) return;
-    this.radar.push(readings);
-    this.recorder?.tick(now);
-    const frame = this.frame = this.radar.step(now);
+    const chunks = this.source.take();
+    for (const { now, readings } of chunks) {
+      this.radar.push(readings);
+      this.setup.step(now);
+      this.frame = this.radar.step(now);
+    }
+    const frame = this.frame; if (!frame) { this.#status(); return; }
+    // One or two paths notice movement but cannot tell where it is.
+    frame.vague = this.radar.placed.length < 3;
     this.hud.show(frame, { usable: this.radar.placed.length > 0 }); this.view?.show(frame);
     if (this.truth) this.view?.showTruth(this.source.truth());
-    this.setup.tick?.(now, readings);
     this.#status(frame);
   }
 
@@ -89,7 +92,8 @@ class App {
     if (this.source.kind === 'demo') { this.#pill('demo', 'Demo'); this.notice('Demo: a pretend home, pretend people, the real method.', 'demo'); return; }
     const s = this.source.status(), names = (ids) => ids.map((id) => this.home.devices.find((d) => d.id === id)?.name).filter(Boolean);
     if (!s.ok) { this.#pill('off', 'No data'); this.notice(s.message, 'off'); return; }
-    if (frame.state === 'nodata') { this.#pill(this.radar.placed.length ? 'off' : 'wait', this.radar.placed.length ? 'No data' : 'Not set up'); this.notice(this.radar.placed.length ? s.message || 'None of the placed devices is being heard. Are they switched on?' : 'Place your router and devices to start.', 'off', 'Set up'); return; }
+    if (s.router === 'off' && this.radar.placed.some((d) => d.id !== 'self')) { this.#pill('off', 'No router'); this.notice('The router is not connected. Enter its password to go on.', 'off', 'Connect the router'); return; }
+    if (!frame || frame.state === 'nodata') { this.#pill(this.radar.placed.length ? 'off' : 'wait', this.radar.placed.length ? 'No data' : 'Not set up'); this.notice(this.radar.placed.length ? s.message || 'None of the placed devices is being heard. Are they switched on?' : 'Place your router and devices to start.', 'off', 'Set up'); return; }
     this.#pill('live', 'Live');
     const old = outdated(this.home);
     if (old.length) { const list = names(old); this.notice(old.includes('rooms') ? 'The rooms changed after the walk-through, so positions are less certain.' : `${list.join(', ') || 'The router'} moved after the walk-through, so positions are less certain.`, 'demo', 'Walk again'); } else if (!this.home.learned) this.notice('Positions are rough until you walk through each room once.', 'demo', 'Start the walk'); else if (this.radar.placed.length < 4) this.notice(`Only ${this.radar.placed.length} ${this.radar.placed.length === 1 ? 'signal is' : 'signals are'} in use. Six or more tell the rooms apart well.`, 'demo', 'Add devices'); else this.notice(s.message || null, 'demo');

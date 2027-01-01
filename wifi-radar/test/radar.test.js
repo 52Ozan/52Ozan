@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Radar, TICK_MS } from '../ui/js/engine/radar.js';
+import { Radar, TICK_MS, honest } from '../ui/js/engine/radar.js';
 import { Path } from '../ui/js/engine/paths.js';
 import { outdated, layoutKey, selfTest } from '../ui/js/engine/learn.js';
 import { DEMO_HOME } from '../ui/js/sim/homes.js';
@@ -14,6 +14,11 @@ test('one walker: noticed, and placed in the right room far above chance', (t) =
   const r = score(learned.home, { world: 31, seed: 36, minutes: 5 });
   t.diagnostic(`noticed ${percent(r.detected)}, right room ${percent(r.rightRoom)}, typical error ${r.medianError.toFixed(2)} m`);
   assert.ok(r.detected > 0.7 && r.rightRoom > 0.65 && r.medianError < 2);
+});
+
+test('the certainty shown never claims more than was measured', () => {
+  for (let v = 0, last = -1; v <= 1.0001; v += 0.01) { const h = honest(Math.min(1, v)); assert.ok(h >= last && h <= 0.93 + 1e-9); last = h; }
+  assert.ok(Math.abs(honest(0.85) - 0.68) < 1e-9);
 });
 
 test('an empty home stays quiet', (t) => {

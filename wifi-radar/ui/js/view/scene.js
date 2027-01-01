@@ -100,7 +100,7 @@ export class View {
 
   show(frame) {
     this.frame = frame; this.house?.show(frame); const seen = new Set();
-    for (const k of frame.tracks) {
+    for (const k of frame.vague ? [] : frame.tracks) {
       seen.add(k.id); let f = this.figures.get(k.id);
       if (!f) { f = new Figure(); this.figures.set(k.id, f); this.scene.add(f.group); }
       f.set({ x: k.x, y: k.y, height: baseOf(k.floor), radius: Math.max(0.55, Math.min(5, k.radius)), active: k.active, level: k.level, age: (frame.t - k.lastSeen) / 1000 });

@@ -23,6 +23,16 @@ export const TUNE = {
 };
 const REMEMBER_MS = 120_000;      // how long "last seen here" stays on screen
 const START_MS = 10_000;
+const RING = 1.5;                 // the true spot lies inside the ring about four times in five
+
+// The raw share is too sure of itself. Measured on pretend homes: raw value and
+// how often the room was really right.
+const HONEST = [[0, 0], [0.35, 0.18], [0.45, 0.32], [0.55, 0.43], [0.65, 0.55], [0.75, 0.62], [0.85, 0.68], [0.95, 0.86], [1, 0.93]];
+export function honest(share) {
+  const i = Math.max(1, HONEST.findIndex(([raw]) => raw >= share));
+  const [[a, u], [b, v]] = [HONEST[i - 1], HONEST[i]];
+  return u + ((share - a) / (b - a)) * (v - u);
+}
 
 class Mover {
   constructor(size, id) {
@@ -217,7 +227,7 @@ export class Radar {
     const floor = plan.rooms[best].floor || 0;
     let spread = 0;
     for (let c = 0; c < plan.size; c++) spread += m.p[c] * ((plan.x[c] - x) ** 2 + (plan.y[c] - y) ** 2 + (plan.floor[c] === floor ? 0 : 9));
-    m.at = { x, y, floor, room: plan.rooms[best].id, certainty: mass[best] / total, radius: Math.sqrt(spread / total) };
+    m.at = { x, y, floor, room: plan.rooms[best].id, certainty: honest(mass[best] / total), radius: RING * Math.sqrt(spread / total) };
     return m.at;
   }
 

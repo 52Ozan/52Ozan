@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.js",
+    "e2e": "node test/end-to-end.js",
     "demo-home": "node test/make-demo.js"
   }
 }

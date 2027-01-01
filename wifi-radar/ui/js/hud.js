@@ -17,6 +17,7 @@ export function sentence(frame, home, { usable = true } = {}) {
   if (frame.state === 'learning') return 'Getting used to the quiet signal';
   const active = frame.tracks.filter((t) => t.active);
   if (!active.length) return 'No movement right now';
+  if (frame.vague) return 'Something is moving';
   const name = (id) => home.rooms.find((r) => r.id === id)?.name || 'the home';
   const rooms = [...new Set(active.map((t) => name(t.room)))];
   const unsure = active.length === 1 && active[0].certainty < 0.5;
@@ -53,17 +54,17 @@ export class Hud {
       row.li.title = p.frozen ? 'The router keeps repeating the same value, so this signal counts for less.' : '';
     }
     set($('signals-note'), frame.paths.length ? `${fresh} of ${frame.paths.length} heard` : '');
-    const active = frame.tracks.filter((t) => t.active);
+    const active = frame.vague ? [] : frame.tracks.filter((t) => t.active), vague = frame.vague && frame.tracks.some((t) => t.active);
     for (const t of active) this.lastIn[t.room] = frame.t;
     for (const [id, row] of this.rooms) {
-      const p = frame.rooms[id] || 0, here = active.some((t) => t.room === id);
+      const p = frame.vague ? 0 : frame.rooms[id] || 0, here = active.some((t) => t.room === id);
       row.fill.style.width = `${Math.round(p * 100)}%`; row.li.className = here ? 'hot' : '';
       set(row.value, here ? 'moving' : this.lastIn[id] ? ago((frame.t - this.lastIn[id]) / 1000) : 'quiet');
     }
     const box = $('figures'), n = active.length;
-    const lead = n === 0 ? 'Nobody is moving' : n === 1 ? '1 figure' : `${n} figures`;
-    const more = frame.state === 'nodata' ? '' : n === 0 ? 'Someone sitting still looks the same as an empty home.'
-      : listWords(active.map((t) => `${Math.round(t.certainty * 100)}% sure about the room, within ${t.radius.toFixed(1)} m`));
+    const lead = vague ? 'Something is moving' : n === 0 ? 'Nobody is moving' : n === 1 ? '1 figure' : `${n} figures`;
+    const more = frame.state === 'nodata' ? '' : vague ? 'With fewer than three placed devices the room cannot be told.' : n === 0 ? 'Someone sitting still looks the same as an empty home.'
+      : listWords(active.map((t) => `${Math.round(t.certainty * 100)}% sure about the room, give or take ${t.radius.toFixed(1)} m`));
     if (box.dataset.text !== lead + more) { box.dataset.text = lead + more; box.replaceChildren(el('strong', '', frame.state === 'nodata' ? 'No readings' : lead), document.createTextNode(more)); }
     this.history.push({ t: frame.t, v: frame.state === 'nodata' ? null : frame.level });
     while (this.history.length && frame.t - this.history[0].t > 60_000) this.history.shift();

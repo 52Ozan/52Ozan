@@ -146,6 +146,7 @@ export class House {
   }
 
   show(frame) {
+    if (frame.vague) frame = { ...frame, cells: new Float32Array(frame.cells.length), rooms: {} };
     let top = 0; for (const c of frame.cells) if (c > top) top = c;
     for (let i = 0; i < this.cellWant.length; i++) this.cellWant[i] = top > 0 ? Math.min(1, (frame.cells[i] / Math.max(top, 0.02)) ** 0.6) : 0;
     for (const r of this.rooms) r.want = Math.min(1, frame.rooms[r.id] || 0);

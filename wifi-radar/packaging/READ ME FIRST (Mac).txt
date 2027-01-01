@@ -1,0 +1,20 @@
+WI-FI RADAR, MAC
+
+TÜRKÇE
+1. Zip dosyasını aç, "Wi-Fi Radar.command" dosyasına çift tıkla.
+2. Mac izin vermezse: Sistem Ayarları > Gizlilik ve Güvenlik > en altta
+   "Yine de Aç". Sonra dosyaya yeniden çift tıkla. Uyarı, programın dijital
+   imzası olmadığı için çıkar. İzin verdiğinde bu dosya, yanındaki programın
+   "internetten indirildi" işaretini de kaldırır, yoksa Mac bir daha sorar.
+3. Tarayıcın kendiliğinden açılır. Açılmazsa: http://127.0.0.1:8737
+4. Durdurmak için Terminal penceresini kapat.
+
+ENGLISH
+1. Open the zip file and double-click "Wi-Fi Radar.command".
+2. If the Mac refuses: System Settings > Privacy & Security > "Open Anyway"
+   at the bottom. Then double-click the file again. It asks because the
+   program has no digital signature. Once you allow it, this file also removes
+   the "downloaded from the internet" mark from the program next to it, or the
+   Mac would ask again.
+3. Your browser opens by itself. If not: http://127.0.0.1:8737
+4. Close the Terminal window to stop.

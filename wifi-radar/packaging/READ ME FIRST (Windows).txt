@@ -1,0 +1,17 @@
+WI-FI RADAR, WINDOWS
+
+TÜRKÇE
+1. Zip dosyasına sağ tıkla, "Tümünü ayıkla"yı seç.
+2. "Wi-Fi Radar.exe" dosyasına çift tıkla.
+3. Windows mavi bir uyarı gösterirse: "Ek bilgi" > "Yine de çalıştır".
+   Uyarı, programın dijital imzası olmadığı için çıkar.
+4. Tarayıcın kendiliğinden açılır. Açılmazsa: http://127.0.0.1:8737
+5. Durdurmak için siyah pencereyi kapat.
+
+ENGLISH
+1. Right-click the zip file and choose "Extract All".
+2. Double-click "Wi-Fi Radar.exe".
+3. If Windows shows a blue warning: "More info" > "Run anyway".
+   It appears because the program has no digital signature.
+4. Your browser opens by itself. If not: http://127.0.0.1:8737
+5. Close the black window to stop.

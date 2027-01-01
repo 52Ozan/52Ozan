@@ -1,0 +1,7 @@
+WI-FI RADAR, LINUX
+
+TÜRKÇE: Zip dosyasını aç, klasörde bir terminal aç ve ./wifi-radar yaz.
+Tarayıcın açılmazsa: http://127.0.0.1:8737  Durdurmak için Ctrl+C.
+
+ENGLISH: Unzip, open a terminal in the folder and run ./wifi-radar
+If your browser does not open: http://127.0.0.1:8737  Stop with Ctrl+C.
