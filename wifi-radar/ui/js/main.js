@@ -8,15 +8,18 @@ import { DemoSource, SCENES } from './source/demo.js';
 import { LiveSource } from './source/live.js';
 import { Hud } from './hud.js';
 import { Setup } from './setup/setup.js';
+import { PhoneWindow } from './phone.js';
 
 const $ = (id) => document.getElementById(id);
-const key = document.querySelector('meta[name="radar-key"]').content;
 const params = new URLSearchParams(location.search);
+// The program writes its key into the page. A phone only watches, and brings the key in its link.
+const given = document.querySelector('meta[name="radar-key"]').content, phone = given === 'phone', key = phone ? params.get('k') || 'none' : given;
+const NO_HOME = { version: 1, rooms: [], doors: [], router: null, devices: [], learned: null };
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
 
 class App {
-  live = key ? new LiveSource(key) : null;
-  canGoLive = !!key;
+  live = key ? new LiveSource(key, phone) : null;
+  canGoLive = !!key && !phone;
   source = null; radar = null; home = null; frame = null; view = null;
   store = store;
 
@@ -26,14 +29,18 @@ class App {
     $('scene').onchange = () => this.source.setScene?.($('scene').value);
     $('truth').onclick = () => { this.truth = !this.truth; $('truth').setAttribute('aria-pressed', this.truth); if (!this.truth) this.view?.showTruth([]); };
     $('mode').onclick = () => this.use(this.source.kind === 'demo' ? 'live' : 'demo');
-    $('setup-open').onclick = () => this.setup.open();
+    $('setup-open').onclick = () => this.setup.open(); $('setup-open').hidden = phone;
+    if (this.canGoLive) { const w = new PhoneWindow(this.live); $('phone-open').onclick = () => w.open(); }
+    if (phone) this.live.onhome = (home) => this.setHome(home);
     this.setup = new Setup(this);
     this.#keys();
     const wantDemo = !key || params.has('demo');
     await this.use(wantDemo ? 'demo' : 'live');
     try {
       const { View } = await import('./view/scene.js');
-      this.view = new View($('view'), $('tags'));
+      const panels = [$('signals'), $('rooms')];
+      this.view = new View($('view'), $('tags'), () => (innerWidth > 720 ? null : [$('top').getBoundingClientRect().bottom, Math.min(...panels.map((p) => p.getBoundingClientRect()).filter((r) => r.height).map((r) => r.top))]));
+      const watch = new ResizeObserver(() => this.view.refit()); for (const p of [$('top'), ...panels]) watch.observe(p);
       if (params.has('still')) { this.view.fixed = true; this.view.setOrbit(false); }
       this.view.setHome(this.home, this.radar.plan); if (this.frame) this.view.show(this.frame); this.view.start();
       for (const k of ['o']) this.#press(k, !this.view.calm && !params.has('still'));
@@ -46,9 +53,9 @@ class App {
 
   async use(kind) {
     if (kind === 'live') {
-      this.source = this.live; const home = await this.live.open();
+      this.source = this.live; const home = await this.live.open().catch((e) => { if (!phone) throw e; return structuredClone(NO_HOME); });
       this.setHome(home);
-      if (!home.rooms.length) this.setup.open();
+      if (!home.rooms.length && !phone) this.setup.open();
     } else {
       this.live?.pause?.();
       this.source = new DemoSource(DEMO_HOME, $('scene').value || 'one');
@@ -57,7 +64,7 @@ class App {
     }
     const demo = kind !== 'live';
     document.body.dataset.mode = kind; $('scenes').hidden = $('truth').hidden = !demo;
-    $('mode').hidden = !this.canGoLive; $('mode').textContent = demo ? 'Go live' : 'Watch the demo';
+    $('mode').hidden = !this.canGoLive; $('phone-open').hidden = demo || phone; $('mode').textContent = demo ? 'Go live' : 'Watch the demo';
     if (!demo) { this.truth = false; $('truth').setAttribute('aria-pressed', 'false'); this.view?.showTruth([]); }
     this.notice(null); this.tick();
   }
@@ -100,6 +107,7 @@ class App {
   }
 
   notice(text, kind = 'demo', action) {
+    if (phone && action) { text += ' You can do that on the computer.'; action = undefined; }
     const b = $('banner'), id = `${kind}|${text}|${action}`; if (b.dataset.id === id) return; b.dataset.id = id; b.hidden = !text; b.dataset.kind = kind; b.textContent = text || '';
     if (text && action) { const n = document.createElement('button'); n.type = 'button'; n.textContent = action; n.onclick = () => this.setup.open(action); b.append(n); }
   }

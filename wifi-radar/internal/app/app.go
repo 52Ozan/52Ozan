@@ -44,6 +44,8 @@ type Status struct {
 	Self     SelfStatus       `json:"self"`
 	Router   RouterStatus     `json:"router"`
 	Stations []router.Station `json:"stations"`
+	Phone    PhoneStatus      `json:"phone"`
+	HomeNo   int              `json:"homeNo"` // goes up when the floor plan is saved
 }
 
 const (
@@ -54,21 +56,22 @@ const (
 
 // App is the running program.
 type App struct {
-	store *Store
-	mu    sync.Mutex
-	ring  []Reading
-	subs  map[chan struct{}]bool
-	st    Status
-	rev   int // counts status changes
-	stop  context.CancelFunc
-	polls sync.WaitGroup
-	own   map[string]bool
-	ping  func(ip string)
+	store     *Store
+	mu        sync.Mutex
+	ring      []Reading
+	subs      map[chan struct{}]bool
+	st        Status
+	rev       int // counts status changes
+	stop      context.CancelFunc
+	polls     sync.WaitGroup
+	phoneWake chan struct{}
+	own       map[string]bool
+	ping      func(ip string)
 }
 
 // New prepares the app; Run starts it.
 func New(store *Store) *App {
-	a := &App{store: store, subs: map[chan struct{}]bool{}, own: ownMACs(), ping: newPinger()}
+	a := &App{store: store, subs: map[chan struct{}]bool{}, own: ownMACs(), ping: newPinger(), phoneWake: make(chan struct{}, 1)}
 	a.st.Router.State = "off"
 	return a
 }

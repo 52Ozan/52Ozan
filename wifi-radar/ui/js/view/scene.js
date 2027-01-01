@@ -19,8 +19,9 @@ const FINISH = {
 };
 
 export class View {
-  constructor(canvas, labels) {
-    this.canvas = canvas; this.labels = labels; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** @param free tells the top and bottom of the area between the panels, or null where they lie beside the home */
+  constructor(canvas, labels, free) {
+    this.free = free; this.canvas = canvas; this.labels = labels; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.05;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#070a11');
@@ -88,14 +89,24 @@ export class View {
     this.centre.position.set(cx, 0, cy); this.controls.target.set(cx, high * 0.3, cy); this.top = top;
     const dir = (top ? new THREE.Vector3(0.001, 1, 0.02) : new THREE.Vector3(0.62, 0.78, 0.92)).normalize();
     // Step back until every corner fits in the free area between the panels.
-    const side = this.w > 1020 ? 1 - 560 / this.w : this.w > 720 ? 0.66 : 0.96, up = this.h > this.w ? 0.5 : 0.74, p = new THREE.Vector3();
+    const gap = this.#aim(), side = this.w > 1020 ? 1 - 560 / this.w : this.w > 720 ? 0.66 : 0.96, up = gap ? gap.up : this.h > this.w ? 0.5 : 0.74, mid = gap?.mid || 0, p = new THREE.Vector3();
+    this.touched = false;
     const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? x1 : x0, i & 2 ? high : 0, i & 4 ? y1 : y0));
     for (let far = 4; far < 80; far *= 1.04) {
       this.camera.position.copy(this.controls.target).addScaledVector(dir, far); this.camera.lookAt(this.controls.target); this.camera.updateMatrixWorld();
-      if (corners.every((c) => { p.copy(c).project(this.camera); return p.z < 1 && Math.abs(p.x) < side && Math.abs(p.y) < up; })) break;
+      if (corners.every((c) => { p.copy(c).project(this.camera); return p.z < 1 && Math.abs(p.x) < side && Math.abs(p.y - mid) < up; })) break;
     }
     this.controls.autoRotate = !top && !this.calm && this.orbit !== false; this.controls.update();
   }
+  /** On a phone the panels lie above and below the home: moves the picture to the middle of what is left. */
+  #aim() {
+    const gap = this.free?.(); if (!gap || gap[1] - gap[0] < 120) { if (this.camera.view) this.camera.clearViewOffset(); this.room = 0; return null; }
+    const [top, bottom] = gap, at = (top + bottom) / 2; this.room = bottom - top;
+    this.camera.setViewOffset(this.w, this.h, 0, this.h / 2 - at, this.w, this.h);
+    return { mid: 1 - 2 * at / this.h, up: this.room / this.h * 0.94 };
+  }
+  /** The panels changed size. Keeps the person's own view if they turned it. */
+  refit() { const was = this.room; this.#aim(); if (!this.touched && this.home && Math.abs(this.room - was) > 24) this.frameHome(this.top); }
   setOrbit(on) { this.orbit = on; this.controls.autoRotate = on; }
 
   show(frame) {
@@ -127,7 +138,7 @@ export class View {
     const { clientWidth: w, clientHeight: h } = this.canvas.parentElement; if (!w || !h) return;
     this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(this.ratio); this.composer.setSize(w, h);
     const was = this.camera.aspect; this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.w = w; this.h = h;
-    if (this.home && Math.abs(was - this.camera.aspect) > 0.15) this.frameHome(this.top);
+    if (this.home && Math.abs(was - this.camera.aspect) > 0.15) this.frameHome(this.top); else this.#aim();
   }
 
   start() {

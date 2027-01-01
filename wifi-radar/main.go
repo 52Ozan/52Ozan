@@ -30,8 +30,9 @@ func main() {
 	port := flag.Int("port", 8737, "port for the view on this computer")
 	quiet := flag.Bool("no-browser", false, "do not open the browser")
 	dir := flag.String("data", "", "folder for the home plan (default: your settings folder)")
+	phoneAt := flag.String("phone-at", "", "this computer's address for phones (default: found by itself)")
 	flag.Parse()
-	if err := run(*port, *quiet, *dir); err != nil {
+	if err := run(*port, *quiet, *dir, *phoneAt); err != nil {
 		fmt.Fprintln(os.Stderr, "Wi-Fi Radar could not start:", err)
 		if runtime.GOOS == "windows" {
 			fmt.Fprintln(os.Stderr, "Press Enter to close this window.")
@@ -41,7 +42,7 @@ func main() {
 	}
 }
 
-func run(port int, quiet bool, dir string) error {
+func run(port int, quiet bool, dir, phoneAt string) error {
 	if dir == "" {
 		base, err := os.UserConfigDir()
 		if err != nil {
@@ -69,6 +70,7 @@ func run(port int, quiet bool, dir string) error {
 	ui, _ := fs.Sub(files, "ui")
 	a := app.New(store)
 	go a.Run(ctx)
+	go (&app.Phone{App: a, UI: ui, Port: port + 10, At: phoneAt}).Run(ctx)
 	_, p, _ := net.SplitHostPort(ln.Addr().String())
 	srv := &http.Server{Handler: (&app.Server{App: a, UI: ui, Port: p}).Handler(ctx), ReadHeaderTimeout: 5 * time.Second}
 	link := "http://127.0.0.1:" + p

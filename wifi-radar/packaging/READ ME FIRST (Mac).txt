@@ -7,7 +7,9 @@ TÜRKÇE
    imzası olmadığı için çıkar. İzin verdiğinde bu dosya, yanındaki programın
    "internetten indirildi" işaretini de kaldırır, yoksa Mac bir daha sorar.
 3. Tarayıcın kendiliğinden açılır. Açılmazsa: http://127.0.0.1:8737
-4. Durdurmak için Terminal penceresini kapat.
+4. Telefonda açmak için sayfadaki "Open on phone" düğmesine bas, çıkan kodu
+   telefonun kamerasıyla okut. Mac gelen bağlantıları sorarsa izin ver.
+5. Durdurmak için Terminal penceresini kapat.
 
 ENGLISH
 1. Open the zip file and double-click "Wi-Fi Radar.command".
@@ -17,4 +19,6 @@ ENGLISH
    the "downloaded from the internet" mark from the program next to it, or the
    Mac would ask again.
 3. Your browser opens by itself. If not: http://127.0.0.1:8737
-4. Close the Terminal window to stop.
+4. To watch on your phone, press "Open on phone" and point the phone's camera
+   at the code. If the Mac asks about incoming connections, allow them.
+5. Close the Terminal window to stop.

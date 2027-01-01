@@ -40,9 +40,22 @@ radar how each room changes the signals.
 `-port 9000` uses another port, `-no-browser` does not open the browser,
 `-data FOLDER` keeps the floor plan somewhere else.
 
+## On the phone
+
+Choose **Open on phone** on the computer and point the phone's camera at the
+code. The phone shows the same live view while the computer is on, the program
+is open and both are on the home Wi-Fi. Add the page to the home screen to open
+it like an app. A phone can only watch: it cannot change anything and is never
+told the router's login. **Turn off** ends every link handed out before.
+
+If nothing opens on the phone: on Windows, allow Wi-Fi Radar when the firewall
+asks; do not use the guest Wi-Fi; on a computer with several networks, give its
+home address with `-phone-at 192.168.1.20`.
+
 ## Privacy
 
-Everything stays on the computer. The view answers only to that computer, the
+Everything stays at home. The view answers only to this computer, and to phones
+that you let in with a code (over your home Wi-Fi, without encryption). The
 router's password is sent only to addresses inside the home network, and it is
 saved only if you tick the box (as plain text in your own settings folder).
 
@@ -58,6 +71,7 @@ saved only if you tick the box (as plain text in your own settings folder).
 
     go test ./...     # the program and the router conversations
     npm test          # the movement engine
+    npm run phone     # the same with a phone next to the computer
     npm run e2e       # pretend router, real program, real browser (needs Playwright)
     ./build.sh        # downloads for all three systems, in dist/
 

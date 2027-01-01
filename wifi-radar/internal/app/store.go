@@ -23,6 +23,7 @@ type Store struct {
 	mu     sync.Mutex
 	home   json.RawMessage
 	router RouterSettings
+	phone  PhoneSettings
 	placed map[string]bool
 }
 
@@ -42,6 +43,11 @@ func OpenStore(dir string) (*Store, error) {
 	}
 	if b, err := os.ReadFile(filepath.Join(dir, "router.json")); err == nil {
 		_ = json.Unmarshal(b, &s.router)
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "phone.json")); err == nil {
+		if json.Unmarshal(b, &s.phone) != nil || len(s.phone.Key) != 32 {
+			s.phone = PhoneSettings{} // without a proper key the door stays shut
+		}
 	}
 	return s, nil
 }

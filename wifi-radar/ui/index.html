@@ -6,6 +6,11 @@
 <meta name="claude:search" content="Wi-Fi Radar shows movement inside a home in a live 3D view of every room, using only the signal strength between a Wi-Fi router and the devices connected to it. This page runs the demo: a pretend home with people walking around, seen through the same method. Dark screen with see-through rooms, blue waves from the router, green floor tiles and a glowing walking figure. Also known as Wi-Fi sensing, a presence radar, or a RuView-style observatory.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070a11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
 <meta name="radar-key" content="">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070a11'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%233eff8a'/%3E%3Cpath d='M9.6 9.6a9 9 0 0 1 12.8 0M6 6a14 14 0 0 1 20 0' stroke='%234a86ff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/app.css">
@@ -25,6 +30,7 @@
     <button id="truth" type="button" aria-pressed="false" hidden>Show true positions</button>
     <span id="pill" data-state="wait"><i></i><b id="pill-text">Starting</b></span>
     <button id="mode" type="button" hidden></button>
+    <button id="phone-open" type="button" hidden>Open on phone</button>
     <button id="setup-open" type="button">Set up</button>
   </div>
   <p id="banner" hidden></p>
@@ -55,6 +61,16 @@
 </footer>
 
 <div id="setup" hidden></div>
+
+<dialog id="phone" aria-labelledby="phone-title">
+  <h2 id="phone-title">Open on phone</h2>
+  <svg id="phone-code" role="img" aria-label="Code for the phone's camera"><path/></svg>
+  <p id="phone-state" role="status"></p>
+  <p>Point the phone’s camera at the code. The phone has to be on the same Wi-Fi as this computer.</p>
+  <p>It works while this computer is on and Wi-Fi Radar is open. Anyone at home with the code can watch, but nobody can change anything.</p>
+  <p id="phone-help"></p>
+  <div><button id="phone-copy" type="button">Copy the link</button><button id="phone-off" type="button">Turn off</button><button id="phone-done" type="button">Done</button></div>
+</dialog>
 <noscript>Wi-Fi Radar needs JavaScript.</noscript>
 <script type="module" src="js/main.js"></script>
 </body>

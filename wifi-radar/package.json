@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "e2e": "node test/end-to-end.js",
+    "phone": "node test/phone.js",
     "demo-home": "node test/make-demo.js"
   }
 }

@@ -6,7 +6,9 @@ TÜRKÇE
 3. Windows mavi bir uyarı gösterirse: "Ek bilgi" > "Yine de çalıştır".
    Uyarı, programın dijital imzası olmadığı için çıkar.
 4. Tarayıcın kendiliğinden açılır. Açılmazsa: http://127.0.0.1:8737
-5. Durdurmak için siyah pencereyi kapat.
+5. Telefonda açmak için sayfadaki "Open on phone" düğmesine bas, çıkan kodu
+   telefonun kamerasıyla okut. Windows ağ izni sorarsa "İzin ver"i seç.
+6. Durdurmak için siyah pencereyi kapat.
 
 ENGLISH
 1. Right-click the zip file and choose "Extract All".
@@ -14,4 +16,6 @@ ENGLISH
 3. If Windows shows a blue warning: "More info" > "Run anyway".
    It appears because the program has no digital signature.
 4. Your browser opens by itself. If not: http://127.0.0.1:8737
-5. Close the black window to stop.
+5. To watch on your phone, press "Open on phone" and point the phone's camera
+   at the code. If Windows asks about network access, choose Allow.
+6. Close the black window to stop.

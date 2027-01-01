@@ -5,6 +5,7 @@ go 1.27
 require (
 	github.com/mdlayher/wifi v0.10.0
 	golang.org/x/sys v0.51.0
+	rsc.io/qr v0.2.0
 )
 
 require (
