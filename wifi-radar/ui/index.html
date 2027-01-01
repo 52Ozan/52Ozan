@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wi-Fi Radar</title>
+<meta name="claude:search" content="Wi-Fi Radar shows movement inside a home in a live 3D view of every room, using only the signal strength between a Wi-Fi router and the devices connected to it. This page runs the demo: a pretend home with people walking around, seen through the same method. Dark screen with see-through rooms, blue waves from the router, green floor tiles and a glowing walking figure. Also known as Wi-Fi sensing, a presence radar, or a RuView-style observatory.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="radar-key" content="">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070a11'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%233eff8a'/%3E%3Cpath d='M9.6 9.6a9 9 0 0 1 12.8 0M6 6a14 14 0 0 1 20 0' stroke='%234a86ff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/setup.css">
+</head>
+<body>
+<div id="stage"><canvas id="view" aria-label="3D view of the rooms. Drag to turn, scroll to zoom."></canvas><div id="tags" aria-hidden="true"></div></div>
+
+<header id="top">
+  <div id="brand">
+    <h1>Wi-Fi Radar</h1>
+    <p id="headline" role="status">Loading the 3D view</p>
+  </div>
+  <div id="controls">
+    <label id="scenes" hidden><span class="sr">Demo scene</span>
+      <select id="scene"></select></label>
+    <button id="truth" type="button" aria-pressed="false" hidden>Show true positions</button>
+    <span id="pill" data-state="wait"><i></i><b id="pill-text">Starting</b></span>
+    <button id="mode" type="button" hidden></button>
+    <button id="setup-open" type="button">Set up</button>
+  </div>
+  <p id="banner" hidden></p>
+</header>
+
+<section id="signals" class="panel" aria-label="Signals">
+  <h2>Signals <span id="signals-note"></span></h2>
+  <ul id="paths"></ul>
+  <h2>Movement, last minute</h2>
+  <figure id="spark"><svg role="img" aria-label="Amount of movement over the last minute"></svg><output hidden></output></figure>
+</section>
+
+<section id="rooms" class="panel" aria-label="Rooms">
+  <h2>Rooms</h2>
+  <ul id="room-list"></ul>
+  <div id="figures"></div>
+</section>
+
+<footer id="foot">
+  <p id="honest">Position and amount of movement are measured. The body and its walk are drawn.</p>
+  <ul id="keys">
+    <li><button data-key="f"><kbd>F</kbd>Fit view</button></li>
+    <li><button data-key="t"><kbd>T</kbd>From above</button></li>
+    <li><button data-key="o"><kbd>O</kbd>Turn slowly</button></li>
+    <li><button data-key="l"><kbd>L</kbd>Labels</button></li>
+    <li><button data-key="p"><kbd>P</kbd>Panels</button></li>
+  </ul>
+</footer>
+
+<div id="setup" hidden></div>
+<noscript>Wi-Fi Radar needs JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

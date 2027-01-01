@@ -192,7 +192,7 @@ export class Radar {
     const at = this.#centre(fresh);
     // Someone who stood still and walks on keeps their figure.
     const resting = this.movers.filter((m) => !this.#active(m))
-      .map((m) => ({ m, c: m.at })).filter((o) => o.c && o.c.floor === at.floor)
+      .map((m) => ({ m, c: m.rest || m.at })).filter((o) => o.c && o.c.floor === at.floor)
       .sort((a, b) => Math.hypot(a.c.x - at.x, a.c.y - at.y) - Math.hypot(b.c.x - at.x, b.c.y - at.y))[0];
     if (resting) { resting.m.replaced = true; fresh.id = resting.m.id; }
     fresh.shown = true; fresh.since = now; fresh.lastSeen = now; fresh.lost = null;
@@ -232,7 +232,10 @@ export class Radar {
     const tracks = [];
     for (const m of this.movers) {
       const active = live && this.#active(m);
-      const at = active ? this.#centre(m) : m.at;
+      // Once movement stops the estimate spreads out, so a resting figure keeps
+      // the last spot where it was seen for certain.
+      if (active) { this.#centre(m); if (m.chance >= 0.5 || !m.rest) m.rest = m.at; }
+      const at = active ? m.at : m.rest;
       if (!at) continue;
       tracks.push({ id: m.id, ...at, active, chance: active ? m.chance : 0, since: m.since, lastSeen: m.lastSeen, level: active ? level : 0 });
       if (!active) continue;
